@@ -9,7 +9,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 ## 1. Sources de vérité et code de référence
 
 ### Next.js 16 / React 19
-- **La doc livrée avec le paquet fait foi** : `node_modules/next/dist/docs/` (version exacte installée, 16.2.x), puis les typings de `node_modules/next` et `node_modules/react`. Pour Prisma, HeroUI, Zod, react-hook-form : leur doc officielle à la version du `package.json`.
+- **La doc livrée avec le paquet fait foi** : `node_modules/next/dist/docs/` (version exacte installée, 16.3.x), puis les typings de `node_modules/next` et `node_modules/react`. Pour Prisma, HeroUI, Zod, react-hook-form : leur doc officielle à la version du `package.json`.
 - **Jamais la mémoire** : une API, une option ou un comportement Next / React se vérifie avant d'être utilisé. Next change beaucoup entre versions majeures (ex. en v16, `middleware` est déprécié et renommé `proxy` : `01-app/03-api-reference/03-file-conventions/proxy.md`).
 
 ### Le code à imiter
@@ -260,6 +260,20 @@ Mis en place par la phase 0 du refacto qualité (`docs/prompts-refacto.md`). Si 
 **`npm run check`** enchaîne : `tsc --noEmit` → `eslint .` (sans `--fix`) → `knip` → `vitest run` → `next build`. Une tâche n'est terminée que s'il passe.
 
 Quand l'outillage évolue (nouvelle règle, seuil modifié), ce tableau est mis à jour dans la même modification. Une règle désactivée localement porte sa raison après `--`.
+
+### Exceptions déclarées
+
+Un fichier de configuration JSON ne peut pas porter de commentaire : **toute exception y est justifiée ici**, et la ligne de config comme sa justification se retirent dans la même modification que ce qui la rendait nécessaire.
+
+| Exception | Où | Pourquoi |
+|---|---|---|
+| `max-lines` désactivé sur `prisma/seed.ts` | `eslint.config.mjs` | C'est un jeu de données (~1 300 lignes), pas du code à découper. L'exemption vise ce seul fichier, pas tout `prisma/`. |
+| `max-lines` et `max-lines-per-function` désactivés sur `*.test.ts` | `eslint.config.mjs` | `max-lines-per-function` compte chaque `describe` comme une fonction : tous les fichiers de test avertiraient sans rien dire de leur qualité. |
+| `@gltf-transform/cli` dans `ignoreDependencies` | `knip.json` | Utilisé par `scripts/optimize-glb.sh`, un script shell que Knip ne lit pas (détaillé dans `docs/chemise.md`). |
+| `@react-types/shared` dans `ignoreDependencies` | `knip.json` | Utilisé par le `declare module "@react-types/shared"` de `src/app/providers.tsx`, qui type `RouterConfig` pour le `navigate` de HeroUI. Une augmentation de types ne compte pas comme un import pour Knip, mais la dépendance est nécessaire au typecheck. |
+| `server-only` aliasé vers `test/server-only-stub.ts` | `vitest.config.ts` | Hors contexte React Server Components, le vrai paquet lève à l'import et tous les tests de `services/` échoueraient. |
+| `scripts/check-env.mjs` déclaré en `entry` | `knip.json` | Lancé par le `CMD` du `Dockerfile`, pas depuis le code. |
+| `public/**` dans `ignore` | `knip.json` | Ce sont des fichiers statiques servis par URL (ex. `/draco/`), pas du code importé. |
 
 ---
 

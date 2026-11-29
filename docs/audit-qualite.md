@@ -76,6 +76,10 @@ Aucun n'a bougé, le tableau du §1 n'a pas besoin d'être corrigé.
 
 `npm run check` = `typecheck` → `eslint .` → `knip` → `vitest run` → `next build`.
 
+Les exceptions ci-dessus (ESLint, Knip, Vitest) sont récapitulées de façon durable au §6 de
+`GUIDE-CODE-PROPRE.md`, « Exceptions déclarées » : c'est là qu'il faut les tenir à jour, ce document
+n'étant qu'un état des lieux daté.
+
 ### État de `npm run check` au départ
 
 | Étape | Résultat |
