@@ -77,7 +77,20 @@ propre dossier.
 **Écusson** :
 L'objet physique qu'on coud sur la chemise au titre d'une étape obtenue, et qu'on remet en
 cérémonie.
-_Éviter_ : badge, insigne, barrette
+_Éviter_ : badge, insigne
+
+**Passant** :
+Une bande cousue sur l'épaule, qui dit quelque chose du porteur sans être liée à une étape obtenue.
+Trois genres, à nommer précisément :
+- **passant de progression** — marque l'étape franchie (étape 1, 2, 3) ;
+- **passant de fonction** — marque une fonction exercée (le vert, sur l'épaule droite ; d'autres
+  viendront) ;
+- **passant de branche** — flambeau et petit flambeau (bleu, jaune).
+
+Un passant n'est **pas** un écusson : il ne s'obtient pas en validant des objectifs et il ne se
+remet pas en cérémonie.
+_Éviter_ : barette, barrette (le mot employé aujourd'hui dans le code de la chemise 3D ne désigne
+correctement aucun des trois genres ; voir le §1 de `GUIDE-CODE-PROPRE.md`)
 
 **Remise** :
 La cérémonie où les écussons obtenus sont effectivement donnés aux chefs, et son suivi.

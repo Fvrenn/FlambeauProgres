@@ -11,6 +11,8 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
 - Sources de ce plan : `docs/audit-qualite.md` (conformité au guide), le rapport d'architecture du
   29/11/2026 résumé au §1 ci-dessous (interfaces et *seams*), `docs/adr/0001-droits-sur-un-dossier.md`,
   `docs/adr/0002-vocabulaire-etape2-etape3-ecusson.md`, `GLOSSARY.md`, `docs/fonctionnalites.md`.
+  La séance de questions métier du 29/11/2026 (zone 1 et plan) a ajouté
+  `docs/adr/0003-proprietaire-du-role.md` et `docs/adr/0004-etape-sans-destinataire.md`.
 
 ## Règles qui s'appliquent à toutes les zones
 
@@ -34,7 +36,20 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
    réponses se consignent là où elles vivront : un ADR dans `docs/adr/` quand elles engagent une
    règle, une entrée de `GLOSSARY.md` quand elles fixent un mot — comme l'ADR-0001 et l'ADR-0002
    l'ont fait pour les zones 0 et 1. Les zones 0, 2 et 7 n'en ont pas besoin : leurs décisions sont
-   déjà écrites (ADR) ou purement techniques.
+   déjà écrites (ADR) ou purement techniques. **La séance de la zone 1 a eu lieu le 29/11/2026** :
+   ses réponses sont l'ADR-0003 et l'ADR-0004.
+9. **Une zone n'est close que quand la passe manuelle est faite.** Il n'y a ni jsdom, ni
+   testing-library, ni Playwright (`vitest.config.ts` tourne en `environment: "node"`) : aucun
+   composant ni page ne peut être rendu dans un test, donc l'enveloppe de page, les états vides, la
+   `key` des modales et le rafraîchissement n'ont **aucun filet automatique**. On n'ajoute pas cet
+   outillage pendant le refacto — ce serait un chantier de plus, avec ses propres pannes, qui
+   changerait `npm run check`. À la place, une zone n'est « ✅ Fait » que quand **`npm run check` est
+   vert ET que les cases de `docs/fonctionnalites.md` listées dans la zone ont été cochées à la
+   main**. C'est le bon moment : le diff est frais et `git revert` du commit de zone est trivial.
+10. **Chaque zone vérifie les `select` Prisma des services qu'elle touche** (§5 « `select` ciblé »).
+   Ce n'est pas une finition : la question « cette donnée part-elle vers un composant client ? » est
+   un point de sécurité, et on la traite mal en dernier. La zone 7 ne garde que les lectures
+   qu'aucune zone n'a ouvertes, plus la passe finale de vérification.
 
 ---
 
@@ -188,9 +203,9 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | Zone | Contenu | Dépend de | Taille |
 | --- | --- | --- | --- |
 | **0** | **Vocabulaire** : ADR-0002, renommage `BADGE` → `ETAPE2` / `ETAPE3` et « badge » → « écusson », migration SQL écrite à la main | — | Grande (342 occurrences, 74 fichiers), mais mécanique |
-| **1** | **Droits et session** : ADR-0001 (prédicat unique + 20 tests), carte F, garde de rôle des 4 layouts, type `SessionUser` | 0 | Moyenne |
+| **1** | **Droits et session** : ADR-0001 (prédicat unique + 20 tests) et ADR-0003, carte F, `chargerDossier`, garde de rôle des 4 layouts, type `SessionUser` | 0 | Moyenne |
 | **2** | **Socle UI** : enveloppe de page, titres, états vides, `error.tsx` de segment, enveloppe des listes d'admin, `key` de `FormModal` | 0 | Moyenne |
-| **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
+| **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, alerte de l'ADR-0004, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
 | **4** | **Parcours, dossiers et suivi** : cartes C, D, H (+ bug du `flatMap`), statut optimiste d'`ObjectifModal` | 0, 1, 3 | Grande |
 | **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
@@ -200,7 +215,8 @@ Une zone trop grosse pour une session se découpe en sous-zones au moment de l'a
 découpage est noté ici.
 
 Les zones **1, 3, 4, 5 et 6** s'ouvrent par une **séance de questions métier** (`/grill-with-docs`),
-dont la case est en tête de la zone : voir la règle 8 ci-dessus.
+dont la case est en tête de la zone : voir la règle 8 ci-dessus. Celle de la **zone 1 est faite**
+(29/11/2026) ; il reste celles des zones 3, 4, 5 et 6.
 
 ---
 
@@ -229,7 +245,13 @@ Schéma actuel : `enum TypeEtape { JALON, BADGE }` (`prisma/schema.prisma:23-26`
 
 Les noms de tables ci-dessus sont ceux des `@@map`, pas ceux des modèles : `etapes` (l. 123) et
 `remises_badges` (l. 171) — vérifiés. La colonne `remiseId` de `chef_etape_statuts` ne change pas (le
-nom du modèle lié change, pas la colonne). Puis : `npx prisma migrate deploy`,
+nom du modèle lié change, pas la colonne).
+
+**Aucune hypothèse sur les données.** Le découpage des étapes 2 et 3 reproduit à l'identique le
+prédicat que le code applique déjà : `etapeEstEtape2` vaut `type === "BADGE" && !estNiveauEtape3(niveau)`
+et `estNiveauEtape3(niveau)` vaut `niveau >= 3` (`lib/roles.ts:67-112`). Quelles que soient les
+données en base, le sens de chaque ligne est conservé — il n'y a donc rien à répéter sur un dump de
+la production pour s'en assurer. Puis : `npx prisma migrate deploy`,
 `npx prisma generate`, et `npx prisma migrate diff --from-url "$DATABASE_URL"
 --to-schema-datamodel prisma/schema.prisma --script` doit répondre « empty migration ».
 **`npm run dev` doit être arrêté** (EPERM sur le `.dll` du *query engine*).
@@ -255,6 +277,34 @@ nom du modèle lié change, pas la colonne). Puis : `npx prisma migrate deploy`,
 métier, ADR-0002) : `NotificationDrawer.tsx`, `GrilleBadges.tsx` (son `Badge` HeroUI ; le fichier est
 renommé, pas ses imports HeroUI), `admin/dashboard/page.tsx`, `admin/users/ClientPage.tsx`,
 `JournalTable.tsx`. `src/components/ui/badge.tsx` ne bouge pas non plus.
+
+### ⛔ Ce que la zone 0 ne touche pas, dans la chemise 3D
+
+- **Les noms de nœuds de la scène Blender** : les chaînes `"Etape 1"`, `"Etape 1.001"`, `"Etape 2"`
+  et le préfixe `"badge_"` de `lib/chemise-parts.ts` nomment des objets du `public/chemise/chemise.glb`.
+  Les renommer casse l'affichage de la chemise, et **aucun test ne le signalera**. Seul le
+  `type === "BADGE"` de `chemise-parts.ts:40` change dans ce fichier.
+- **Le mot « barette »**, qui est pourtant faux : le terme juste est **passant** (de progression, de
+  fonction ou de branche, voir `GLOSSARY.md`). Le renommage du code part avec la branche
+  `feature/chemise-3d`, qui modifie déjà ces cinq fichiers et en ajoute une vingtaine de symboles ;
+  le faire ici reviendrait à le faire deux fois. L'écart est consigné au §1 de `GUIDE-CODE-PROPRE.md`
+  avec son porteur.
+
+### Note de mise en ligne — à transmettre à la personne qui déploie
+
+La migration est une **porte à sens unique** : elle transforme les lignes (`'BADGE'` devient
+`'ETAPE2'` ou `'ETAPE3'`), donc revenir à l'image précédente sans restaurer la base ne fonctionnerait
+pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir représentable l'état
+impossible que l'ADR-0002 supprime. Trois lignes à donner au moment du pull (la CI construit et
+pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `Dockerfile:42`) :
+
+1. **Sauvegarder la base avant de lancer la nouvelle image** — c'est le seul plan de retour arrière.
+2. **Arrêter l'ancien conteneur avant de démarrer le nouveau**, sans recouvrement : pendant la
+   migration, l'ancien code lirait des valeurs d'enum qu'il ne connaît pas.
+3. **Rien à lancer à la main** : la migration part avec le démarrage.
+
+Cette note est **écrite ici** et **reprise en tête de la phase 3**, puisque tout part en une seule
+mise en ligne.
 
 ### Écarts au guide corrigés
 
@@ -292,27 +342,23 @@ noter ici et à traiter dans sa zone.
 **Objectif** : un seul prédicat composable répond à « a-t-il le droit sur ce dossier ? », les 20 cas
 de l'ADR-0001 sont testés, et le type `SessionUser` cesse d'obliger à écrire `"role" in user`.
 
-### Questions métier — à faire avant d'ouvrir la zone
+### Questions métier — faites le 29/11/2026
 
-- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+- [x] **Séance de questions métier faite** (`/grill-with-docs`)
 
-Deux questions remontées ici depuis les zones 6 et 3 : elles touchent les droits et les
-destinataires, c'est-à-dire ce que cette zone implémente. Y répondre plus tard reviendrait à écrire
-deux fois le prédicat et la liste de destinataires.
+Deux questions remontées des zones 6 et 3, parce qu'elles touchent les droits et les destinataires,
+c'est-à-dire ce que cette zone implémente. Les deux réponses sont consignées :
 
-1. **Qui est propriétaire du rôle, WordPress ou l'app ?** (carte E, zone 6) `/admin/users` change le
-   rôle dans l'app, et la réconciliation de `getUser()` le met à jour depuis le profil WordPress à
-   **chaque requête** : l'un des deux écrase l'autre. Tant que ce n'est pas tranché, « a-t-il le
-   droit ? » n'a pas de réponse stable — un rôle changé dans l'app peut être repris par la plateforme
-   à la requête suivante. C'est la question la plus lourde du refacto, et la zone 6 s'appuiera sur sa
-   réponse.
-2. **Une Étape 2 sans aucun référent assigné : qui est prévenu ?** (ADR-0001 « Droits et
-   destinataires », carte B, zone 3) Les destinataires se construisent depuis les **assignations
-   réelles**, et l'admin sans assignation ne reçoit rien : une Étape 2 sans référent assigné fait donc
-   qu'une justification soumise **n'est annoncée à personne**. Faut-il un destinataire de repli (les
-   admins ? la Commission ?), ou est-ce un cas accepté, à rendre visible autrement (un écran
-   d'administration qui signale les étapes sans référent) ? La zone 3 construira la liste à partir de
-   cette réponse.
+1. **Le rôle appartient à l'app** ; WordPress ne dit que l'appartenance →
+   [ADR-0003](./adr/0003-proprietaire-du-role.md). Fait établi au passage : la réconciliation
+   n'écrit **jamais** `role` aujourd'hui (seul `UserService.updateRole` le fait, depuis
+   `/admin/users`), et le profil WordPress ne porte aucun rôle — il n'y avait donc pas de conflit,
+   contrairement à ce que cette question supposait. La décision fige cet état en invariant testé
+   (zone 6). Conséquence : `user.role` lu en base est digne de confiance pour toute cette zone.
+2. **Aucun destinataire de repli** : une étape dont personne ne sera prévenu est une **anomalie**,
+   rendue voyante par une alerte sur `/admin/dashboard` →
+   [ADR-0004](./adr/0004-etape-sans-destinataire.md). L'implémentation est en zone 3, les cas de
+   test aussi.
 
 ### Fichiers concernés
 
@@ -333,8 +379,16 @@ deux fois le prédicat et la liste de destinataires.
 - `types/index.ts` : resserrer `SessionUser` pour que `"role" in user` n'ait plus de raison d'être.
 - Les 4 formes de « peux-tu ouvrir ce dossier ? » : `referent/revision/page.tsx:27`,
   `components/application/referent/DossierEtape3.tsx:30-34` (qui charge **avant** de vérifier),
-  `commission/dossier/page.tsx`, `coordination/dossier/page.tsx` → une seule forme, celle de
-  `referent/dashboard/page.tsx` (vérifier, **puis** charger).
+  `commission/dossier/page.tsx`, `coordination/dossier/page.tsx`.
+- **`chargerDossier({ user, chefId, etapeId })`** dans `services/acces.service.ts` : **la garde entre
+  dans le chemin de la donnée.** Elle renvoie le dossier ou un refus, et une page qui veut afficher un
+  dossier doit passer par là pour obtenir ses données. Oublier le contrôle devient **impossible**, pas
+  seulement improbable — y compris pour la cinquième page que personne n'a encore écrite. C'est la
+  réponse au vrai mode de panne : les tests du prédicat prouvent que la règle est juste, pas qu'elle
+  est appelée, et l'oubli est exactement ce qui a fait réapparaître le constat S1b de
+  `docs/refacto-code-propre.md` dans les espaces Commission et Coordination. `DossierEtape3.tsx` perd
+  du même coup son « charger puis vérifier » : il n'y a plus rien à charger avant.
+- **`select` de cette zone** (règle 10) : `lib/auth-guards.ts:85`, aujourd'hui sans `select` ciblé.
 
 ### Écarts au guide corrigés
 
@@ -357,6 +411,11 @@ l'Étape 3) : ces trois tests sont écrits ici et doivent **survivre au découpa
 Plus les deux cas de robustesse aujourd'hui non testés : **étape inexistante** et **chef inexistant**
 doivent être refusés, pas produire une erreur serveur. Plus le cas que le rapport signale comme non
 couvert : « un membre de la Commission ne peut pas ouvrir le dossier d'une étape de niveau 2 ».
+
+**Par où les tests entrent** : sur `droitsSurEtape` pour les prédicats, et sur `chargerDossier` pour
+les lignes 1 à 17 — c'est l'entrée que les pages utilisent, donc celle dont il faut prouver le refus.
+Les 4 cas de l'ADR-0003 (le rôle que la réconciliation ne doit jamais écrire) sont testés en
+**zone 6**, avec le reste de `reconcilier`.
 
 `Etape.actif` est **hors périmètre** (ADR-0001, « Hors périmètre ») : aucun écran ne permet de le
 passer à `false`.
@@ -470,8 +529,18 @@ n'y suffit pas.
    (`marquerTraiteePourEvaluateurs` et `supprimerPourEvaluateurs` font deux choses différentes
    aujourd'hui.)
 
-« Une Étape 2 sans aucun référent assigné : qui est prévenu ? » est tranchée **dans la séance de la
-zone 1** (question 2) : la liste de destinataires de cette zone se construit à partir de sa réponse.
+« Une Étape 2 sans aucun référent assigné : qui est prévenu ? » est **déjà tranchée** par
+l'[ADR-0004](./adr/0004-etape-sans-destinataire.md), écrit lors de la séance de la zone 1 : **aucun
+destinataire de repli**, et le cas devient une alerte. Ce que cette zone doit livrer en plus :
+
+- **Une alerte conditionnelle sur `/admin/dashboard`** qui liste les étapes dont la liste de
+  destinataires est vide (Étape 2 sans référent, Étape 3 sans membre de la Commission), avec un lien
+  vers `/admin/assignations`. Rien ne s'affiche quand il n'y a pas d'anomalie : une tuile à 0 en
+  permanence apprend à ne plus la regarder. C'est **le seul ajout visible de cette zone**, assumé
+  comme tel (règle 1).
+- Elle appelle la **même fonction** que l'envoi (`evaluateurs(etapeId)`), donc l'écran et la
+  notification ne peuvent pas divergir : c'est le **deuxième appelant** de l'interface extraite par la
+  carte B, et la preuve que la coupure est au bon endroit. Les 5 cas de test sont dans l'ADR-0004.
 
 ### Fichiers concernés
 
@@ -488,6 +557,7 @@ zone 1** (question 2) : la liste de destinataires de cette zone se construit à 
   pour la lecture d'écran.
 - `services/notification.service.ts:30` : `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS`, export mort signalé
   par Knip — supprimé ici.
+- **`select` de cette zone** (règle 10) : `notification.service.ts:55` et `discussion.service.ts:421`.
 
 ### Écarts au guide corrigés
 
@@ -593,6 +663,9 @@ règles)** et **4b (carte H, le suivi)** si nécessaire.
 - `set-state-in-effect` de cette zone : `ObjectifModal.tsx:65`, `ObjectifPanel.tsx:44`,
   `contentChemise.tsx:133`, `EnAttente.tsx:110`, `DashboardClient.tsx:77/102/113`.
 - `react-hooks/use-memo` : `chemiseModel.tsx:302` (premier argument de `useMemo` non inline).
+- **`select` de cette zone** (règle 10) : `etape.service.ts:124` et `:154` (qui ramène la ligne `User`
+  entière, email compris — à vérifier, pas à supposer), `referent.service.ts:49/76/87/99`,
+  `justification.service.ts:59/218`.
 
 ### Écarts au guide corrigés
 
@@ -713,8 +786,10 @@ changent pas.
 4. **Deux comptes WordPress avec le même email, c'est possible ?** Le rattachement par email en
    dépend ; si oui, lequel gagne ?
 
-« Qui est propriétaire du rôle, WordPress ou l'app ? » est tranchée **dans la séance de la zone 1**
-(question 1) : c'est un droit d'accès, et cette zone implémente sa réponse.
+« Qui est propriétaire du rôle, WordPress ou l'app ? » est **déjà tranchée** par
+l'[ADR-0003](./adr/0003-proprietaire-du-role.md) : l'app est seule propriétaire, et
+`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR sont à écrire
+dans cette zone, avec le reste de `reconcilier`.
 
 > ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
 > `wordpress-auth.test.ts` mocke `@/lib/prisma` par `{ prisma: {} }` (l. 11) et `WpProgressionService`
@@ -787,13 +862,11 @@ de `name` par le repli email), il est noté ici puis corrigé.
   `components/discussion/MessageList.tsx:77` (`lastDay` réassignée après le rendu),
   `set-state-in-effect` restants (`signaler-un-bug/ClientPage.tsx:82`,
   `components/analyse/JournalTable.tsx:125`, `ReferentDashboardClient.tsx:70`).
-- **`select` Prisma non ciblés — 16 lectures** (audit §5.2 point 1) : `etape.service.ts:154` et
-  `:124`, `formation.service.ts:13`, `referent.service.ts:49/76/87/99`,
-  `suivi-etape3.service.ts:23/50`, `justification.service.ts:59/218`, `notification.service.ts:55`,
-  `analytics.service.ts:120`, `discussion.service.ts:421`, `lib/auth-guards.ts:85`. **Pour chacune :
-  vérifier si la donnée part vers un composant client** — `etape.service.ts:154` ramène la ligne
-  `User` complète (email compris) mais reste côté serveur, donc ce n'est pas une fuite ; c'est à
-  vérifier cas par cas, pas à supposer.
+- **`select` Prisma non ciblés — le reliquat.** Les 16 lectures de l'audit (§5.2 point 1) sont
+  réparties dans les zones propriétaires (règle 10) ; il reste ici celles qu'aucune zone n'ouvre :
+  `formation.service.ts:13`, `suivi-etape3.service.ts:23/50`, `analytics.service.ts:120`. Plus la
+  **passe finale** : vérifier qu'il ne reste aucune lecture non ciblée, et pour chacune se demander
+  **si la donnée part vers un composant client** — c'est à vérifier cas par cas, pas à supposer.
 - **Code mort Knip restant** : `LIBELLE_SANS_GROUPE` et `libelleGroupe` (`lib/groupes.ts:3` et `:11`),
   `GroupePlateforme` (`services/accueil.service.ts:14`).
 - **`BUG_REPORT_EMAIL = "timothehege@gmail.com"` en dur** dans `config/navigation.ts:13` (audit §5.2
@@ -835,6 +908,12 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
   3 composants que `watch()` de react-hook-form empêche de compiler
   (`admin/etapes/_components/ObjectifModal.tsx:113`, `FormationModal.tsx:63`, `UserModal.tsx:77`)
   sont à revoir à ce moment-là, pas avant.
-- **La chemise 3D** : sortie sur `feature/chemise-3d` (commit `a3e8dcb`), terminée à part.
+- **La chemise 3D** : sortie sur `feature/chemise-3d` (commit `a3e8dcb`, `wip`), terminée à part.
+  **L'ordre est décidé** : le refacto part d'abord, la branche se rebase ensuite sur `main` et porte
+  **deux renommages** — `BADGE` → `ETAPE2` / `ETAPE3` dans son propre code (6 occurrences, dont
+  `contentChemise.tsx:114/118` et `chemise-parts.ts:47/74/81`) et `barette` → `passant`. L'inverse
+  (finir la chemise d'abord) demanderait de terminer une fonctionnalité pendant que le refacto
+  réécrit les cinq fichiers qu'elle modifie. La checklist de cette passe est au §1 de
+  `GUIDE-CODE-PROPRE.md`, « Écarts connus ».
 - **`Etape.actif`** : hors périmètre de l'ADR-0001, aucun écran ne permet de le passer à `false`.
 - **Les `wpValue`** qui font le pont avec WordPress : inchangés (ADR-0002).

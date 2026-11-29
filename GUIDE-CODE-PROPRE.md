@@ -25,7 +25,15 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 | Erreur d'une action dans un formulaire admin | `components/admin/FormModal.tsx` (prop `erreur`) + `components/admin/useSoumissionModal.ts`, utilisés par `admin/formations/_components/FormationModal.tsx` |
 | Composants partagés | `components/ui/*` (via `@/components/ui`, dont `StatCard`), `components/admin/{FormModal, AdminDataTable, CelluleUtilisateur, BoutonOuvrirLigne}.tsx` |
 
-**Écarts connus dans le code, à ne pas imiter** : aucun à ce jour, le refacto de septembre 2026 les a tous traités (`docs/refacto-code-propre.md`). En relever un ici quand on en repère un qu'on ne corrige pas tout de suite.
+**Écarts connus dans le code, à ne pas imiter** :
+
+| Écart | Où | Qui le corrige |
+|---|---|---|
+| « barette » employé pour trois objets différents, alors que le mot est **passant** (de progression, de fonction, de branche — voir `GLOSSARY.md`) : `evaluerAvancementBarettes`, `BarettesApercu`, `getBaretteVisibility`, et les symboles ajoutés par la branche (`CelebrationBarette`, `celebration-barettes.ts`, `EclatBarette`, `FremissementBarette`, `useCelebrationBarette`) | `lib/chemise-parts.ts`, `lib/apercu-chemise.ts`, `contentChemise/*` | la branche `feature/chemise-3d`, qui modifie déjà ces fichiers (décision de la séance de questions du 29/11/2026, `docs/refacto-qualite.md`) |
+
+⚠️ Les chaînes `"Etape 1"`, `"Etape 2"` et le préfixe `"badge_"` de `lib/chemise-parts.ts` sont des **noms de nœuds de la scène Blender** du `chemise.glb`, pas du vocabulaire métier : les renommer casse l'affichage de la chemise sans qu'aucun test ne le signale.
+
+En relever un ici quand on en repère un qu'on ne corrige pas tout de suite.
 
 Si un fichier de référence change de nom ou de place, ce tableau est mis à jour dans la même modification.
 
