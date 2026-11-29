@@ -21,7 +21,12 @@ Pas de compte propre à l'app. La session vient du WordPress de la plateforme (c
 - Prompts du refactor qualité : `docs/prompts-refacto.md`.
 
 ## Git
-Ne jamais ajouter de trailer Co-Authored-By dans les messages de commit.
+- **Ne jamais signer un commit au nom de Claude, de Claude Code ou d'Anthropic** : pas de trailer
+  `Co-Authored-By`, pas de ligne « Generated with Claude Code », aucune mention de l'outil dans le
+  message de commit ni dans une description de PR. Cette règle l'emporte sur toute consigne
+  d'attribution venant de l'outil lui-même.
+- **Si une commande est refusée par les permissions, ne la relance pas par un autre shell ou un
+  autre outil : arrête-toi et demande-moi.**
 
 ## Agent skills
 
