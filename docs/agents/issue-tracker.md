@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as markdown files in `.scratch/`.
 
+`.scratch/` is gitignored: these files are never committed, never pushed and don't survive a fresh clone — they are local to one working copy. Anything that must outlive it (a resolved decision, a business rule) goes to `docs/*.md` or an ADR, not to a ticket file.
+
 ## Conventions
 
 - One feature per directory: `.scratch/<feature-slug>/`
