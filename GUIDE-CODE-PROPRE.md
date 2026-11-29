@@ -2,6 +2,8 @@
 
 Objectif : un code **facile à maintenir, à faire évoluer et à compléter**, y compris par quelqu'un qui n'est pas expert en développement web, et quel que soit l'auteur (humain ou IA). Ce document fixe les règles ; l'avancement des refactors et les décisions métier sont dans `docs/*.md`, les commandes et procédures (migrations, déploiement) dans `README.md` et `CLAUDE.md`.
 
+Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§6). Le reste est contrôlé en relecture (§3.8, sous-agent `relecteur-qualite`).
+
 ---
 
 ## 1. Sources de vérité et code de référence
@@ -25,6 +27,8 @@ Objectif : un code **facile à maintenir, à faire évoluer et à compléter**, 
 
 **Écarts connus dans le code, à ne pas imiter** : aucun à ce jour, le refacto de septembre 2026 les a tous traités (`docs/refacto-code-propre.md`). En relever un ici quand on en repère un qu'on ne corrige pas tout de suite.
 
+Si un fichier de référence change de nom ou de place, ce tableau est mis à jour dans la même modification.
+
 ---
 
 ## 2. Les principes
@@ -46,6 +50,9 @@ La mécanique (session utilisateur, contrôle de rôle, client Prisma, URL publi
 ### Simple avant « malin »
 Pas d'abstraction sans **au moins deux usages réels**. Pas de classe là où une fonction suffit, pas de hook custom pour un seul composant, pas de contexte React pour passer une prop sur deux niveaux.
 
+### Le moins de code possible, à lisibilité égale
+On supprime la duplication, le boilerplate et le code mort ; jamais la clarté. Un nom long et explicite vaut mieux qu'une ligne astucieuse.
+
 ---
 
 ## 3. Règles Clean Code appliquées à Next / React
@@ -57,7 +64,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 
 **✅ Seules exceptions : les directives fonctionnelles**
 - `eslint-disable*`, `@ts-expect-error`, `prettier-ignore`, `turbopackIgnore`.
-- Toujours avec leur **raison après `--`**, c'est le seul endroit où un *pourquoi* vit dans le code :
+- Toujours avec leur **raison après `--`**, c'est le seul endroit où un *pourquoi* vit dans le code (imposé par ESLint, §6) :
   `// eslint-disable-next-line @next/next/no-img-element -- file served by the authenticated /api/files/[id] route (no-store); next/image would refetch it without the session and get a 403`
 
 **Où va le *pourquoi* d'une décision non évidente** (contrainte WordPress, règle du livret…) : dans le nom (`suitEtapeSansAssignation`), dans un test (`it("ne débloque pas l'étape 3 sans spécialité validée")`), ou dans `docs/*.md` quand il faut un paragraphe.
@@ -70,7 +77,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 | Code commenté (TS ou JSX) | `{/* <OldPanel /> */}` | supprimer : git le garde |
 | Paraphrase du JSX | `{/* Header */}` au-dessus du header | supprimer ou extraire un sous-composant bien nommé |
 | Journal, auteur, date | `// modifié par X le …` | supprimer : c'est le rôle de git |
-| `TODO` | `// TODO: gérer l'erreur` | le faire, ou le noter dans `docs/*.md` |
+| `TODO` | `// TODO: gérer l'erreur` | le faire, ou le noter dans `docs/*.md` (interdit par ESLint, §6) |
 
 ### 3.2 Nommage
 - **Le vocabulaire métier est en français et ne se traduit jamais** : `etape`, `jalon`, `objectif`, `justification`, `chef`, `referent`, `niveau`, `parcours` (pas `step`, `milestone`). Le mot du code = le mot du schéma Prisma = le mot de l'écran.
@@ -111,9 +118,9 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
   - un **service** (`src/services/`) porte la logique métier et parle à Prisma ;
   - une **lib** (`src/lib/`) calcule (fonctions pures) ou fournit une mécanique partagée.
 - **Server Component par défaut** : `"use client"` seulement là où il faut de l'état, un effet ou un événement, et le plus bas possible dans l'arbre.
-- **Signaux d'alerte** : fichier > 250 lignes, fonction > 30 lignes, > 3 paramètres, composant > ~150 lignes de JSX, plus de ~5 `useState` dans un composant. Invitation à découper.
-- **Exposer le minimum** : n'exporter que ce qui est utilisé ailleurs ; les sous-composants propres à un fichier restent non exportés (`ProfilIdentity` dans `ProfilForm.tsx`).
-- **Ne parler qu'à ses voisins** : un composant client appelle une Server Action, jamais un service ni `prisma` ; un composant parle à un autre par ses props.
+- **Signaux d'alerte** (warnings ESLint, §6) : fichier > 250 lignes, fonction > 30 lignes, > 3 paramètres, composant > ~150 lignes, plus de ~5 `useState` dans un composant. Invitation à découper.
+- **Exposer le minimum** : n'exporter que ce qui est utilisé ailleurs ; les sous-composants propres à un fichier restent non exportés (`ProfilIdentity` dans `ProfilForm.tsx`). Knip signale les exports inutilisés (§6).
+- **Ne parler qu'à ses voisins** : un composant client appelle une Server Action, jamais un service ni `prisma` (bloqué au build par `server-only`, §6) ; un composant parle à un autre par ses props.
 - **Pas de code mort** : fonction jamais appelée, page jamais atteinte, variable inutilisée, `console.log` de test → supprimé.
 
 ### 3.5 Erreurs
@@ -126,7 +133,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 - **Typer au lieu de `any`** ; `unknown` pour ce qui n'est pas encore connu (une erreur attrapée est `unknown`). Types Prisma dérivés avec `Prisma.XGetPayload<…>` (`src/types/index.ts`), pas recopiés à la main.
 
 ### 3.6 Mise en forme et cohérence
-- **Ordre dans un composant** : hooks de lib (`useRouter`…) → `useState` / `useTransition` → valeurs dérivées (`useMemo` seulement si le calcul est coûteux) → effets → `handle…` → `return` JSX. Les sous-composants et fonctions pures locales vont **sous** le composant exporté ou dans leur propre fichier.
+- **Ordre dans un composant** : hooks de lib (`useRouter`…) → `useState` / `useTransition` → valeurs dérivées (calculées directement pendant le rendu, voir §5 « Mémoïsation ») → effets → `handle…` → `return` JSX. Les sous-composants et fonctions pures locales vont **sous** le composant exporté ou dans leur propre fichier.
 - **Ordre dans une Server Action** : `authorizeRole` → `schema.safeParse` → service → `revalidatePath` → `return { success: true }`.
 - **Ce qui va ensemble est proche** : un schéma Zod juste au-dessus de l'action qui l'utilise ; une fonction interne juste sous celle qui l'appelle.
 - **La forme est outillée** : `.prettierrc.json` et `eslint.config.mjs` (`npx eslint <fichiers>`, `npm run lint` corrige). Ordre des imports, tri des props JSX, lignes vides avant `return` : ESLint s'en charge.
@@ -143,9 +150,11 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Chaque Server Action commence par `authorizeRole` + `safeParse`, délègue à un service, ne lève pas vers le client.
 - [ ] Aucun composant client n'importe `prisma` ni un service ; aucune page n'appelle `prisma` directement.
 - [ ] Erreur d'action affichée à l'utilisateur (`result.error`), pas de `alert` / `confirm` / `console.error` seul.
+- [ ] Pas de `useEffect` pour une valeur dérivée, pour réagir à un clic ou pour charger des données.
 - [ ] Pas de valeur magique, pas de code mort, pas de `console.log`, pas de `any`.
 - [ ] Les fonctions pures et les services ajoutés ont leur `.test.ts`.
-- [ ] `npx tsc --noEmit`, `npm run build`, `npm test` et `npx eslint <fichiers touchés>` passent.
+- [ ] Le code ressemble aux fichiers de référence (§1) et aux pages voisines.
+- [ ] `npm run check` passe.
 
 ---
 
@@ -196,6 +205,7 @@ Règles associées :
 - **Écrire des données** : Server Action, puis `revalidatePath` des pages concernées. `router.refresh()` seulement si l'action ne peut pas revalider elle-même.
 - **Un composant client ne reçoit jamais plus que ce qu'il affiche** : la page serveur fait un `select` Prisma ciblé (pas d'objet `user` complet avec des champs sensibles).
 - **Configuration** : variables d'environnement lues côté serveur, listées dans `.env.example` et vérifiées par `scripts/check-env.mjs`. `NEXT_PUBLIC_…` seulement pour ce qui peut être public.
+- **Toutes les pages se ressemblent** : même enveloppe de page, mêmes composants pour le titre, les actions, l'état vide et les erreurs. Une page qui fait la même chose qu'une autre d'une autre manière est un écart à corriger.
 
 ---
 
@@ -207,11 +217,55 @@ Règles associées :
 - **Auth** : session WordPress (cookie `wordpress_logged_in*`) contrôlée par `src/proxy.ts` puis `getUser()` (`lib/auth-server.ts`, mis en cache par requête avec `cache` de React). Une action ou une page ne se fie **jamais** au seul `proxy` : elle revérifie le rôle.
 - **Rôles** : `UserRole` (Prisma) + listes et prédicats de `lib/roles.ts` (`ROLES_ADMIN`, `ROLES_REFERENT`, `estReferent`…) ; jamais une comparaison de chaîne recopiée.
 - **Prisma** : un seul client (`lib/prisma.ts`), utilisé seulement dans `services/` et `lib/` côté serveur. `select` ciblé, lectures indépendantes en `Promise.all`. Schéma modifié → migration (`npx prisma migrate dev --name <nom>`), jamais `db push` sur une base partagée.
-- **Formulaires** : `react-hook-form` + `zodResolver` + schéma Zod ; la même contrainte est **revalidée côté serveur** dans l'action (le client n'est jamais cru). Enveloppe de modal : `components/admin/FormModal.tsx`.
+- **Code serveur uniquement** : `lib/prisma.ts`, `lib/auth-server.ts`, `lib/wordpress-auth.ts` et chaque fichier de `services/` commencent par `import "server-only"`. Un import depuis un composant client fait échouer le build. Les fonctions pures de `lib/` n'en ont pas besoin.
+- **Formulaires** : `react-hook-form` + `zodResolver` + schéma Zod ; la même contrainte est **revalidée côté serveur** dans l'action (le client n'est jamais cru). Enveloppe de modal : `components/admin/FormModal.tsx`. Pas de deuxième approche (`useActionState`, `<form action>`) en parallèle.
 - **Actions côté client** : `useTransition` (`isPending`, `startTransition(async () => …)`), lecture de `result.success`, message d'erreur affiché.
-- **UI** : HeroUI + composants de `@/components/ui` ; Tailwind 4 pour la mise en page ; couleurs via les tokens du thème (`bg-dashboard-panel`, `text-default-500`), pas de couleur en dur. `clsx` / `tailwind-variants` pour les classes conditionnelles.
+- **Effets** : `useEffect` sert **uniquement** à se synchroniser avec un système externe (API du navigateur, widget non-React, abonnement), avec une fonction de cleanup. Jamais pour :
+  - calculer une valeur dérivée de props ou d'un state → la calculer pendant le rendu ;
+  - réagir à un clic ou un envoi → le code va dans le `handle…` ;
+  - réinitialiser un state quand une prop change → une `key` sur le composant ;
+  - charger des données → la page serveur (§4).
+  Test rapide : si un effet ne fait qu'un `setState` à partir d'autres props ou states, on le supprime. (Référence : react.dev, « You Might Not Need an Effect ».)
+- **State** : au plus près de là où il sert ; une valeur calculable à partir d'un autre state n'est pas un state ; un filtre ou un onglet qui doit survivre au rechargement va dans les `searchParams`.
+- **Mémoïsation** : si le React Compiler est activé (`next.config`), pas de `useMemo`, `useCallback` ni `memo()` par défaut ; sinon, seulement pour un calcul réellement coûteux. Dans les deux cas, une exception porte sa raison dans le nom ou dans `docs/`.
+- **React 19** : `ref` est une prop normale (plus de `forwardRef`) ; un contexte se fournit avec `<MonContexte value={…}>` (plus de `.Provider`).
+- **UI** : HeroUI + composants de `@/components/ui` ; Tailwind 4 pour la mise en page ; couleurs via les tokens du thème (`bg-dashboard-panel`, `text-default-500`), pas de couleur en dur. `clsx` / `tailwind-variants` pour les classes conditionnelles. Un ensemble de classes répété trois fois devient un composant.
 - **Icônes** : `Icon` de `@/lib/icons` (set Solar, généré par `npm run build:icons`), pas d'import direct d'Iconify.
 - **Images** : `next/image` ; `<img>` seulement avec `eslint-disable-next-line @next/next/no-img-element -- <raison>`.
 - **Textes** : en français, en dur dans les composants ; métadonnées de page via `export const metadata`.
+- **Accessibilité** : un bouton est un `<button>` (ou `Button` HeroUI), un lien un `Link` ; jamais de `div` cliquable ; chaque champ a un label.
 - **Fichiers** : composants React en `PascalCase.tsx` ; `lib/`, `services/`, `actions/` en `kebab-case` avec suffixe de rôle (`.service.ts`, `.actions.ts`) ; fichiers de routes selon les conventions Next (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `route.ts`) ; dossiers privés préfixés `_` (`_components`, `_actions`).
-- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`).
+- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). `server-only` est neutralisé dans la config Vitest (§6).
+
+---
+
+## 6. Ce que l'outillage vérifie
+
+Mis en place par la phase 0 du refacto qualité (`docs/prompts-refacto.md`). Si une ligne de ce tableau ne correspond pas à la config réelle, c'est la config qui est corrigée.
+
+| Règle du guide | Outil | Effet |
+|---|---|---|
+| Typage strict, pas de `any` | `tsc --noEmit` (`strict`) + `@typescript-eslint/no-explicit-any` | erreur |
+| Règles des hooks, règles du React Compiler | `eslint-plugin-react-hooks` (preset recommandé) | erreur |
+| Directive sans raison après `--` | `@eslint-community/eslint-plugin-eslint-comments` (`require-description`) | erreur |
+| `TODO` / `FIXME` dans le code | `no-warning-comments` | erreur |
+| `console.log` | `no-console` (autorise `warn`, `error`) | erreur |
+| `alert()` / `confirm()` | `no-alert` | erreur |
+| Composant client qui importe un service ou Prisma | `import "server-only"` (§5) | build en échec |
+| Page ou action qui importe `@/lib/prisma` directement | `no-restricted-imports` sur `src/app/**` et `src/actions/**` | erreur |
+| Signaux d'alerte (§3.4) | `max-lines` 250, `max-params` 3, `max-lines-per-function` 30 dans `lib/`, `services/`, `actions/` et ~150 dans les `.tsx` | warning |
+| Code mort : fichiers, exports, dépendances inutilisés | Knip (`knip.json`) | erreur |
+| Forme du code | Prettier + ESLint (`npm run lint` corrige) | auto |
+
+**`npm run check`** enchaîne : `tsc --noEmit` → `eslint .` (sans `--fix`) → `knip` → `vitest run` → `next build`. Une tâche n'est terminée que s'il passe.
+
+Quand l'outillage évolue (nouvelle règle, seuil modifié), ce tableau est mis à jour dans la même modification. Une règle désactivée localement porte sa raison après `--`.
+
+---
+
+## 7. Travailler avec Claude Code
+
+- **Avant d'écrire** : relire les fichiers de référence (§1) du sujet traité et une page voisine.
+- **Plus d'un fichier touché** : mode plan d'abord, puis exécution.
+- **Après avoir écrit** : `npm run check`, puis, pour un changement qui touche plusieurs fichiers, le sous-agent `relecteur-qualite` sur le diff.
+- **Toujours comprendre ce qui est livré** : chaque modification importante est expliquée (problème, choix, pourquoi c'est mieux) avant d'être commitée. Un code qu'on ne sait pas expliquer n'est pas terminé.
