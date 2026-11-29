@@ -6,6 +6,10 @@ tout refacto, pour pouvoir mesurer l'écart à la fin (une section « Après » 
 - Branche : `refacto/qualite`, créée depuis `main` au commit `538b01f` (« fix : v1.5.3 »).
 - Date de l'audit : 29 novembre 2026.
 - Versions : Next 16.3.6, React 19, Prisma 6.19.3, Zod 4.1.12, Vitest 4.1.11, ESLint 9.38.
+- Le travail en cours sur la chemise 3D (célébration des barettes, aperçus de l'étape 3) a été
+  sorti de cette branche vers `feature/chemise-3d` (commit `a3e8dcb`, créé depuis `main`) : il
+  n'entre pas dans le refacto et sera terminé à part. **Tous les chiffres ci-dessous sont mesurés
+  sans lui.**
 
 > Aucune erreur du code de l'app n'a été corrigée dans cette phase : elle met l'outillage en place
 > et constate. Le plan de traitement est écrit en phase 1 (`docs/refacto-qualite.md`).
@@ -24,7 +28,7 @@ Aucun n'a bougé, le tableau du §1 n'a pas besoin d'être corrigé.
 | Règle du guide (§6) | Outil installé | Niveau | État de départ |
 | --- | --- | --- | --- |
 | Typage strict, pas de `any` | `tsc --noEmit` (`strict` déjà actif) + `@typescript-eslint/no-explicit-any` | erreur | **0** |
-| Règles des hooks + React Compiler | `eslint-plugin-react-hooks` **7.1.1** (`configs.flat.recommended`) | erreur / warning | **19** |
+| Règles des hooks + React Compiler | `eslint-plugin-react-hooks` **7.1.1** (`configs.flat.recommended`) | erreur / warning | **16** |
 | Directive sans raison après `--` | `@eslint-community/eslint-plugin-eslint-comments` 4.8.1 (`require-description`) | erreur | **3** |
 | Idem pour `@ts-expect-error` | `@typescript-eslint/ban-ts-comment` (`allow-with-description`) | erreur | **0** |
 | `TODO` / `FIXME` | `no-warning-comments` | erreur | **0** |
@@ -32,8 +36,8 @@ Aucun n'a bougé, le tableau du §1 n'a pas besoin d'être corrigé.
 | `alert()` / `confirm()` | `no-alert` | erreur | **0** |
 | Composant client qui importe un service ou Prisma | `import "server-only"` dans les 23 fichiers du §5 | build en échec | build OK |
 | Page ou action qui importe `@/lib/prisma` | `no-restricted-imports` sur `src/app/**` et `src/actions/**` | erreur | **0** |
-| Signaux d'alerte (§3.4) | `max-lines` 250, `max-params` 3, `max-lines-per-function` 30 (`lib/`, `services/`, `actions/`) et 150 (`.tsx`) | warning | **99** |
-| Code mort | Knip 6.49 (`knip.json`) | erreur | **9** |
+| Signaux d'alerte (§3.4) | `max-lines` 250, `max-params` 3, `max-lines-per-function` 30 (`lib/`, `services/`, `actions/`) et 150 (`.tsx`) | warning | **92** |
+| Code mort | Knip 6.49 (`knip.json`) | erreur | **7** |
 | Forme du code | Prettier + ESLint | auto | **1** |
 
 ### Détail des changements d'outillage
@@ -42,8 +46,11 @@ Aucun n'a bougé, le tableau du §1 n'a pas besoin d'être corrigé.
   `exhaustive-deps` ; les règles du React Compiler demandées au §6 n'arrivent qu'en v6+. Le preset
   est appelé par sa forme plate documentée dans le README de la version installée
   (`reactHooks.configs.flat.recommended`), à la place de `compat.extends("plugin:react-hooks/recommended")`.
-- **`@next/eslint-plugin-next` 15.3.4 → 16.4.6**, pour que le lint corresponde au Next installé
-  (16.3.6) ; même raison, le preset plat `configs.recommended` remplace la forme eslintrc.
+- **`@next/eslint-plugin-next` 15.3.4 → 16.3.6**, épinglé à la version exacte de Next installée
+  (`--save-exact`) pour que les deux ne divergent plus ; le preset plat `configs.recommended`
+  remplace la forme eslintrc. Vérifié avant d'épingler : les presets `recommended` de 16.3.6 et de
+  16.4.6 (la dernière) contiennent **exactement les mêmes 22 règles**, donc l'alignement ne coûte
+  aucune règle.
 - **`no-console` passe de `warn` à `error`** (§6). Aucun `console.log` dans le code, donc sans effet
   immédiat. L'exception `prisma/**` et `scripts/**` existante est conservée.
 - **`server-only`** installé en dépendance : Next intercepte l'import sans le paquet, mais l'avoir
@@ -55,6 +62,15 @@ Aucun n'a bougé, le tableau du §1 n'a pas besoin d'être corrigé.
 - **Seuils désactivés sur les `*.test.ts`** : `max-lines` et `max-lines-per-function` comptent les
   blocs `describe` comme des fonctions, ce qui ferait avertir tous les fichiers de test sans que
   cela dise quoi que ce soit sur leur qualité.
+- **`max-lines` désactivé sur le seul `prisma/seed.ts`** (1 332 lignes) : c'est un jeu de données,
+  le découper n'apporterait rien et le warning polluerait chaque `npm run check`. L'exemption est
+  volontairement limitée à ce fichier, pas à tout `prisma/`.
+- **Knip — `ignoreDependencies`** : deux dépendances sont utilisées mais invisibles pour Knip, donc
+  déclarées pour que son verdict reste fiable. `@gltf-transform/cli` est appelé depuis
+  `scripts/optimize-glb.sh` (un script shell, que Knip ne lit pas) — raison notée dans
+  `docs/chemise.md`. `@react-types/shared` est utilisé par un `declare module` dans
+  `src/app/providers.tsx` : une augmentation de types ne compte pas comme un import pour Knip, mais
+  la dépendance est nécessaire au typecheck.
 - **Scripts** : `typecheck` (`tsc --noEmit`) et `check` ajoutés ; le script `lint` existant n'a pas
   été touché.
 
@@ -65,29 +81,29 @@ Aucun n'a bougé, le tableau du §1 n'a pas besoin d'être corrigé.
 | Étape | Résultat |
 | --- | --- |
 | `tsc --noEmit` | ✅ 0 erreur |
-| `eslint .` | ❌ **22 erreurs**, 103 warnings, sur 63 fichiers |
-| `knip` | ❌ **9 signalements** (2 devDependencies, 3 exports, 4 types) |
-| `vitest run` | ✅ 411 tests, 40 fichiers, tous verts |
+| `eslint .` | ❌ **19 erreurs**, 96 warnings, sur 58 fichiers |
+| `knip` | ❌ **7 signalements** (3 exports, 4 types) |
+| `vitest run` | ✅ 378 tests, 39 fichiers, tous verts |
 | `next build` | ✅ 29 routes construites |
 
 **`npm run check` ne passe donc pas** : il s'arrête sur ESLint. C'est le point de départ attendu —
-les 22 erreurs sont dans le code de l'app et se traitent zone par zone (phase 2).
+les 19 erreurs sont dans le code de l'app et se traitent zone par zone (phase 2).
 
 ---
 
 ## 3. Volume de code
 
-`src/` : **253 fichiers**, **26 855 lignes** (dont 6 029 de tests et 211 générées dans
-`lib/icons.generated.ts`), soit ~20 600 lignes de code applicatif. Les 23 fichiers qui reçoivent
+`src/` : **245 fichiers**, **25 633 lignes** (dont 5 756 de tests et 211 générées dans
+`lib/icons.generated.ts`), soit ~19 700 lignes de code applicatif. Les 23 fichiers qui reçoivent
 `import "server-only"` comptent 2 lignes de plus qu'avant la phase 0 ; aucun ne franchit le seuil de
 250 lignes de ce seul fait (`lib/wordpress-auth.ts` était déjà à 251).
 
 | Dossier | Fichiers | Lignes |
 | --- | --- | --- |
-| `app/` | 82 | 7 794 |
+| `app/` | 76 | 6 793 |
 | `components/` | 61 | 6 355 |
 | `services/` | 37 | 6 109 |
-| `lib/` | 58 | 5 813 |
+| `lib/` | 56 | 5 381 |
 | `actions/` | 9 | 724 |
 | `config/` | 3 | 157 |
 | `types/` | 1 | 60 |
@@ -97,27 +113,27 @@ les 22 erreurs sont dans le code de l'app et se traitent zone par zone (phase 2)
 | Lignes | Fichier |
 | --- | --- |
 | 430 | `services/discussion.service.ts` |
-| 398 | `app/(app)/(dashboard)/_component/contentChemise/chemiseModel.tsx` |
 | 380 | `app/(app)/admin/etapes/_components/EtapeModal.tsx` |
-| 371 | `app/(app)/(dashboard)/_component/contentChemise/CelebrationBarette.tsx` |
 | 371 | `app/(app)/(dashboard)/_component/contentAction/panels/ObjectifModal.tsx` |
 | 370 | `components/application/sidebar/ContextSwitcher.tsx` |
 | 365 | `services/notification.service.ts` |
 | 353 | `components/application/accueil/AccueilModal.tsx` |
+| 352 | `app/(app)/(dashboard)/_component/contentChemise/chemiseModel.tsx` |
 | 343 | `services/wp-progression.service.ts` |
 | 339 | `components/application/sidebar/sidebar.tsx` |
-| 328 | `app/(app)/(dashboard)/_component/contentChemise/contentChemise.tsx` |
 | 314 | `services/etape.service.ts` |
+| 310 | `app/(app)/(dashboard)/_component/contentChemise/contentChemise.tsx` |
 | 301 | `components/suivi/EnAttente.tsx` |
 | 279 | `app/(app)/(dashboard)/_component/contentChemise/GrilleBadges.tsx` |
 | 269 | `services/justification.service.ts` |
+| 253 | `lib/wordpress-auth.ts` |
 
-17 fichiers dépassent le seuil de 250 lignes, dont `prisma/seed.ts` (1 332 lignes — fichier de
-données, à arbitrer en phase 1 : le découper n'apporterait rien, l'exempter demande une décision).
+Ces 15 fichiers sont exactement ceux qui dépassent le seuil de 250 lignes. `prisma/seed.ts`
+(1 332 lignes) est exempté volontairement (voir §2).
 
 ### Les 15 plus longues fonctions
 
-75 fonctions dépassent leur seuil (30 lignes dans `lib/` / `services/` / `actions/`, 150 dans les
+74 fonctions dépassent leur seuil (30 lignes dans `lib/` / `services/` / `actions/`, 150 dans les
 `.tsx`).
 
 | Lignes | Fonction | Fichier |
@@ -126,7 +142,7 @@ données, à arbitrer en phase 1 : le découper n'apporterait rien, l'exempter d
 | 310 | `EtapeModal` | `admin/etapes/_components/EtapeModal.tsx:71` |
 | 274 | `ContextSwitcher` | `components/application/sidebar/ContextSwitcher.tsx:97` |
 | 271 | (anonyme) | `components/application/sidebar/sidebar.tsx:64` |
-| 250 | `ContentChemise` | `(dashboard)/_component/contentChemise/contentChemise.tsx:79` |
+| 235 | `ContentChemise` | `(dashboard)/_component/contentChemise/contentChemise.tsx:76` |
 | 210 | `EnAttente` | `components/suivi/EnAttente.tsx:76` |
 | 203 | `EtapeDetailClientPage` | `admin/etapes/[id]/ClientPage.tsx:32` |
 | 192 | `JournalTable` | `components/analyse/JournalTable.tsx:57` |
@@ -136,12 +152,10 @@ données, à arbitrer en phase 1 : le découper n'apporterait rien, l'exempter d
 | 174 | `ARemettre` | `components/suivi/ARemettre.tsx:58` |
 | 172 | (anonyme) | `(dashboard)/_component/contentAction/panels/ObjectifModal.tsx:195` |
 | 172 | `AccueilModal` | `components/application/accueil/AccueilModal.tsx:37` |
-| 162 | `ChemiseGLB` | `(dashboard)/_component/contentChemise/chemiseModel.tsx:109` |
+| 160 | `UsersClientPage` | `admin/users/ClientPage.tsx:29` |
 
-### `max-params` (7 fonctions)
+### `max-params` (3 fonctions)
 
-`CelebrationBarette.tsx:299` (`cadrerCamera`, 4), `EclatBarette.tsx:169` (`animerEtincelles`, 4),
-`FremissementBarette.tsx:130` (`animerLueur`, 6) et `:167` (`animerEtincelles`, 5),
 `lib/auth-guards.ts:75` (`referentSuitEtape`, 4), `services/wp-progression.service.ts:170`
 (`envoyerValidationsManquantes`, 4) et `:214` (`synchroniserSiNecessaire`, 4).
 
@@ -149,7 +163,7 @@ données, à arbitrer en phase 1 : le découper n'apporterait rien, l'exempter d
 
 ## 4. Écarts au guide relevés en parcourant le code
 
-### 4.1 `useEffect` utilisés pour ce qui n'est pas une synchronisation externe (§5) — 14 erreurs
+### 4.1 `useEffect` utilisés pour ce qui n'est pas une synchronisation externe (§5) — 13 erreurs
 
 `react-hooks/set-state-in-effect` : un effet qui fait un `setState` à partir de props ou d'un autre
 state. C'est l'écart le plus répandu et le plus facile à mal refactorer, donc à traiter zone par zone.
@@ -159,8 +173,7 @@ state. C'est l'écart le plus répandu et le plus facile à mal refactorer, donc
 | `(dashboard)/_component/DashboardClient.tsx` | 77, 102, 113 |
 | `(dashboard)/_component/contentAction/panels/ObjectifModal.tsx` | 65 |
 | `(dashboard)/_component/contentAction/panels/ObjectifPanel.tsx` | 44 |
-| `(dashboard)/_component/contentChemise/contentChemise.tsx` | 145 |
-| `(dashboard)/_component/contentChemise/useCelebrationBarette.ts` | 35 |
+| `(dashboard)/_component/contentChemise/contentChemise.tsx` | 133 |
 | `(compte)/signaler-un-bug/ClientPage.tsx` | 82 |
 | `admin/assignations/_components/AssignationModal.tsx` | 50 |
 | `admin/etapes/_components/EtapeModal.tsx` | 106 |
@@ -174,16 +187,22 @@ Les quatre modales d'admin (`AssignationModal`, `EtapeModal`, `ObjectifModal`, `
 Le guide (§5) répond à ce cas par une `key` sur le composant : c'est **une seule correction à faire
 une fois** dans `FormModal` / `useSoumissionModal`, pas cinq.
 
-### 4.2 Autres erreurs React (5)
+### 4.2 Autres erreurs React (3)
 
-- `react-hooks/use-memo` (3) : `EclatBarette.tsx:63`, `FremissementBarette.tsx:47`,
-  `chemiseModel.tsx:346` — premier argument de `useMemo` qui n'est pas une fonction inline.
+- `react-hooks/use-memo` (1) : `chemiseModel.tsx:302` — premier argument de `useMemo` qui n'est pas
+  une fonction inline.
 - `react-hooks/immutability` (1) : `components/discussion/MessageList.tsx:77` — la variable
   `lastDay` est réassignée après le rendu.
 - `react-hooks/refs` (1) : `components/discussion/useDiscussionThread.ts:55` — lecture d'une ref
   pendant le rendu.
 
 ### 4.3 Règle métier recopiée au lieu d'être appelée (§2)
+
+> 🔴 **Priorité n° 1 de la zone 0 — c'est un point de sécurité, pas une question de style.**
+> Quatre copies d'une garde d'accès, ce sont quatre endroits où une faute de copie ouvre un espace
+> entier à un rôle qui n'y a pas droit, et quatre endroits à ne pas oublier quand un rôle change.
+> À traiter avant tout le reste de la zone 0, et à vérifier avec les tests manuels de
+> `docs/fonctionnalites.md` §6 (« Droits par rôle »).
 
 **La garde de rôle est réécrite à la main dans les 4 layouts** alors que `exigerRole` existe
 exactement pour ça (`lib/auth-guards.ts`) :
@@ -257,12 +276,10 @@ Dans le même esprit :
 et `:274`. Chacune doit recevoir son `-- <raison>`, ou disparaître si la règle désactivée n'a plus
 lieu d'être.
 
-### 4.8 Code mort signalé par Knip (9)
+### 4.8 Code mort signalé par Knip (7)
 
 | Type | Élément | Emplacement |
 | --- | --- | --- |
-| devDependency | `@gltf-transform/cli` | `package.json:49` |
-| devDependency | `@react-types/shared` | `package.json:54` |
 | export | `LIBELLE_SANS_GROUPE` | `lib/groupes.ts:3` |
 | export | `libelleGroupe` | `lib/groupes.ts:11` |
 | export | `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` | `services/notification.service.ts:30` |
@@ -271,8 +288,10 @@ lieu d'être.
 | type | `RemisePassee` | `components/suivi/Historique.tsx:17` |
 | type | `GroupePlateforme` | `services/accueil.service.ts:14` |
 
-`@gltf-transform/cli` est utilisé par `scripts/optimize-glb.sh` (appelé via `npm run glb:optimize`)
-mais depuis un script shell que Knip ne lit pas : à vérifier avant suppression.
+Les deux devDependencies que Knip signalait au départ (`@gltf-transform/cli`,
+`@react-types/shared`) sont en réalité utilisées : elles sont déclarées dans
+`knip.json` → `ignoreDependencies`, avec la raison au §2. Les 7 signalements restants sont du vrai
+code mort, à supprimer dans la zone du domaine concerné (ou dans la zone « finitions »).
 
 ### 4.9 Commentaires explicatifs
 
@@ -353,22 +372,31 @@ et `turbopackRustReactCompiler.md`) :
   pas analyser. Ce n'est pas bloquant (il saute ces composants) mais cela annule le bénéfice là où
   les formulaires sont justement les plus lourds.
 
-**Recommandation** : décider après le refacto, pas avant. Les 14 erreurs
+**Décision prise : on l'active après le refacto, pas pendant.** Les 13 erreurs
 `react-hooks/set-state-in-effect` sont exactement le genre de code que le compilateur rend
-instable ; les corriger d'abord, activer ensuite.
+instable ; on les corrige d'abord, on active ensuite. Les règles de lint du compilateur, elles, sont
+déjà actives et servent dès maintenant de garde-fou.
 
 ---
 
-## 7. Questions ouvertes
+## 7. Décisions de la phase 0
 
-1. **`prisma/seed.ts` (1 332 lignes)** : exempter le dossier `prisma/` de `max-lines`, ou le
-   découper par domaine ? Un fichier de données ne gagne rien à être coupé, mais le warning
-   polluera chaque `npm run check`.
-2. **`@gltf-transform/cli`** : utilisé par `scripts/optimize-glb.sh`, invisible pour Knip. Le
-   déclarer dans `knip.json` (`ignoreDependencies`) ou le retirer si le script ne sert plus ?
-3. **Travail en cours sur la chemise 3D** : la branche porte des modifications non commitées
-   (`contentChemise/`, `CelebrationBarette`, `EclatBarette`, `FremissementBarette`,
-   `useCelebrationBarette`, `lib/celebration-barettes.ts`). Elles concentrent 8 des 22 erreurs et
-   une partie des `max-params`. Faut-il les terminer et les commiter avant de les faire entrer dans
-   le refacto, ou les traiter comme le reste ?
-4. **React Compiler** : à activer dans ce refacto, ou après la mise en ligne ?
+| Sujet | Décision |
+| --- | --- |
+| `prisma/seed.ts` (1 332 lignes) | `max-lines` désactivé pour **ce seul fichier**, pas pour tout `prisma/`. C'est un jeu de données. |
+| `@gltf-transform/cli` | Conservé, déclaré dans `knip.json` → `ignoreDependencies` ; raison notée dans `docs/chemise.md`. Idem `@react-types/shared` (`declare module`). |
+| Travail en cours sur la chemise 3D | Déplacé sur `feature/chemise-3d` (commit `a3e8dcb`, depuis `main`) et retiré de `refacto/qualite`. Il sera terminé à part et n'entre pas dans le refacto. |
+| React Compiler | Activé **après** le refacto. Rien n'est changé dans `next.config.ts`. |
+| `@next/eslint-plugin-next` | Épinglé à `16.3.6`, la version exacte de Next installée. Aucune règle perdue par rapport à la dernière version. |
+
+### Ce qui reste à arbitrer en phase 1
+
+1. **Enum Prisma retapée en chaîne brute** : `statut: "VALIDE"` / `"SOUMISE"` apparaît dans une
+   douzaine de `where` Prisma. TypeScript les vérifie contre l'enum, donc ce ne sont pas des valeurs
+   magiques au sens dangereux du §3.2 — mais faut-il une constante nommée (comme
+   `STATUTS_VALIDES` dans `lib/justification.ts`, qui existe déjà pour `StatutJustification`) ?
+2. **`lib/auth-guards.ts`** : séparer les gardes pures des deux fonctions qui interrogent Prisma
+   (`suitEtape`, `canAccessJustification`), et où mettre ces dernières (un
+   `services/acces.service.ts` ?).
+3. **Enveloppe de page** : un seul composant paramétré, ou une enveloppe plus un composant de titre
+   plus un composant d'état vide ? À décider en zone 0, puisque toutes les pages en dépendront.

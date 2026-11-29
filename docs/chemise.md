@@ -54,6 +54,11 @@ des badges. Draco est préféré à Meshopt, qui crée des bandes sur les surfac
 Vérification rapide : `npx gltf-transform inspect public/chemise/chemise.glb` (les noms des objets
 doivent être ceux du tableau ci-dessus).
 
+`@gltf-transform/cli` est donc une devDependency **utilisée**, mais seulement depuis
+`scripts/optimize-glb.sh`. Knip ne lit pas les scripts shell et la signalait comme inutilisée : elle
+est déclarée dans `knip.json` → `ignoreDependencies`. Si ce script disparaît un jour, retirer la
+dépendance **et** sa ligne dans `knip.json`.
+
 ## 3. Régénérer les aperçus
 
 À refaire quand l'apparence de la chemise change (géométrie, textures, couleurs). Un simple

@@ -185,6 +185,12 @@ export default defineConfig([globalIgnores([
         "no-console": "off",
     },
 }, {
+    files: ["prisma/seed.ts"],
+
+    rules: {
+        "max-lines": "off",
+    },
+}, {
     files: ["**/*.tsx"],
 
     rules: {

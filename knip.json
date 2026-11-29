@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/check-env.mjs"],
-  "ignore": ["public/**"]
+  "ignore": ["public/**"],
+  "ignoreDependencies": ["@gltf-transform/cli", "@react-types/shared"]
 }
