@@ -23,6 +23,22 @@ Pas de compte propre à l'app. La session vient du WordPress de la plateforme (c
 ## Git
 Ne jamais ajouter de trailer Co-Authored-By dans les messages de commit.
 
+## Agent skills
+
+Configuration lue par les skills d'ingénierie (plugin `mattpocock-skills`).
+
+### Suivi des issues
+
+Les issues et les specs vivent dans des fichiers markdown du dépôt, sous `.scratch/<feature>/` (pas de GitHub Issues, `gh` n'est pas installé). Voir `docs/agents/issue-tracker.md`.
+
+### Labels de triage
+
+Les cinq labels canoniques, sans renommage, portés par une ligne `Status:` en tête du fichier d'issue : `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Voir `docs/agents/triage-labels.md`.
+
+### Documentation du domaine
+
+Mono-contexte : un `GLOSSARY.md` et un `docs/adr/` à la racine, créés à la demande. Vocabulaire métier en français, aligné sur le schéma Prisma et les écrans. Voir `docs/agents/domain.md`.
+
 ## Règles de code
 Les règles ci-dessous s'appliquent à **tout** code écrit ou modifié. En cas de doute, imiter les fichiers de référence du §1.
 
