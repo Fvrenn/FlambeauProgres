@@ -28,6 +28,13 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
    `npx prisma generate`, et vérification `npx prisma migrate diff` (« empty migration »).
 7. En fin de zone : sous-agent `relecteur-qualite` sur le diff, puis commit
    `refacto(qualite): zone <N> — <résumé>`.
+8. **Les zones 3, 4, 5 et 6 commencent par une séance de questions métier** (`/grill-with-docs`) :
+   elles portent des décisions que le code ne peut pas trancher seul. **La phase 2 d'une de ces zones
+   ne démarre pas tant que sa case « Séance de questions métier faite » n'est pas cochée.** Les
+   réponses se consignent là où elles vivront : un ADR dans `docs/adr/` quand elles engagent une
+   règle, une entrée de `GLOSSARY.md` quand elles fixent un mot — comme l'ADR-0001 et l'ADR-0002
+   l'ont fait pour les zones 0 et 1. Les zones 0, 1, 2 et 7 n'en ont pas besoin : leurs décisions
+   sont déjà écrites (ADR) ou purement techniques.
 
 ---
 
@@ -191,6 +198,9 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 
 Une zone trop grosse pour une session se découpe en sous-zones au moment de l'attaquer, et le
 découpage est noté ici.
+
+Les zones **3, 4, 5 et 6** s'ouvrent par une **séance de questions métier** (`/grill-with-docs`),
+dont la case est en tête de la zone : voir la règle 8 ci-dessus.
 
 ---
 
@@ -421,6 +431,26 @@ lignes aujourd'hui non testées entrent dans les tests. C'est la zone la plus lo
 **3a (carte A, le *seam* d'envoi)** et **3b (carte B, le découpage de Notification)** si une session
 n'y suffit pas.
 
+### Questions métier — à faire avant d'ouvrir la zone
+
+- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+
+1. **Un échec d'envoi d'email doit-il faire échouer l'action du chef ?** Aujourd'hui 2 méthodes
+   d'envoi sur 5 attrapent l'erreur et 3 la laissent remonter : il faut **un seul** comportement, et
+   c'est une décision métier, pas technique (carte B).
+2. **Cloche et email partent-ils toujours ensemble ?** Pour chacun des cinq évènements (justification
+   soumise, dossier à valider, message du chef, message au chef, validation d'étape), lesquels
+   méritent un email et lesquels se contentent de la cloche ?
+3. **Une Étape 2 sans aucun référent assigné : qui est prévenu ?** L'ADR-0001 construit les
+   destinataires depuis les assignations réelles, donc aujourd'hui personne ne l'est. Faut-il un
+   destinataire de repli, ou est-ce un cas qu'on accepte (et qu'on surveille) ?
+4. **Le chef reçoit-il des emails**, ou seulement la cloche, quand son objectif est validé ou qu'on
+   lui demande une précision ?
+5. **Un encadrant assigné à plusieurs étapes** reçoit-il un email par justification, ou un résumé ?
+6. **Quand un évaluateur traite une justification, la notification disparaît-elle chez les autres ?**
+   (`marquerTraiteePourEvaluateurs` et `supprimerPourEvaluateurs` font deux choses différentes
+   aujourd'hui.)
+
 ### Fichiers concernés
 
 - `services/email.service.ts` (174 lignes, pas de test), `lib/email-templates.ts` (199 lignes, pas de
@@ -489,6 +519,27 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
 **Objectif** : la règle de déblocage, la règle « dossier complet » et l'assemblage du suivi existent
 chacune en **un seul endroit**, testé par une seule porte. À découper en **4a (cartes C et D, les
 règles)** et **4b (carte H, le suivi)** si nécessaire.
+
+### Questions métier — à faire avant d'ouvrir la zone
+
+- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+
+1. **Quel message exact le chef doit-il lire pour chacun des trois motifs de refus** de la carte C
+   (`niveau-bloque`, `specialite-manquante`, `profils-incomplets`) ? Le motif est la décision
+   technique, le texte est la décision métier — et c'est tout ce qui restera dans le service.
+2. **Un dossier déjà validé peut-il redevenir « à réviser » ?** Si un chef dépose une nouvelle
+   justification sur une étape qu'il a déjà obtenue, doit-elle réapparaître chez l'encadrant ? C'est
+   la divergence exacte des deux compositions de la carte D (seule celle du référent exclut les
+   dossiers `VALIDE`).
+3. **Un objectif ajouté par l'admin après la validation d'une étape rend-il le dossier incomplet
+   rétroactivement ?** Les chefs qui l'avaient obtenue perdent-ils quelque chose ?
+4. **La ligne de suivi perdue (carte H) doit-elle apparaître, et à qui ?** Un dossier complet sur une
+   étape absente du périmètre de l'encadrant : ligne visible, ligne visible ailleurs, ou refus
+   explicite ? Aujourd'hui elle disparaît en silence.
+5. **Une spécialité validée sur la plateforme WordPress compte-t-elle** pour la condition « au moins
+   une spécialité validée » qui débloque le niveau 3 ?
+6. **L'auto-validation des compétences sous le niveau 3 est-elle toujours la règle voulue** (le chef
+   se valide lui-même ses compétences d'Étape 2) ?
 
 ### Fichiers concernés
 
@@ -560,6 +611,24 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
 de rafraîchissement deviennent optionnels au lieu d'être le filet qui masque des `revalidatePath`
 incomplets.
 
+### Questions métier — à faire avant d'ouvrir la zone
+
+- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+
+1. **Pour chaque évènement métier, quels écrans doivent être à jour tout de suite ?** C'est la liste
+   que le module de la carte G va porter : il faut la dicter, pas la deviner à partir des
+   `revalidatePath` existants, qui se contredisent.
+2. **Quel délai est acceptable** entre l'action d'un chef et son apparition sur l'écran d'un
+   encadrant ? La réponse décide si les sondages (30 s pour les notifications, 7 s pour la
+   discussion) sont une exigence ou un pansement à retirer.
+3. **La discussion doit-elle se comporter comme une messagerie temps réel** (le message de l'autre
+   apparaît sans rien faire) ou comme un fil qu'on recharge en revenant dessus ?
+4. **Un encadrant qui a son écran ouvert doit-il voir arriver une nouvelle justification sans
+   recharger**, ou un compteur à jour à la prochaine navigation suffit-il ?
+5. **Que doit-il se passer si un écran sert une donnée périmée ?** Aujourd'hui rien ne le signale :
+   un écran qui a oublié de monter `RafraichirSiDejaAffiche` (17 montages manuels) affiche du vieux
+   sans que personne ne le sache.
+
 ### Fichiers concernés
 
 - `actions/dashboard/competence.actions.ts:40`, `justification.actions.ts:34`,
@@ -607,6 +676,23 @@ rafraîchit à l'arrivée d'une notification »), §2.1 / §3.3 / §4.3 (compteu
 **Objectif** : séparer « lire la session » de « réconcilier le compte », et **faire entrer les trois
 branches d'écriture dans des tests**. `getUser()` reste la composition des deux : ses 44 appels ne
 changent pas.
+
+### Questions métier — à faire avant d'ouvrir la zone
+
+- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+
+1. **Qui est propriétaire du rôle, WordPress ou l'app ?** `/admin/users` change le rôle dans l'app,
+   et la réconciliation le met à jour depuis le profil WordPress à chaque requête : l'un des deux
+   écrase l'autre. C'est la question la plus lourde de la zone, et c'est un droit d'accès.
+2. **Qui est propriétaire du nom, de l'email et du groupe ?** Le repli par email fait un `update` qui
+   **écrase `name`** : est-ce voulu, ou faut-il garder ce que l'app a ?
+3. **Si la plateforme décoche une étape, l'app doit-elle la retirer ?** La synchronisation « crée,
+   promeut et **supprime** » des `ChefEtapeStatut` : un écusson obtenu peut-il être perdu parce qu'une
+   case a bougé sur WordPress ?
+4. **Que devient un compte qui n'est plus membre** (ou supprimé sur WordPress) ? Sa progression et
+   ses justifications restent-elles, et son nom reste-t-il visible dans les dossiers qu'il a évalués ?
+5. **Deux comptes WordPress avec le même email, c'est possible ?** Le rattachement par email en
+   dépend ; si oui, lequel gagne ?
 
 > ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
 > `wordpress-auth.test.ts` mocke `@/lib/prisma` par `{ prisma: {} }` (l. 11) et `WpProgressionService`
