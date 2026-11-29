@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { ServiceResult } from "@/types";
 
 import { prisma } from "@/lib/prisma";

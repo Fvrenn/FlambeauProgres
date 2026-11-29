@@ -1,0 +1,341 @@
+# Fonctionnalités — liste de tests manuels
+
+Inventaire de tout ce qu'un utilisateur peut faire dans l'app, page par page et rôle par rôle.
+Établi en phase 0 du refacto qualité (`docs/prompts-refacto.md`), à partir du code au commit
+`538b01f`.
+
+**À quoi ça sert** : cocher cette liste avant chaque mise en ligne, avec **un compte de chaque
+rôle**. Une case cochée = « je l'ai fait dans l'app et le résultat est celui attendu ».
+
+Les rôles sont ceux de `src/lib/roles.ts` : `CHEF`, `REFERENT`, `ADMIN`,
+`COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`. Attention : `ROLES_REFERENT` contient `REFERENT`
+**et** les trois rôles d'encadrement, et `ROLES_ADMIN` contient `ADMIN`,
+`COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`. Un `ADMIN` voit donc tout.
+
+---
+
+## 0. Connexion et accès (tous les rôles)
+
+Il n'y a pas de compte propre à l'app : la session vient du WordPress de la plateforme.
+
+- [ ] Sans cookie WordPress, n'importe quelle URL de l'app renvoie vers la connexion WordPress
+      (`src/proxy.ts`).
+- [ ] Après connexion sur WordPress, le retour se fait sur la page demandée au départ
+      (`lib/wp-redirect.ts`).
+- [ ] Un utilisateur connecté à WordPress mais qui n'est pas membre arrive sur `/non-membre`.
+- [ ] Un utilisateur qui demande une page interdite à son rôle est renvoyé vers `/` (il ne voit
+      jamais le contenu).
+- [ ] `/unauthorized` s'affiche correctement.
+- [ ] « Se déconnecter » (`/deconnexion`) termine la session et renvoie vers WordPress.
+- [ ] Une URL inexistante affiche la page « Page introuvable » (`not-found.tsx`).
+- [ ] Le menu latéral n'affiche que les entrées autorisées pour le rôle connecté
+      (`config/navigation.ts`).
+- [ ] Sur mobile, le menu s'ouvre et se ferme (`MobileNavbar`, `SidebarDrawer`).
+- [ ] « Changer de vue » (`ContextSwitcher`) ne propose que les espaces auxquels le rôle a droit, et
+      jamais l'espace où l'on se trouve déjà.
+- [ ] Le lien « Remonter un bug » est présent dans le menu.
+- [ ] La version de l'app affichée correspond à celle du `package.json`.
+
+---
+
+## 1. CHEF — « Mon Progrès »
+
+### 1.1 Première connexion (`AccueilPremiereConnexion`, `AccueilModal`)
+
+Ne s'affiche que si `accueilTermineAt` est vide.
+
+- [ ] À la première connexion, la modale d'accueil s'ouvre en deux pas : « Étapes déjà obtenues »
+      puis « Ton groupe ».
+- [ ] Cocher des étapes déjà obtenues avant l'arrivée sur l'app les enregistre comme validées.
+- [ ] Renseigner son groupe l'enregistre sur le profil.
+- [ ] « Plus tard » (`passerAccueil`) ferme la modale ; elle réapparaît à la connexion suivante.
+- [ ] Une fois terminée (`terminerAccueil`), la modale ne revient plus.
+- [ ] Les étapes déjà validées dans l'app ne sont pas décochables depuis cette modale.
+
+### 1.2 Tableau de bord (`/`)
+
+- [ ] La chemise 3D s'affiche avec les badges et barettes obtenus (`contentChemise`).
+- [ ] La chemise correspond à la branche du chef (branche issue du profil WordPress), ou à la vue
+      sans branche s'il n'en a pas.
+- [ ] Cliquer un badge de la chemise sélectionne l'étape et ouvre ses objectifs.
+- [ ] Arriver avec `/?etape=<id>` ouvre directement l'étape correspondante.
+- [ ] L'onglet « Objectif » liste les compétences et réalisations de l'étape sélectionnée, avec leur
+      statut.
+- [ ] Une étape verrouillée (jalon précédent non validé) n'est pas ouvrable.
+- [ ] L'onglet « Notification » affiche les notifications, avec le compteur de non-lues.
+- [ ] Ouvrir une notification marque celle-ci comme lue et le compteur baisse.
+- [ ] « Tout marquer comme lu » vide le compteur.
+- [ ] Une notification qui porte sur une justification amène sur la justification concernée.
+- [ ] Quand une nouvelle notification arrive, la page se rafraîchit d'elle-même
+      (`RafraichissementSurNotification`).
+- [ ] L'animation de célébration se joue quand une barette est obtenue (`CelebrationBarette`).
+
+### 1.3 Soumettre une compétence ou une réalisation (`ObjectifModal`)
+
+- [ ] Ouvrir un objectif de type **compétence** permet de saisir un texte et de l'envoyer
+      (`submitCompetence`).
+- [ ] Pour une étape sous le niveau 3, la compétence est **auto-validée** immédiatement.
+- [ ] Pour l'étape 3 et au-delà, la compétence part en « soumise » et attend la commission.
+- [ ] Ouvrir un objectif de type **réalisation** exige un fichier de preuve ; sans fichier, un
+      message l'indique et rien n'est envoyé (`submitRealisation`).
+- [ ] Un objectif dont le texte est requis refuse un envoi avec un texte vide.
+- [ ] Un fichier trop gros ou d'un type non autorisé est refusé avec un message lisible
+      (`lib/fichiers.ts`).
+- [ ] Après envoi, le statut de l'objectif se met à jour sans rechargement de page.
+- [ ] Annuler une justification déjà envoyée la retire (`annulerJustification`).
+- [ ] Une justification déjà validée ne peut plus être annulée.
+
+### 1.4 Discussion sur une justification (`DiscussionThread`)
+
+- [ ] Le chef voit le fil de discussion de sa justification.
+- [ ] Il peut écrire un message (`postMessage`).
+- [ ] Il peut joindre un fichier à un message, et le relire ensuite (`FileAttachment`).
+- [ ] Les messages sont regroupés par jour avec un séparateur de date.
+- [ ] Un fichier joint n'est téléchargeable que par les personnes autorisées
+      (`/api/files/[id]` : un autre chef reçoit une erreur).
+- [ ] Répondre à une demande de précision remet la justification en « soumise ».
+
+### 1.5 Valider un jalon (`JalonBadge`, `validerJalon`)
+
+- [ ] Un jalon (étape de type jalon) se valide depuis le tableau de bord.
+- [ ] Un jalon déjà validé n'est plus validable.
+- [ ] Une fois le jalon validé, les étapes qu'il débloquait deviennent accessibles
+      (`lib/parcours.ts`).
+
+### 1.6 Progression (`/progression`)
+
+- [ ] La page liste les étapes de type badge débloquées, avec leur avancement (x/y objectifs).
+- [ ] S'il reste un jalon bloquant, la page l'indique à la place de la liste et renvoie vers le
+      tableau de bord.
+- [ ] Cliquer une carte d'étape ouvre cette étape sur le tableau de bord.
+- [ ] Une étape validée est visuellement distinguée, et l'origine de la validation (app ou
+      plateforme) est visible.
+
+### 1.7 Formation (`/formation`)
+
+- [ ] La page liste les cartes de formation publiées par l'admin.
+- [ ] Chaque lien de formation s'ouvre correctement.
+- [ ] Sans aucune carte, un état vide s'affiche (pas une page blanche).
+
+### 1.8 Profil (`/profil`)
+
+- [ ] Le profil affiche nom, email, groupe, rôle et avatar, issus de WordPress.
+- [ ] Le bloc « Progression sur la plateforme » liste les étapes cochées sur le profil WordPress.
+- [ ] Quand l'écriture est active, cocher une étape l'enregistre dans l'app **et** sur le profil de
+      la plateforme (`declarerProgressionPlateforme`).
+- [ ] Une étape déjà validée dans l'app n'est pas décochable.
+- [ ] Une étape venue de la plateforme compte comme validée, mais ne déclenche pas de remise
+      d'écusson.
+- [ ] En cas d'échec de la synchronisation, le message d'erreur s'affiche à côté du bouton (pas
+      dans la console).
+
+### 1.9 Remonter un bug (`/signaler-un-bug`)
+
+- [ ] La page explique ce qu'il faut décrire.
+- [ ] Le formulaire envoie le signalement.
+- [ ] Un champ obligatoire vide est signalé.
+- [ ] Le succès et l'échec de l'envoi sont tous les deux visibles à l'écran.
+
+---
+
+## 2. REFERENT
+
+Un référent est un chef **plus** un espace de validation, pour les seules étapes qui lui sont
+assignées. Il garde tout le §1.
+
+### 2.1 Justifications à valider (`/referent/dashboard`)
+
+- [ ] Sans `etapeId`, la page invite à choisir une étape dans le menu.
+- [ ] Le menu latéral liste les étapes suivies par le référent.
+- [ ] Demander une étape **non assignée** via `?etapeId=<id>` affiche « Vous ne suivez pas cette
+      étape » (et aucune donnée).
+- [ ] L'onglet des justifications à évaluer liste les réalisations et compétences soumises.
+- [ ] L'onglet « En attente du chef » liste celles qui attendent une précision.
+- [ ] L'onglet des chefs à réviser liste les chefs dont le dossier est complet.
+- [ ] Les compteurs des onglets correspondent au nombre réel de lignes.
+- [ ] Arriver avec `?justification=<id>` ouvre directement cette justification.
+- [ ] Ouvrir une justification marque comme lues les notifications qui la concernent.
+
+### 2.2 Évaluer une justification
+
+- [ ] Le référent peut valider une réalisation depuis le fil de discussion
+      (`validateRealisation`).
+- [ ] Il peut demander une précision en écrivant un message : la justification passe en « demande
+      de précision ».
+- [ ] Il peut annuler une validation de réalisation (`annulerValidationRealisation`).
+- [ ] Un référent **non assigné** à l'étape ne peut pas évaluer (l'action est refusée côté serveur,
+      message affiché).
+- [ ] Un référent ne peut pas évaluer les objectifs de l'étape 3 (réservés à la commission
+      Formation).
+
+### 2.3 Révision et validation d'étape (`/referent/revision`)
+
+- [ ] Depuis un chef à réviser, la page de révision s'ouvre avec `?chefId=&etapeId=`.
+- [ ] Sans `chefId` ou `etapeId`, ou pour une étape non suivie, on est renvoyé au dashboard.
+- [ ] La page liste tous les objectifs du chef pour l'étape, avec leur statut.
+- [ ] Le bouton de validation finale n'est actif que si le dossier est complet
+      (`ValidationFinaleButton`).
+- [ ] Valider l'étape (`validateEtape`) attribue le badge, et le chef reçoit une notification.
+- [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
+      votre propre étape »).
+- [ ] Un dossier incomplet refuse la validation avec le message correspondant.
+- [ ] Une étape de niveau 3 n'est pas validable par un référent simple.
+
+### 2.4 Suivi (`/referent/suivi`)
+
+- [ ] Les onglets « En attente », « Badges à remettre » et « Historique » s'affichent.
+- [ ] Le périmètre est limité aux étapes assignées au référent.
+- [ ] Un référent simple **ne peut pas** marquer un badge comme remis (droit réservé à
+      `ROLES_GESTION_REMISES`).
+
+---
+
+## 3. COMMISSION_FORMATION — espace « Commission Formation »
+
+Accès : `COMMISSION_FORMATION` et `ADMIN` (`ROLES_ESPACE_COMMISSION`).
+
+- [ ] `/commission` redirige vers `/commission/evaluations`.
+- [ ] Un `REFERENT` ou un `CHEF` qui demande `/commission/...` est renvoyé vers `/`.
+
+### 3.1 Évaluations (`/commission/evaluations`)
+
+- [ ] La page liste les réalisations de l'Étape 3 à évaluer (Experts, Formateur, Leader), **tous
+      chefs confondus**.
+- [ ] Ouvrir une justification affiche son fil de discussion.
+- [ ] La commission peut valider une réalisation de l'Étape 3.
+- [ ] Elle peut demander une précision au chef.
+- [ ] Le compteur d'évaluations du menu correspond au nombre réel.
+- [ ] La page se rafraîchit à l'arrivée d'une notification.
+
+### 3.2 Dossier d'un chef (`/commission/dossier`)
+
+- [ ] Le dossier Étape 3 d'un chef s'ouvre et affiche tous ses objectifs avec leur statut.
+- [ ] La commission **ne peut pas** valider l'étape elle-même (c'est la coordination).
+
+### 3.3 Suivi (`/commission/suivi`)
+
+- [ ] Les onglets « En attente », « Badges à remettre » et « Historique » couvrent **toutes** les
+      étapes.
+- [ ] La section d'analyse des validations s'affiche (graphiques, classement des groupes, journal).
+- [ ] Les filtres de l'analyse modifient bien les graphiques.
+- [ ] Sans données, les graphiques affichent un état vide explicite (pas un cadre vide).
+
+---
+
+## 4. COORDINATEUR_NATIONAL — espace « Coordination nationale »
+
+Accès : `COORDINATEUR_NATIONAL` et `ADMIN` (`ROLES_ESPACE_COORDINATION`).
+
+- [ ] `/coordination` redirige vers `/coordination/validations`.
+- [ ] Un `COMMISSION_FORMATION` qui demande `/coordination/...` est renvoyé vers `/` (et
+      réciproquement).
+
+### 4.1 Validations (`/coordination/validations`)
+
+- [ ] La page liste les dossiers d'Étape 3 **entièrement évalués par la commission**, à valider.
+- [ ] Un dossier non entièrement évalué n'apparaît pas.
+- [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification et son badge.
+- [ ] Le coordinateur ne peut pas valider sa propre étape.
+- [ ] Le compteur de validations du menu correspond au nombre réel.
+
+### 4.2 Dossier d'un chef (`/coordination/dossier`)
+
+- [ ] Le dossier Étape 3 d'un chef s'ouvre avec tous ses objectifs et leur statut.
+
+### 4.3 Suivi et remises de badges (`/coordination/suivi`)
+
+- [ ] Les trois onglets s'affichent sur l'ensemble des étapes.
+- [ ] Onglet « Badges à remettre » : marquer des badges comme remis fonctionne
+      (`marquerBadgesRemis`, `MarquerRemisModal`).
+- [ ] Retirer un badge d'une remise fonctionne (`retirerBadgeDeRemise`).
+- [ ] Supprimer une remise fonctionne et demande confirmation via `ConfirmPopover` (jamais une
+      boîte de dialogue du navigateur) (`supprimerRemise`).
+- [ ] L'historique des remises reflète les opérations précédentes.
+- [ ] La section d'analyse des validations s'affiche.
+
+---
+
+## 5. ADMIN
+
+Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
+
+- [ ] `/admin` redirige vers `/admin/dashboard`.
+- [ ] Un `REFERENT` ou un `CHEF` qui demande `/admin/...` est renvoyé vers `/`.
+
+### 5.1 Tableau de bord admin (`/admin/dashboard`)
+
+- [ ] Les chiffres clés s'affichent (utilisateurs, étapes, justifications en attente…).
+- [ ] Le bloc « Accès rapide » renvoie vers les bonnes pages.
+
+### 5.2 Utilisateurs (`/admin/users`)
+
+- [ ] Le tableau liste les utilisateurs avec nom, email, groupe et rôle.
+- [ ] Le filtre par groupe restreint la liste, et « Tous les groupes » la rétablit.
+- [ ] Ouvrir une ligne ouvre la fiche de l'utilisateur.
+- [ ] Changer le rôle d'un utilisateur l'enregistre (`updateUserRole`) et le tableau se met à jour.
+- [ ] L'utilisateur concerné voit effectivement son nouvel espace à sa connexion suivante.
+- [ ] Une erreur d'enregistrement s'affiche dans la modale (`FormModal`, prop `erreur`).
+
+### 5.3 Étapes (`/admin/etapes`)
+
+- [ ] Le tableau liste les étapes avec leur niveau, leur type et leur ordre.
+- [ ] Créer une étape fonctionne (`createEtape`).
+- [ ] Modifier une étape fonctionne (`updateEtape`).
+- [ ] Les contraintes du formulaire (champs obligatoires, niveau, type) sont signalées côté client
+      **et** refusées côté serveur.
+- [ ] Ouvrir une étape mène à sa fiche `/admin/etapes/[id]`.
+
+### 5.4 Fiche d'une étape (`/admin/etapes/[id]`)
+
+- [ ] Le badge de l'étape s'affiche ; déposer une image le remplace (`updateEtapeBadge`).
+- [ ] L'icône téléversée s'affiche ensuite partout où le badge apparaît
+      (`/api/etapes/icones/[fichier]`).
+- [ ] Un fichier d'un type non autorisé est refusé avec un message.
+- [ ] Changer la couleur de l'étape et la couleur des onglets fonctionne.
+- [ ] La liste des objectifs de l'étape s'affiche.
+- [ ] Créer un objectif fonctionne, avec son type (compétence / réalisation) (`createObjectif`).
+- [ ] Modifier un objectif fonctionne (`updateObjectif`).
+- [ ] Supprimer un objectif demande confirmation puis fonctionne (`deleteObjectif`).
+- [ ] Les modifications se répercutent sur le tableau de bord d'un chef.
+
+### 5.5 Assignations (`/admin/assignations`)
+
+- [ ] Le tableau liste les étapes et les référents qui les suivent.
+- [ ] Assigner un référent à une étape fonctionne (`assignReferentToEtape`).
+- [ ] Retirer un référent d'une étape fonctionne (`removeReferentFromEtape`).
+- [ ] Après assignation, le référent voit l'étape dans son menu et peut évaluer ses justifications.
+- [ ] Après retrait, il ne la voit plus et l'accès direct par URL est refusé.
+- [ ] Les étapes de niveau 3 ne se gèrent pas par assignation
+      (`FILTRE_ETAPES_PAR_ASSIGNATION`).
+
+### 5.6 Formation (`/admin/formations`)
+
+- [ ] Le tableau liste les cartes de formation.
+- [ ] Créer une carte fonctionne (`createFormation`).
+- [ ] Modifier une carte fonctionne (`updateFormation`).
+- [ ] Supprimer une carte demande confirmation via `ConfirmPopover` puis fonctionne
+      (`deleteFormation`).
+- [ ] Les cartes apparaissent immédiatement sur `/formation` côté chef.
+- [ ] Une image de carte invalide est refusée avec un message.
+
+---
+
+## 6. Transverse — à vérifier sur au moins deux rôles
+
+- [ ] **Droits par rôle** : pour chaque espace (`/admin`, `/commission`, `/coordination`,
+      `/referent`), un rôle non autorisé est renvoyé vers `/` sans jamais voir le contenu.
+- [ ] **Erreurs d'action** : chaque action en échec affiche un message à côté de l'action, jamais
+      une page blanche ni une erreur seulement dans la console.
+- [ ] **Confirmations** : toute suppression passe par `ConfirmPopover`, jamais par une boîte de
+      dialogue du navigateur.
+- [ ] **États vides** : chaque liste vide affiche un texte explicite.
+- [ ] **Mobile** : les pages principales (tableau de bord, progression, suivi, discussion) sont
+      utilisables sur téléphone.
+- [ ] **Notifications** : chaque validation, refus et demande de précision produit la notification
+      attendue chez le bon destinataire.
+- [ ] **Emails** : les emails de notification partent si `SMTP_HOST` et `EMAIL_FROM` sont
+      configurés, et leur absence ne casse rien.
+- [ ] **Fichiers** : un fichier téléversé reste accessible après redémarrage (volume monté sur
+      `/app/uploads`).
+- [ ] **Synchronisation plateforme** : la progression déclarée dans l'app remonte sur le profil
+      WordPress, et inversement (`docs/sync-progression-plateforme.md`).

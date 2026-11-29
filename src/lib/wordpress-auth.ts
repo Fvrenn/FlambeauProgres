@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { WpTaxonomyEntry } from "@/lib/wordpress-profile";
 
 import { createHash } from "crypto";

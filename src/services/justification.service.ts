@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { ServiceResult } from "@/types";
 import type { Objectif, TypeObjectif } from "@prisma/client";
 

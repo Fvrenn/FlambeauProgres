@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { OrigineValidation, TypeEtape } from "@prisma/client";
 import type { WpTaxonomyEntry } from "@/lib/wordpress-profile";
 

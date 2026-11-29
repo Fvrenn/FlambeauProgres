@@ -1,6 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import { fixupConfigRules, fixupPluginRules } from "@eslint/compat";
 import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import nextPlugin from "@next/eslint-plugin-next";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import unusedImports from "eslint-plugin-unused-imports";
 import _import from "eslint-plugin-import";
 import typescriptEslint from "@typescript-eslint/eslint-plugin";
@@ -43,13 +46,15 @@ export default defineConfig([globalIgnores([
     "!**/react-shim.js",
     "!**/tsup.config.ts",
 ]), {
-    extends: fixupConfigRules(compat.extends(
-        "plugin:react/recommended",
-        "plugin:prettier/recommended",
-        "plugin:react-hooks/recommended",
-        "plugin:jsx-a11y/recommended",
-        "plugin:@next/next/recommended",
-    )),
+    extends: [
+        ...fixupConfigRules(compat.extends(
+            "plugin:react/recommended",
+            "plugin:prettier/recommended",
+            "plugin:jsx-a11y/recommended",
+        )),
+        reactHooks.configs.flat.recommended,
+        nextPlugin.configs.recommended,
+    ],
 
     plugins: {
         react: fixupPluginRules(react),
@@ -58,6 +63,7 @@ export default defineConfig([globalIgnores([
         "@typescript-eslint": typescriptEslint,
         "jsx-a11y": fixupPluginRules(jsxA11Y),
         prettier: fixupPluginRules(prettier),
+        "@eslint-community/eslint-comments": eslintComments,
     },
 
     languageOptions: {
@@ -86,7 +92,30 @@ export default defineConfig([globalIgnores([
     files: ["**/*.ts", "**/*.tsx"],
 
     rules: {
-        "no-console": ["warn", { allow: ["warn", "error"] }],
+        "no-console": ["error", { allow: ["warn", "error"] }],
+        "no-alert": "error",
+        "@typescript-eslint/no-explicit-any": "error",
+
+        "no-warning-comments": ["error", {
+            terms: ["todo", "fixme", "xxx"],
+            location: "anywhere",
+        }],
+
+        "@eslint-community/eslint-comments/require-description": ["error", {
+            ignore: [],
+        }],
+
+        "@typescript-eslint/ban-ts-comment": ["error", {
+            "ts-expect-error": "allow-with-description",
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-check": false,
+            minimumDescriptionLength: 10,
+        }],
+
+        "max-lines": ["warn", { max: 250, skipBlankLines: false, skipComments: false }],
+        "max-params": ["warn", 3],
+
         "react/prop-types": "off",
         "react/no-unescaped-entities": "off",
         "react/jsx-uses-react": "off",
@@ -154,5 +183,45 @@ export default defineConfig([globalIgnores([
 
     rules: {
         "no-console": "off",
+    },
+}, {
+    files: ["**/*.tsx"],
+
+    rules: {
+        "max-lines-per-function": ["warn", { max: 150, skipBlankLines: false, skipComments: false }],
+    },
+}, {
+    files: [
+        "src/lib/**/*.ts",
+        "src/services/**/*.ts",
+        "src/actions/**/*.ts",
+        "src/app/**/_actions/**/*.ts",
+    ],
+
+    rules: {
+        "max-lines-per-function": ["warn", { max: 30, skipBlankLines: false, skipComments: false }],
+    },
+}, {
+    files: ["src/app/**", "src/actions/**"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [{
+                name: "@/lib/prisma",
+                message: "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).",
+            }],
+
+            patterns: [{
+                group: ["**/lib/prisma"],
+                message: "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).",
+            }],
+        }],
+    },
+}, {
+    files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+
+    rules: {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
     },
 }]);

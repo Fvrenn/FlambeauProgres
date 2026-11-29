@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { Prisma, UserRole } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";

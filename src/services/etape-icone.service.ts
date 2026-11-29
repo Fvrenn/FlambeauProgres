@@ -1,3 +1,5 @@
+import "server-only";
+
 import { prisma } from "@/lib/prisma";
 import { REGLES_ICONE_ETAPE } from "@/lib/fichiers";
 import { StorageService } from "@/services/storage.service";

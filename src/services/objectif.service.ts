@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { TypeObjectif } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";

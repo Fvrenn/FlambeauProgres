@@ -1,3 +1,5 @@
+import "server-only";
+
 import { prisma } from "@/lib/prisma";
 import { FILTRE_ETAPES_PAR_ASSIGNATION, ROLES_ADMIN } from "@/lib/roles";
 

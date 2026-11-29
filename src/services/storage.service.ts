@@ -1,3 +1,5 @@
+import "server-only";
+
 import path from "path";
 import { writeFile, mkdir, readFile, unlink } from "fs/promises";
 import { mkdirSync } from "fs";

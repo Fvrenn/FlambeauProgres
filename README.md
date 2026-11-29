@@ -89,6 +89,9 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | --- | --- |
 | `CLAUDE.md` | Consignes courtes pour travailler sur le projet |
 | `GUIDE-CODE-PROPRE.md` | Règles de code, où ranger quoi, conventions Next.js |
+| `docs/audit-qualite.md` | Refacto qualité : outillage, indicateurs et écarts au guide au départ |
+| `docs/fonctionnalites.md` | Toutes les fonctionnalités par rôle, en cases à cocher (tests manuels) |
+| `docs/prompts-refacto.md` | Prompts du refacto qualité, phase par phase |
 | `docs/etape-3-profils.md` | Étape 3 « Servir » : profils, accès, rôles et circuit d'évaluation |
 | `docs/espaces-commission-coordination.md` | Espaces Commission Formation et Coordination nationale (Étape 3) |
 | `docs/suivi-remises-badges.md` | Suivi : en attente, badges à remettre et remises de badges |

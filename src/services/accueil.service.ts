@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { EtapeProgressionPlateforme } from "@/services/wp-progression.service";
 
 import { prisma } from "@/lib/prisma";

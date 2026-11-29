@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { ObjectifInput } from "@/services/objectif.service";
 
 import { prisma } from "@/lib/prisma";
