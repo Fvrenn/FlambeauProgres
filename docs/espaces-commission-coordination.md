@@ -19,6 +19,10 @@ Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape
 
 ## Décisions
 
+> ⚠️ La règle sur les **admins** ci-dessous est remplacée par
+> [ADR-0001](./adr/0001-droits-sur-un-dossier.md) : l'admin est référent de toutes les étapes d'office,
+> et il peut évaluer **et** valider l'Étape 3. Le reste de cette page reste valable.
+
 - Deux espaces séparés, chacun avec uniquement son travail, couvrant **toute l'Étape 3**.
 - **Commission Formation** (`/commission`) : onglets « Évaluations » et « Analyse ».
 - **Coordination nationale** (`/coordination`) : onglets « Validations » et « Analyse ».
@@ -34,7 +38,7 @@ Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape
 | --------------------- | ------------------------ | -------------------------- | ------- |
 | COMMISSION_FORMATION  | évalue                   | —                          | oui     |
 | COORDINATEUR_NATIONAL | —                        | valide, lit les dossiers   | oui     |
-| ADMIN                 | lecture seule            | lecture seule              | oui     |
+| ADMIN                 | tous droits (ADR-0001)   | tous droits (ADR-0001)     | oui     |
 
 ## Phases
 

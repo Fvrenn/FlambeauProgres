@@ -1,0 +1,86 @@
+# Flambeaux Progrès
+
+Suivi de la progression scoute : un **chef** valide des **objectifs** sur des **étapes**, un
+**encadrant** vérifie son travail, et la progression se reflète sur la chemise. Le vocabulaire est
+en français et ne se traduit jamais : le mot de ce glossaire est celui du schéma Prisma et celui
+de l'écran.
+
+## Le parcours
+
+**Étape** :
+Une unité du parcours qu'un chef franchit ou obtient. Chaque étape porte un **niveau** et un type
+(**Jalon**, **Étape 2** ou **Étape 3**).
+
+**Niveau** :
+Le rang d'une étape dans le parcours (0 à 3). Il commande le déblocage : une étape n'est
+accessible que si les Jalons des niveaux inférieurs sont validés.
+
+**Jalon** :
+Une étape qu'on **franchit** sans justifier d'objectifs, et qui débloque la suite du parcours.
+Allume-feu, Découvrir et Servir.
+
+**Étape 2** :
+Une étape qu'on **obtient** en validant ses objectifs auprès d'un référent assigné. Ce sont les
+spécialités.
+_Éviter_ : badge, brevet, épreuve
+
+**Étape 3** :
+Une étape qu'on obtient au terme du circuit d'évaluation du livret Servir : la Commission
+Formation vérifie, le Coordinateur National valide. Formateur, Leader et les profils Expert.
+_Éviter_ : badge, profil (réservé au nom d'une Étape 3 précise, comme « profil Expert »)
+
+**Spécialité** :
+Une Étape 2 rattachée à une branche. Un profil Expert se rapporte à la spécialité qu'il prolonge.
+
+**Parcours** :
+L'ensemble des étapes et les règles qui disent lesquelles sont accessibles à un chef donné.
+
+## Les personnes
+
+**Chef** :
+Le membre dont on suit la progression. Il dépose ses justifications et ne valide jamais rien.
+
+**Référent** :
+L'encadrant **assigné** à une ou plusieurs Étapes 2, qui y évalue et valide le travail des chefs.
+Il n'intervient pas sur l'Étape 3.
+
+**Encadrant** :
+Terme générique pour qui a des droits sur le travail d'un chef : référent, Commission Formation,
+Coordinateur National, admin. Jamais un chef.
+
+**Assignation** :
+Le lien entre un encadrant et une étape, qui lui donne ses droits dessus. L'admin est référent de
+toutes les étapes sans assignation.
+
+## Le travail et sa vérification
+
+**Objectif** :
+Une exigence d'une étape, de type compétence ou réalisation, identifiée par un code (B1, B2…).
+
+**Justification** :
+Ce qu'un chef dépose pour un objectif, avec son texte, ses fichiers et son statut.
+
+**Dossier** :
+L'ensemble du travail d'un chef sur une étape — tous ses objectifs et leurs justifications — vu
+par un encadrant. Il est **complet** quand toutes les compétences et réalisations sont validées.
+_Éviter_ : révision, revue
+
+**Évaluer** :
+Se prononcer sur une justification : la valider ou demander une précision.
+
+**Valider** :
+Prononcer l'obtention de l'étape entière, une fois le dossier complet. Personne ne valide son
+propre dossier.
+
+## Ce qu'on reçoit
+
+**Écusson** :
+L'objet physique qu'on coud sur la chemise au titre d'une étape obtenue, et qu'on remet en
+cérémonie.
+_Éviter_ : badge, insigne, barrette
+
+**Remise** :
+La cérémonie où les écussons obtenus sont effectivement donnés aux chefs, et son suivi.
+
+**Chemise** :
+La représentation de la progression d'un chef, portant ses écussons.

@@ -1,0 +1,732 @@
+# Refacto qualité — plan des zones
+
+Phase 1 du refacto qualité (`docs/prompts-refacto.md`). Ce document est **la source de vérité de
+l'avancement** : une zone par session Claude Code, `/clear` entre chaque, et à la fin de chaque zone
+terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
+
+- Branche : `refacto/qualite`. Rien n'est mis en ligne avant la fin : on peut changer une API
+  interne sans couche de compatibilité.
+- `npm run check` repasse au vert à la fin de **chaque** zone (`typecheck` → `eslint .` → `knip` →
+  `vitest run` → `next build`).
+- Sources de ce plan : `docs/audit-qualite.md` (conformité au guide), le rapport d'architecture du
+  29/11/2026 résumé au §1 ci-dessous (interfaces et *seams*), `docs/adr/0001-droits-sur-un-dossier.md`,
+  `docs/adr/0002-vocabulaire-etape2-etape3-ecusson.md`, `GLOSSARY.md`, `docs/fonctionnalites.md`.
+
+## Règles qui s'appliquent à toutes les zones
+
+1. **Le comportement visible ne change pas**, sauf les bugs listés dans la zone.
+2. **Chaque bug listé est d'abord prouvé par un test qui échoue**, puis corrigé, et le test reste.
+   Un bug qu'on n'arrive pas à faire échouer n'est pas corrigé dans cette zone : on note pourquoi.
+3. **Pas de couche de compatibilité** : si l'API d'un service, d'une lib ou d'un composant change,
+   tous ses appels sont mis à jour dans la même modification, même dans les zones pas encore
+   traitées, de la façon la plus simple possible.
+4. **Toute fonction pure ou méthode de service ajoutée ou modifiée a son `.test.ts`.**
+5. **Le vocabulaire est celui de `GLOSSARY.md`**, final dès la zone 0 : on n'écrit plus « badge »
+   comme type d'étape ni comme objet remis après la zone 0.
+6. Toute migration Prisma suit les précautions de `CLAUDE.md` : **jamais le seed** sur une base qui
+   contient des données, migration SQL écrite à la main, `npx prisma migrate deploy` puis
+   `npx prisma generate`, et vérification `npx prisma migrate diff` (« empty migration »).
+7. En fin de zone : sous-agent `relecteur-qualite` sur le diff, puis commit
+   `refacto(qualite): zone <N> — <résumé>`.
+
+---
+
+## 1. Le rapport d'architecture du 29/11/2026, en huit cartes
+
+Le rapport (généré en page HTML hors du dépôt, donc résumé ici pour ne pas le perdre) ne répète pas
+`docs/audit-qualite.md` : il regarde les **interfaces** et les **_seams_** (le point où on peut
+substituer une implémentation pour tester). Chaque carte dit le problème, la solution et son poids.
+
+| Carte | Sujet | Verdict du rapport | Zone |
+| --- | --- | --- | --- |
+| **A** | Donner un *seam* à l'envoi d'email | Strong (ports & adapters) | 3 |
+| **B** | Découper `NotificationService` : une interface, trois sujets | Strong | 3 |
+| **C** | Faire dire au parcours **pourquoi** il refuse | Strong | 4 |
+| **D** | « Dossier complet » : une règle, deux compositions | Worth exploring | 4 |
+| **E** | Séparer la lecture de session de la réconciliation de compte | Worth exploring | 6 |
+| **F** | « A-t-il le droit sur cette étape ? » — 5 recompositions | Worth exploring | 1 |
+| **G** | Nommer les routes affectées par une écriture | Worth exploring | 5 |
+| **H** | Le suivi : fonctions pures testées, composition non testée | Speculative | 4 |
+
+### Carte A — donner un *seam* à l'envoi d'email
+
+`services/email.service.ts`, `services/notification.service.ts`, `lib/email-templates.ts`.
+L'interface d'`EmailService` ne permet pas de dire **où** envoyer : le seul *seam* est
+`process.env.SMTP_HOST`, et l'implémentation est inatteignable derrière `after()` de `next/server`.
+Solution : un *seam* à une seule fonction `envoyer(destinataire, contenu)` passée en paramètre, dont
+l'adapter SMTP (nodemailer + `after()`) et un adapter de test en mémoire sont les deux
+implémentations. Mesuré, pas supposé : avec `SMTP_HOST=smtp.invalid EMAIL_FROM=a@b.c npx vitest run
+src/services/discussion.service.test.ts`, **4 tests sur 31 échouent** avec « `after` was called
+outside a request scope ». La suite n'est verte que parce que `SMTP_HOST` est vide dans `.env` :
+`send` sort au garde et le corps d'`after` n'est jamais exécuté. **Aucun test ne couvre le contenu
+réellement envoyé.** Gains : un seul point d'envoi, 573 lignes qui sortent du non-testé, interface de
+4 méthodes → 1, les tests cessent de dépendre de l'environnement. Le module garde sa place (il
+concentre mise en forme, *threading* `In-Reply-To` et tolérance de panne pour 5 appelants) : c'est son
+*seam* qu'il faut déplacer d'une variable d'environnement vers un paramètre.
+
+### Carte B — découper `NotificationService`
+
+365 lignes, **aucun `.test.ts`**, 18 appels depuis 9 fichiers, **14 méthodes** dans une seule
+interface qui mélange quatre sujets : lecture pour l'écran, persistance, destinataires métier,
+rédaction + envoi. 2 des 5 méthodes d'envoi attrapent l'erreur, 3 la laissent remonter — même
+interface, deux modes d'erreur. Son implémentation **fuit dans la surface de test de deux autres
+modules** : `discussion.service.test.ts` et `justification.service.test.ts` ne le mockent pas et
+doivent piloter ses requêtes. Solution : trois modules — `Notification` (lecture & marquage),
+« évaluateurs d'une étape » (`evaluateurs(etapeId)`, assignations + `COMMISSION_FORMATION` si Étape 3),
+`Avis` (rédaction, `prevenir(evenement)`) posé sur le *seam* de la carte A.
+
+### Carte C — un motif de refus au lieu d'un booléen
+
+`lib/parcours.ts:112-140` expose `etapeEstAccessible(etape, contexte) → true | false`.
+`EtapeService.autoValiderJalon` (`etape.service.ts:231-269`) a besoin d'un **motif** pour expliquer
+son refus : il réécrit donc la règle (l. 247 `niveauMaxDebloque`, l. 249 `etapeEstDebloquee`,
+l. 256 `niveau >= NIVEAU_PROFILS`, l. 258 `!auMoinsUneSpecialiteValidee`). La même règle est testée
+deux fois par deux portes (`parcours.test.ts:142` et `etape.service.test.ts:143/171/184`). Solution :
+élargir le **retour**, pas l'interface — `accessibilite(etape, contexte) → { accessible: true } |
+{ accessible: false, motif }` avec `motif: "niveau-bloque" | "specialite-manquante" |
+"profils-incomplets"`, et dans le service il ne reste qu'un `MESSAGES[motif]`. `lib/parcours.ts` est
+le module le plus *deep* du dépôt : **à ne toucher que sur ce point**.
+
+### Carte D — « dossier complet » : une règle, deux compositions
+
+`EtapeService.estDossierComplet` (`etape.service.ts:193-229`, 3 requêtes) et
+`ReferentService.chefsAReviserPourEtape` (`referent.service.ts:141-191`, 3 requêtes +
+`chefEtapeStatut`) partagent les primitives de `lib/justification.ts` mais **pas la règle** : seule
+celle du référent exclut les dossiers déjà `VALIDE`. Rien ne garantit qu'elles restent d'accord.
+Solution : un module `Dossier` qui porte la règle entière, avec deux entrées (un chef, ou tous les
+chefs d'une étape) sur une seule implémentation. Détail de *seam* à traiter :
+`filtreJustificationsValidantes` renvoie un fragment `where` Prisma depuis `lib/`, un module aussi
+importé par 6 composants client — le même module sert les libellés d'écran **et** la forme des
+requêtes, donc le *seam* coupe en travers de l'axe serveur / client.
+
+### Carte E — séparer la lecture de session de la réconciliation de compte
+
+`lib/wordpress-auth.ts:185-253` + `lib/auth-server.ts:9-32`. `await getUser()` est appelé dans 18
+fichiers (26 de plus via `authorizeRole` / `exigerRole`) et fait **quatre** choses : lire le cookie,
+interroger WordPress (`fetch` en dur, cache 60 s), réconcilier le compte en base (repli par email →
+`update` qui écrase `name`, `create`, `update` si un champ a bougé), puis déclencher
+`WpProgressionService.synchroniserSiNecessaire` qui **crée, promeut et supprime** des
+`ChefEtapeStatut`. Un `get…` qui écrit, alors que le guide réserve `get…` à « sans effet de bord »
+(§3.2). Preuve d'absence de test : `wordpress-auth.test.ts` mocke `@/lib/prisma` par `{ prisma: {} }`
+(l. 11) et `WpProgressionService` par `{}` (l. 13-15) — ces mocks vides ne tiennent que parce
+qu'**aucun test n'entre dans `getCurrentUser`**. Solution : `Session` (`sessionWp() → ProfilWp | null`,
+cookie + cache, *seam* HTTP) et `Compte` (`reconcilier(profilWp) → User`, 3 branches, testable sans
+cookie ni `fetch`) ; `getUser()` reste la composition des deux. **Décision à ne pas défaire** : la
+synchronisation à chaque requête (au plus toutes les 5 min) est voulue
+(`docs/sync-progression-plateforme.md`) ; la friction est qu'elle est cachée derrière un `get…`.
+
+### Carte F — « a-t-il le droit sur cette étape ? », cinq recompositions
+
+`lib/auth-guards.ts:85`, `discussion.service.ts:421`, `etape.service.ts:156`,
+`referent.service.ts:58` et `:104` font chacun leur `etapeReferent.findFirst` puis appellent un
+prédicat pur de `lib/roles.ts`. `lib/roles.ts` tient les prédicats mais ne sait rien de
+l'assignation : chaque appelant doit se souvenir d'aller la chercher. Solution : un
+`droitsSurEtape(user, etapeId) → { peutEvaluer, peutValider, suit }` que les 5 appelants interrogent
+— c'est exactement le prédicat composable de l'ADR-0001. Le même concept existe en outre **sous
+quatre formes** pour « as-tu le droit d'ouvrir ce dossier ? » : `referent/revision/page.tsx:27`
+appelle `suitEtape` avant de charger ; `DossierEtape3.tsx:30-34` charge **d'abord** puis vérifie et
+redirige ; `commission/dossier` et `coordination/dossier` ne font qu'`exigerRole` ; et
+`canAccessJustification` (`auth-guards.ts:41-73`) est la quatrième. Pas de fuite vers le navigateur
+(le `redirect()` lève avant le rendu), mais c'est la forme du constat S1b corrigé en phase 1 de
+`docs/refacto-code-propre.md`, réapparue dans les espaces Commission et Coordination. **Aucun test ne
+dit « un membre de la Commission ne peut pas ouvrir le dossier d'une étape de niveau 2 ».**
+
+### Carte G — nommer les routes affectées par une écriture
+
+Trois mécanismes de fraîcheur, zéro source de vérité. `RafraichirSiDejaAffiche` est collé à la main
+dans **17 écrans** ; `RafraichissementSurNotification` sonde toutes les 30 s ; `useDiscussionThread`
+recharge toutes les 7 s. Et les `revalidatePath` se contredisent : `competence.actions:40`,
+`justification.actions:34` et `realisation.actions:59` ne revalident que `"/"`, alors qu'une
+justification soumise s'affiche sur **5 écrans de suivi** ; `notification.actions:95-98` en nomme
+quatre ; `remise.actions:97-99` passe par un `revaliderSuivi()` privé. Le mécanisme de
+rafraîchissement masque le défaut — d'où le fait qu'il n'ait jamais gêné. Solution : un module qui
+traduit un **évènement métier** en routes à revalider (`revaliderApres("justification-soumise")`),
+testable (un évènement → une liste attendue). Détail : `RafraichirSiDejaAffiche.tsx:6` garde un
+`Set<string>` au niveau module, alimenté par un `crypto.randomUUID()` par rendu serveur
+(`RafraichissementArrierePlan.tsx:39`) : il grossit d'une entrée par navigation, **sans borne**.
+
+### Carte H — le suivi : fonctions pures testées, composition non testée
+
+`lib/suivi.ts` : 5 fonctions pures, 9 cas testés, 191 lignes. `SuiviValidations.tsx:30-40` : la
+composition, **0 test**, 4 appels + 2 fonctions enchaînés. La masse testée n'est pas la masse
+risquée : `lignesEnAttente` (`suivi.ts:171-189`) laisse tomber **en silence** une ligne « dossier
+complet » dont l'étape est absente de `enAttente.etapes` — le `flatMap` renvoie `[]`. Le bug est dans
+l'assemblage, pas dans les fonctions. Solution : faire descendre la composition derrière l'interface
+du suivi (`suivi(espace, perimetre)`), le composant serveur n'affichant plus que le résultat. Dérive
+annexe à refermer : `ServiceResult` (union discriminée, `types/index.ts:52-54`) n'est importé que par
+6 fichiers et **trois copies non discriminées** sont réapparues sur la chaîne WordPress
+(`ResultatEcritureWp`, `Resultat`, et un type inline `{ success: boolean; error?: string }`) — avec
+`success: boolean`, TypeScript ne garantit plus qu'`error` existe quand c'est faux.
+
+### Ce que le rapport déclare déjà bien fait
+
+`lib/parcours.ts` + son test (le module le plus *deep*), `lib/roles.ts` (source unique des règles de
+rôle), `lib/espaces-suivi.ts` (*seam* réel à trois adapters), `SuiviService.marquerRemis` (transaction
++ `RefusRemise` + vérification du `count`), et la forme des pages serveur (`exigerRole` →
+`Promise.all` de services → composant client), dont `referent/dashboard/page.tsx` est le modèle.
+
+### Ordre : pourquoi pas A et B en premier
+
+Le rapport recommande A puis B « à faire en premier ». Ce plan les place en **zone 3**, après les
+droits, pour deux raisons : l'ADR-0001 exige que la liste des **destinataires** se construise depuis
+les assignations réelles et non depuis le rôle, or c'est précisément l'interface que la carte B doit
+extraire (`getEvaluateursEtape`) — la refaire avant d'avoir le prédicat unique de la carte F
+reviendrait à la refaire deux fois ; et le renommage de vocabulaire (zone 0) traverse les gabarits
+d'email, donc le faire après aurait réécrit le travail de la carte A.
+
+---
+
+## 2. Tableau récapitulatif des zones
+
+| Zone | Contenu | Dépend de | Taille |
+| --- | --- | --- | --- |
+| **0** | **Vocabulaire** : ADR-0002, renommage `BADGE` → `ETAPE2` / `ETAPE3` et « badge » → « écusson », migration SQL écrite à la main | — | Grande (342 occurrences, 74 fichiers), mais mécanique |
+| **1** | **Droits et session** : ADR-0001 (prédicat unique + 20 tests), carte F, garde de rôle des 4 layouts, type `SessionUser` | 0 | Moyenne |
+| **2** | **Socle UI** : enveloppe de page, titres, états vides, `error.tsx` de segment, enveloppe des listes d'admin, `key` de `FormModal` | 0 | Moyenne |
+| **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
+| **4** | **Parcours, dossiers et suivi** : cartes C, D, H (+ bug du `flatMap`), statut optimiste d'`ObjectifModal` | 0, 1, 3 | Grande |
+| **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
+| **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
+| **7** | **Finitions** : gros fichiers et longues fonctions restants, `select` Prisma ciblés, code mort Knip, `BUG_REPORT_EMAIL`, §1/§3.2/§6 du guide | toutes | Moyenne |
+
+Une zone trop grosse pour une session se découpe en sous-zones au moment de l'attaquer, et le
+découpage est noté ici.
+
+---
+
+## Zone 0 — Vocabulaire (ADR-0002)
+
+**Objectif** : `TypeEtape` devient `JALON | ETAPE2 | ETAPE3`, l'objet remis devient l'**écusson**, et
+le mot « badge » ne désigne plus que le composant d'interface HeroUI. Les zones suivantes s'écrivent
+directement avec le vocabulaire final. Cette zone **ne corrige aucun autre écart** : un renommage
+mélangé à un changement de comportement donne un diff illisible (ADR-0002, « Conséquences »).
+
+### Migration Prisma (à écrire à la main, précautions de `CLAUDE.md`)
+
+Schéma actuel : `enum TypeEtape { JALON, BADGE }` (`prisma/schema.prisma:23-26`),
+`Etape.type TypeEtape @default(BADGE)` (l. 107), `model RemiseBadges` mappé sur la table
+`remises_badges` (l. 160-171), relation `badges ChefEtapeStatut[]` (l. 168) et
+`ChefEtapeStatut.remise` / `remiseId` (l. 145-156).
+
+`prisma/migrations/<horodatage>_vocabulaire_etape2_etape3_ecusson/migration.sql`, dans cet ordre :
+
+1. `ALTER TABLE etapes MODIFY type ENUM('JALON','BADGE','ETAPE2','ETAPE3') NOT NULL DEFAULT 'BADGE';`
+   (on ajoute les valeurs avant de s'en servir)
+2. `UPDATE etapes SET type = 'ETAPE3' WHERE type = 'BADGE' AND niveau >= 3;`
+3. `UPDATE etapes SET type = 'ETAPE2' WHERE type = 'BADGE';`
+4. `ALTER TABLE etapes MODIFY type ENUM('JALON','ETAPE2','ETAPE3') NOT NULL DEFAULT 'ETAPE2';`
+5. `RENAME TABLE remises_badges TO remises_ecussons;` + `@@map("remises_ecussons")` côté schéma.
+
+Les noms de tables ci-dessus sont ceux des `@@map`, pas ceux des modèles : `etapes` (l. 123) et
+`remises_badges` (l. 171) — vérifiés. La colonne `remiseId` de `chef_etape_statuts` ne change pas (le
+nom du modèle lié change, pas la colonne). Puis : `npx prisma migrate deploy`,
+`npx prisma generate`, et `npx prisma migrate diff --from-url "$DATABASE_URL"
+--to-schema-datamodel prisma/schema.prisma --script` doit répondre « empty migration ».
+**`npm run dev` doit être arrêté** (EPERM sur le `.dll` du *query engine*).
+
+### Fichiers concernés
+
+- `prisma/schema.prisma`, la migration ci-dessus, et `prisma/seed.ts` (jeu de données : les `type:`
+  des étapes et les `wpValue` — **les `wpValue` ne changent pas**, ADR-0002).
+- Les conditions composées que l'ADR liste comme devenant des tests d'égalité : `lib/roles.ts`
+  (`type === "BADGE" && !estNiveauEtape3(niveau)`), `FILTRE_ETAPES_PAR_ASSIGNATION`,
+  `FILTRE_ETAPES_NIVEAU_3`, `lib/parcours.ts`, `contentChemise.tsx`.
+- Renommages : `RemiseBadges` → `RemiseEcussons`, `marquerBadgesRemis` → `marquerEcussonsRemis`,
+  `retirerBadgeDeRemise` → `retirerEcussonDeRemise`, `GrilleBadges.tsx` → `GrilleEcussons.tsx`,
+  `validateBadge` → `validerEtape2`, et les textes d'écran (« Badge complet », « Badge concerné »,
+  « Validez le badge pour notifier le chef » dans `RevisionClient.tsx`).
+- Les gabarits d'email et les libellés de notification (`lib/email-templates.ts`,
+  `services/notification.service.ts`) : ils partent avec le vocabulaire final **avant** la zone 3.
+- `docs/suivi-remises-badges.md` → `docs/suivi-remises-ecussons.md`, avec son titre, son contenu et sa
+  ligne dans l'index « Documentation » du `README.md`. Les autres docs qui disent « badge » au sens
+  métier sont corrigées au passage (`docs/fonctionnalites.md` §2.4, §3.3, §4.3, §5.4 notamment).
+
+**Cinq fichiers à laisser tels quels** (composant d'interface `Badge` de HeroUI, pas du vocabulaire
+métier, ADR-0002) : `NotificationDrawer.tsx`, `GrilleBadges.tsx` (son `Badge` HeroUI ; le fichier est
+renommé, pas ses imports HeroUI), `admin/dashboard/page.tsx`, `admin/users/ClientPage.tsx`,
+`JournalTable.tsx`. `src/components/ui/badge.tsx` ne bouge pas non plus.
+
+### Écarts au guide corrigés
+
+- §3.2 « Pas de valeur magique » et « un mot par concept, partout » : l'état impossible « `ETAPE2` au
+  niveau 3 » cesse d'être représentable, et chaque condition composée `type + niveau` devient une
+  égalité.
+- §3.2 « Le vocabulaire métier est en français et ne se traduit jamais » : le mot du code = le mot du
+  schéma = le mot de l'écran = le mot de `GLOSSARY.md`.
+
+### À réutiliser / à créer
+
+Rien à créer. `niveau` **reste nécessaire** : il porte l'ordre des Jalons (0, 1, 3) et le calcul de
+déblocage. Les Jalons ne bougent pas, Servir reste un `JALON` de niveau 3 : `type` et `niveau`
+restent orthogonaux.
+
+### Fonctionnalités concernées (`docs/fonctionnalites.md`)
+
+§1.2 (chemise, étapes), §1.6 (progression), §2.3 (validation d'étape), §2.4 / §3.3 / §4.3 (suivi et
+remises), §5.3-5.5 (admin étapes et assignations). **Test manuel indispensable** : une étape de
+niveau 2 et une de niveau 3 s'affichent toujours au bon endroit après la migration, et une remise
+existante est toujours lisible dans l'historique.
+
+### Bugs à corriger dans cette zone
+
+Aucun. Zone de renommage pur : si un test échoue autrement que par un nom, c'est un bug trouvé, à
+noter ici et à traiter dans sa zone.
+
+- [ ] Zone 0 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 1 — Droits et session (ADR-0001, carte F)
+
+**Objectif** : un seul prédicat composable répond à « a-t-il le droit sur ce dossier ? », les 20 cas
+de l'ADR-0001 sont testés, et le type `SessionUser` cesse d'obliger à écrire `"role" in user`.
+
+### Fichiers concernés
+
+- `lib/roles.ts` (+ `.test.ts`) : `estEncadrant(role)` et les prédicats purs restent ici.
+- `lib/auth-guards.ts` (+ `.test.ts`) : garde **pures** seulement (`authorizeRole`, `exigerRole`).
+  Les deux fonctions qui interrogent Prisma (`suitEtape`, `canAccessJustification`) partent dans un
+  service d'accès — emplacement cible : `src/services/acces.service.ts` (+ `.test.ts`), qui portera
+  `droitsSurEtape(user, etapeId) → { peutOuvrir, peutEvaluer, peutValider, suit }` et
+  `estReferentDe`. C'est le point 2 « à arbitrer » de `docs/audit-qualite.md` §7 : **tranché ici**,
+  `auth-guards.ts` doit rester lisible d'un coup d'œil, c'est le fichier qu'on relit quand on doute
+  d'un droit.
+- Les 5 recompositions de la carte F : `lib/auth-guards.ts:85`, `services/discussion.service.ts:421`,
+  `services/etape.service.ts:156`, `services/referent.service.ts:58` et `:104`.
+- Les 4 layouts qui recopient la garde : `(referent)/layout.tsx:14`, `admin/layout.tsx:14`,
+  `commission/layout.tsx:14`, `coordination/layout.tsx:14` → un seul `exigerRole`.
+- Les 3 autres `"role" in user` : `(dashboard)/page.tsx:49`, `app/(app)/layout.tsx:24`,
+  `api/files/[id]/route.ts:31`.
+- `types/index.ts` : resserrer `SessionUser` pour que `"role" in user` n'ait plus de raison d'être.
+- Les 4 formes de « peux-tu ouvrir ce dossier ? » : `referent/revision/page.tsx:27`,
+  `components/application/referent/DossierEtape3.tsx:30-34` (qui charge **avant** de vérifier),
+  `commission/dossier/page.tsx`, `coordination/dossier/page.tsx` → une seule forme, celle de
+  `referent/dashboard/page.tsx` (vérifier, **puis** charger).
+
+### Écarts au guide corrigés
+
+- §2 « Une règle métier = un seul endroit » et §4.3 de l'audit : **priorité de sécurité n° 1**.
+  Quatre copies d'une garde, ce sont quatre endroits où une faute de copie ouvre un espace entier.
+- §3.4 « Une seule raison de changer » : `auth-guards.ts` mélange gardes pures et requêtes Prisma
+  (audit §5.2 point 3).
+- §3.5 « Typer au lieu de `any` » / §3.2 : `"role" in user` trahit un type trop flou.
+- §4 « Toutes les pages se ressemblent » : une seule forme de contrôle d'accès à un dossier.
+
+### Tests à écrire (ADR-0001, « Cas à tester »)
+
+**Un test par ligne du tableau de l'ADR.** Lignes 1 à 17 = droits (dont : admin référent d'office
+sans assignation ; `REFERENT` assigné à une Étape 3 n'a **aucun** droit ; un Jalon n'a pas de
+dossier ; personne ne valide son propre dossier **sauf un admin**, qui doit pouvoir essayer une
+fonctionnalité de bout en bout sans ouvrir un deuxième compte — lignes 15 et 16).
+Lignes 18 à 20 = **destinataires**, qui
+ne se déduisent **jamais** du rôle mais des assignations réelles (+ `COMMISSION_FORMATION` sur
+l'Étape 3) : ces trois tests sont écrits ici et doivent **survivre au découpage de la zone 3**.
+Plus les deux cas de robustesse aujourd'hui non testés : **étape inexistante** et **chef inexistant**
+doivent être refusés, pas produire une erreur serveur. Plus le cas que le rapport signale comme non
+couvert : « un membre de la Commission ne peut pas ouvrir le dossier d'une étape de niveau 2 ».
+
+`Etape.actif` est **hors périmètre** (ADR-0001, « Hors périmètre ») : aucun écran ne permet de le
+passer à `false`.
+
+### Fonctionnalités concernées
+
+§0 (accès et redirections), §2.1 (« Vous ne suivez pas cette étape »), §2.2 (référent non assigné,
+référent sur Étape 3), §2.3 (validation de sa propre étape), §3 et §4 (accès croisé Commission /
+Coordination), §5 (`/admin` interdit aux autres rôles), **§6 « Droits par rôle » en entier**.
+
+### Bugs à corriger dans cette zone
+
+Aucun bug de comportement connu : l'ADR-0001 **change** volontairement une décision (l'admin peut
+évaluer **et** valider une Étape 3, ce qui supprime le double regard — choix assumé, voir
+« Conséquence assumée »). Cela remplace la ligne « Admins : accès aux deux espaces en lecture seule »
+de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
+
+- [ ] Zone 1 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 2 — Socle UI
+
+**Objectif** : toutes les pages se ressemblent, et le « réinitialiser le formulaire à l'ouverture »
+est corrigé **une fois** au lieu de cinq.
+
+### Décision à prendre en ouvrant la zone (point 3 « à arbitrer » de l'audit §7)
+
+Proposition : **trois composants petits plutôt qu'un gros paramétré** —
+`PageEnveloppe` (marges, largeur, `<main>`), `PageEntete` (le `<h1>` + sous-titre + emplacement
+d'action) et `EtatVide` (icône, texte, action facultative) dans `components/ui/` (exportés par
+`index.ts`). Raison : §3.3 « pas de booléen qui change le comportement » et §« Simple avant malin » —
+une enveloppe unique prendrait un argument par variation d'écran. Plus `ListeAdmin` dans
+`components/admin/` pour la structure répétée par les 4 pages de liste.
+
+### Fichiers concernés
+
+- À créer : `components/ui/page-enveloppe.tsx`, `components/ui/page-entete.tsx`,
+  `components/ui/etat-vide.tsx` (+ export dans `components/ui/index.ts`),
+  `components/admin/ListeAdmin.tsx`.
+- Titres à unifier (audit §4.5) : `(dashboard)/page.tsx`, `progression/page.tsx`,
+  `formation/page.tsx` (les trois en `<h4 className="text-3xl font-extrabold">` → **un `<h1>`**,
+  c'est aussi un défaut d'accessibilité : ces trois pages du chef n'ont pas de `<h1>`),
+  `(compte)/profil/ClientPage.tsx`, `(compte)/signaler-un-bug/ClientPage.tsx`, les 4
+  `admin/*/ClientPage.tsx` et `admin/dashboard/page.tsx`.
+- États vides écrits à la main dans **18 fichiers** (« Aucun… » / « Aucune… ») + les blocs
+  `flex h-full items-center justify-center` de `referent/dashboard/page.tsx` (deux fois) et ailleurs.
+  `components/analyse/EmptyChart.tsx` est le seul composant existant : il devient un cas particulier
+  d'`EtatVide` ou l'utilise.
+- Les 4 listes d'admin (`users`, `etapes`, `assignations`, `formations`) : `useState(isModalOpen)` +
+  titre + bouton « Nouveau » + `AdminDataTable` + modale, répété quatre fois.
+- `error.tsx` de segment (il n'existe qu'à la racine) pour `(dashboard)`, `(referent)`, `admin`,
+  `commission`, `coordination` ; `loading.tsx` n'existe que dans `(dashboard)` et `(referent)`.
+- `components/admin/FormModal.tsx` + `components/admin/useSoumissionModal.ts` : la correction
+  `set-state-in-effect` par une **`key` sur le composant** (§5 « Effets ») — une seule correction qui
+  couvre `AssignationModal:50`, `EtapeModal:106`, `FormationModal`, `UserModal` et
+  `admin/etapes/_components/ObjectifModal`.
+- Chemins d'import des Server Actions de l'admin : `../../_actions/...` → `@/app/(app)/admin/_actions/...`
+  (audit §4.6, 6 fichiers).
+- `next.config.ts:6` : `'standalone'` → `"standalone"` (seul écart Prettier du projet).
+
+### Écarts au guide corrigés
+
+§4 dernier point (« toutes les pages se ressemblent »), §5 « Accessibilité » (le `<h1>` manquant),
+§5 « Effets » (la `key` au lieu du `setState` dans un effet), §3.5 (`error.tsx` de segment),
+§3.6 (cohérence de forme et des imports), §« Un ensemble de classes répété trois fois devient un
+composant ».
+
+### Fonctionnalités concernées
+
+§1.7 (état vide des formations), §3.3 (« sans données, les graphiques affichent un état vide
+explicite »), §5.2 (erreur affichée dans la modale via `FormModal`), §6 « États vides », §6 « Mobile ».
+
+### Bugs à corriger dans cette zone
+
+1. **Réinitialisation des modales d'admin** (`react-hooks/set-state-in-effect`, 5 modales) : l'effet
+   qui remet le formulaire à l'état du formulaire ouvert est un `setState` dérivé de props. Test
+   d'abord : ouvrir la modale sur une ligne A, fermer, ouvrir sur une ligne B — les valeurs de A ne
+   doivent pas rester affichées.
+
+Les deux `ObjectifModal.tsx` homonymes (admin / dashboard) sont **renommés** ici pour lever la
+confusion (audit §4.6) : ce ne sont pas des doublons, seulement des noms trompeurs.
+
+- [ ] Zone 2 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 3 — Notifications et email (cartes A et B)
+
+**Objectif** : l'envoi d'email a un *seam*, `NotificationService` devient trois interfaces, et 738
+lignes aujourd'hui non testées entrent dans les tests. C'est la zone la plus lourde : à découper en
+**3a (carte A, le *seam* d'envoi)** et **3b (carte B, le découpage de Notification)** si une session
+n'y suffit pas.
+
+### Fichiers concernés
+
+- `services/email.service.ts` (174 lignes, pas de test), `lib/email-templates.ts` (199 lignes, pas de
+  test), `services/notification.service.ts` (365 lignes, pas de test).
+- Emplacements cibles : un *seam* `envoyer(destinataire, contenu)` avec deux adapters (SMTP
+  nodemailer + `after()`, et un adapter en mémoire pour les tests) ; trois modules côté
+  notifications — lecture & marquage, `evaluateurs(etapeId)`, rédaction `prevenir(evenement)`.
+- Les 18 appels depuis 9 fichiers, dont `services/discussion.service.ts` et
+  `services/justification.service.ts`, qui doivent **cesser de piloter les requêtes de Notification**
+  dans leurs tests (`discussion.service.test.ts`, 781 lignes ; `justification.service.test.ts`, 485) :
+  ils le mockent comme `etape.service.test.ts:16` le fait déjà.
+- `actions/notification/notification.actions.ts`, `NotificationDrawer.tsx`, `NotificationPanel.tsx`
+  pour la lecture d'écran.
+- `services/notification.service.ts:30` : `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS`, export mort signalé
+  par Knip — supprimé ici.
+
+### Écarts au guide corrigés
+
+§2 et §3.4 (une interface = un sujet ; 14 méthodes pour quatre sujets), §3.5 (**un seul mode
+d'erreur par interface** : aujourd'hui 2 méthodes d'envoi sur 5 attrapent, 3 laissent remonter),
+§5 « Tests » (trois fichiers de taille sans `.test.ts`, les seuls du dépôt),
+§4 « Configuration » (le *seam* n'est plus une variable d'environnement).
+
+### ADR-0001 : droits et destinataires restent séparés
+
+`getEvaluateursEtape` construit aujourd'hui **une seule liste** qui alimente à la fois
+`notification.createMany` et l'envoi d'email. La séparation de l'ADR-0001 doit **survivre au
+découpage** : les destinataires se construisent depuis les **assignations réelles** (+
+`COMMISSION_FORMATION` sur l'Étape 3), jamais depuis le rôle. Un admin sans assignation ne reçoit **ni
+cloche ni mail** même s'il peut tout ouvrir (lignes 17-19 de l'ADR, testées en zone 1 : ces tests
+doivent rester verts à la fin de cette zone).
+
+### Fonctionnalités concernées
+
+§1.2 (notifications, compteur de non-lues, « tout marquer comme lu »), §1.4 (discussion), §2.1
+(« ouvrir une justification marque comme lues les notifications qui la concernent »), §3.1 (compteur
+d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 « Emails ».
+
+### Bugs à corriger dans cette zone
+
+1. **Le message du chef peut être enregistré deux fois** (carte B). `discussion.service.ts:249`
+   appelle `notifierMessageDuChef` **après** le commit du `$transaction` (l. 226-244) et **sans
+   garde**, alors que cette méthode laisse remonter l'erreur. Une panne de notification renvoie
+   « Erreur serveur » à l'utilisateur **alors que son message est enregistré** : il réécrit, il
+   double. Test d'abord : un adapter de notification qui lève après un `postMessage` réussi doit
+   quand même donner `{ success: true }`, et le message doit être présent une seule fois.
+2. **Les 4 tests qui n'échouent que parce que `SMTP_HOST` est vide** (carte A). Test d'abord :
+   `SMTP_HOST=smtp.invalid EMAIL_FROM=a@b.c npx vitest run src/services/discussion.service.test.ts`
+   échoue aujourd'hui 4 fois sur 31 (« `after` was called outside a request scope »). Après la zone,
+   la commande passe, et au moins un test vérifie le **contenu réellement envoyé** (sujet,
+   `In-Reply-To`, destinataire) — ce qu'aucun test ne fait aujourd'hui.
+3. **`ServiceResult` : les trois copies non discriminées** (carte H, dérive annexe) sont ramenées à
+   l'union de `types/index.ts:52-54` : `ResultatEcritureWp`, `Resultat` et le type inline
+   `{ success: boolean; error?: string }` sur la chaîne WordPress. Avec `success: boolean`, TypeScript
+   ne garantit plus qu'`error` existe quand c'est faux. (Traité ici parce que ces copies vivent sur le
+   chemin notification / WordPress ; si elles s'avèrent toutes du côté `wp-progression`, elles
+   basculent en zone 6 — à noter alors ici.)
+
+- [ ] Zone 3 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 4 — Parcours, dossiers et suivi (cartes C, D, H)
+
+**Objectif** : la règle de déblocage, la règle « dossier complet » et l'assemblage du suivi existent
+chacune en **un seul endroit**, testé par une seule porte. À découper en **4a (cartes C et D, les
+règles)** et **4b (carte H, le suivi)** si nécessaire.
+
+### Fichiers concernés
+
+- Carte C : `lib/parcours.ts:112-140` (+ `parcours.test.ts:142`),
+  `services/etape.service.ts:231-269` (`autoValiderJalon`, + `etape.service.test.ts:143/171/184`).
+  `etapeEstAccessible` → `accessibilite(…) → { accessible } | { accessible: false, motif }`, et les
+  6 appelants gagnent le motif. **Ne toucher `lib/parcours.ts` que sur ce point** (module le plus
+  *deep* du dépôt).
+- Carte D : `services/etape.service.ts:193-229` (`estDossierComplet`),
+  `services/referent.service.ts:141-191` (`chefsAReviserPourEtape`), `lib/justification.ts`
+  (`statutValidant`, `filtreJustificationsValidantes`, `chefsAyantToutValide`, `compterParType`).
+  Emplacement cible : un module `Dossier` (`services/dossier.service.ts` + `.test.ts`) avec
+  `estComplet(chefId, etapeId)` et `chefsAvecDossierComplet(etapeId)` sur **une seule**
+  implémentation, interrogé par `EtapeService`, `ReferentService` et `SuiviService`.
+- Carte D, détail de *seam* : `filtreJustificationsValidantes` renvoie un fragment `where` Prisma
+  depuis `lib/`, module aussi importé par **6 composants client**. Séparer les libellés d'écran de la
+  forme des requêtes (le fragment `where` descend côté serveur).
+- Carte H : `lib/suivi.ts:171-189` (`lignesEnAttente`), `components/suivi/SuiviValidations.tsx:30-40`,
+  `lib/wordpress-progression-client.ts:8`, `services/accueil.service.ts:27`,
+  `services/wp-progression.service.ts:288`. La composition descend derrière l'interface du suivi
+  (`suivi(espace, perimetre)`, 4 appels de `SuiviService`), `estJalonBloquant` sort des pages.
+- Statut optimiste : `(dashboard)/_component/contentAction/panels/ObjectifModal.tsx:118-123` recalcule
+  côté client `AUTO_VALIDEE` vs `SOUMISE`, `valideeAt`, `soumiseAt` — la règle est écrite deux fois
+  (audit §4.4). À extraire en fonction pure partagée dans `lib/` (le composant réutilise déjà
+  `competenceSoumiseAEvaluation`, donc seule la construction du statut est à factoriser).
+- Code mort Knip de cette zone : `BadgeARemettreLigne` (`components/suivi/ARemettre.tsx:29`),
+  `LigneAttenteDatee` (`components/suivi/EnAttente.tsx:33`), `RemisePassee`
+  (`components/suivi/Historique.tsx:17`).
+- `set-state-in-effect` de cette zone : `ObjectifModal.tsx:65`, `ObjectifPanel.tsx:44`,
+  `contentChemise.tsx:133`, `EnAttente.tsx:110`, `DashboardClient.tsx:77/102/113`.
+- `react-hooks/use-memo` : `chemiseModel.tsx:302` (premier argument de `useMemo` non inline).
+
+### Écarts au guide corrigés
+
+§2 (« une règle métier = un seul endroit », trois fois), §3.3 « Faire OU renvoyer » et « calculs en
+fonctions pures », §3.4 (logique métier dans un composant client), §5 « Effets », §3.4 « Signaux
+d'alerte » (`etape.service.ts` 314 lignes, `discussion.service.ts` 430).
+
+### Fonctionnalités concernées
+
+§1.3 (auto-validation sous le niveau 3 / soumission en Étape 3, mise à jour sans rechargement),
+§1.5 (validation d'un jalon et déblocage), §1.6 (progression, jalon bloquant), §2.1 (onglets et
+compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les trois onglets de suivi),
+§4.1 (« un dossier non entièrement évalué n'apparaît pas »).
+
+### Bugs à corriger dans cette zone
+
+1. **Une ligne de suivi disparaît en silence** (carte H). `lignesEnAttente` (`lib/suivi.ts:171-189`)
+   laisse tomber une ligne « dossier complet » dont l'étape est absente de `enAttente.etapes` : le
+   `flatMap` renvoie `[]`. Test d'abord : un dossier complet sur une étape **non présente** dans
+   `enAttente.etapes` doit produire une ligne (ou un refus explicite), pas disparaître.
+2. **Les deux « dossier complet » peuvent divergir** (carte D). Seule la composition de
+   `referent.service` exclut les dossiers déjà `VALIDE`. Test d'abord : un chef dont l'étape est déjà
+   `VALIDE` ne doit pas réapparaître comme « à réviser », et `estComplet` doit répondre la même chose
+   des deux entrées pour le même chef.
+3. **La règle de déblocage est testée deux fois par deux portes** (carte C) : après le changement,
+   `etape.service.test.ts` ne reteste plus la règle, seulement la **traduction du motif en message**.
+   Ce n'est pas un bug mais un risque de divergence : le test qui le prouve est un cas de refus où le
+   message du service doit correspondre au motif rendu par `lib/parcours.ts`.
+
+- [ ] Zone 4 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 5 — Fraîcheur (carte G)
+
+**Objectif** : « quels écrans montrent cette donnée » est écrit **une fois**, et les trois mécanismes
+de rafraîchissement deviennent optionnels au lieu d'être le filet qui masque des `revalidatePath`
+incomplets.
+
+### Fichiers concernés
+
+- `actions/dashboard/competence.actions.ts:40`, `justification.actions.ts:34`,
+  `realisation.actions.ts:59` (ne revalident que `"/"`),
+  `actions/notification/notification.actions.ts:95-98`, `actions/suivi/remise.actions.ts:97-99`
+  (`revaliderSuivi()` privé, **premier exemplaire** du module à créer).
+- À créer : un module qui traduit un **évènement métier** en routes
+  (`revaliderApres("justification-soumise")`), avec son `.test.ts` (un évènement → une liste
+  attendue). Emplacement cible : `src/lib/revalidation.ts` (pur : il **renvoie** la liste) + l'appel
+  `revalidatePath` dans les actions, pour respecter §3.3 « faire OU renvoyer ».
+- `components/application/rafraichissement/RafraichirSiDejaAffiche.tsx` (le `Set<string>` au niveau
+  module, l. 6), `RafraichissementArrierePlan.tsx:39` (le `crypto.randomUUID()` par rendu),
+  `RafraichissementSurNotification.tsx` (sonde 30 s), `components/discussion/useDiscussionThread.ts`
+  (recharge 7 s, + ses erreurs `react-hooks/refs:55` et `set-state-in-effect:84`).
+- Les **17 écrans** où `RafraichirSiDejaAffiche` est monté à la main.
+
+### Écarts au guide corrigés
+
+§2 (la liste des écrans concernés recopiée dans chaque action), §4 « Écrire des données : Server
+Action puis `revalidatePath` des pages concernées », §5 « Effets » (les sondages), §3.4 « Pas de code
+mort » (un montage manuel oublié ne signale rien).
+
+### Fonctionnalités concernées
+
+§1.2 (« quand une nouvelle notification arrive, la page se rafraîchit d'elle-même »), §1.3 (« après
+envoi, le statut se met à jour sans rechargement »), §1.4 (fil de discussion), §3.1 (« la page se
+rafraîchit à l'arrivée d'une notification »), §2.1 / §3.3 / §4.3 (compteurs et onglets de suivi).
+
+### Bugs à corriger dans cette zone
+
+1. **Une justification soumise n'est revalidée que sur `"/"`** alors qu'elle s'affiche sur 5 écrans de
+   suivi. Test d'abord : `revaliderApres("justification-soumise")` doit renvoyer les 5 routes ; le
+   test actuel n'existe pas parce que la liste n'existe pas.
+2. **Le `Set` de `RafraichirSiDejaAffiche` grossit sans borne** (une entrée par navigation). Test
+   d'abord : si le mécanisme est conservé, son identifiant ne doit pas être régénéré à chaque rendu
+   serveur ; sinon le composant disparaît avec le défaut.
+
+- [ ] Zone 5 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 6 — `getUser` (carte E)
+
+**Objectif** : séparer « lire la session » de « réconcilier le compte », et **faire entrer les trois
+branches d'écriture dans des tests**. `getUser()` reste la composition des deux : ses 44 appels ne
+changent pas.
+
+> ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
+> `wordpress-auth.test.ts` mocke `@/lib/prisma` par `{ prisma: {} }` (l. 11) et `WpProgressionService`
+> par `{}` (l. 13-15) : ces mocks vides ne tiennent que parce qu'aucun test n'entre dans
+> `getCurrentUser`. Il faut donc d'abord décrire le comportement actuel (3 branches : rattachement par
+> email, création, mise à jour), le voir passer **sur le code existant**, et seulement ensuite
+> déplacer le code. Sans cela, le refacto n'a aucun filet.
+
+### Fichiers concernés
+
+- `lib/wordpress-auth.ts:185-253` (+ `.test.ts`), `lib/auth-server.ts:9-32`.
+- Emplacements cibles : `sessionWp() → ProfilWp | null` (cookie + cache 60 s, `fetch` derrière un
+  adapter, cf. `lib/cache-memoire.ts` déjà en place) et `reconcilier(profilWp) → User` (3 branches,
+  testable sans cookie ni `fetch`). `getUser()` les compose.
+- `services/wp-progression.service.ts` : `synchroniserSiNecessaire` (`max-params`, 4 arguments) et
+  `envoyerValidationsManquantes` (`:170`, 4 arguments) → un objet typé (§3.3).
+- Le repli par email (l. 203-213) fait un `update` qui **écrase `name`** : comportement à décrire
+  dans un test avant de décider s'il reste tel quel.
+
+### Écarts au guide corrigés
+
+§3.2 (`get…` réservé à « sans effet de bord » : un `get…` qui écrit), §3.3 « Faire OU renvoyer »,
+§3.4 « Une seule raison de changer » (4 responsabilités derrière une interface d'une ligne),
+§3.3 « 0 à 3 arguments », §5 « Tests ».
+
+### Décision à ne pas défaire
+
+La synchronisation de progression **à chaque requête** (au plus toutes les 5 min) est **voulue** :
+`docs/sync-progression-plateforme.md`. La friction est qu'elle est cachée derrière un `get…`, pas
+qu'elle existe. Elle reste donc branchée, mais visible dans le nom de ce qui l'appelle.
+
+### Fonctionnalités concernées
+
+§0 en entier (connexion, retour sur la page demandée, `/non-membre`), §1.1 (première connexion),
+§1.8 (profil et progression plateforme), §5.2 (« l'utilisateur voit son nouvel espace à sa connexion
+suivante »), §6 « Synchronisation plateforme ».
+
+### Bugs à corriger dans cette zone
+
+Aucun bug connu — **c'est le problème** : trois branches d'écriture exécutées à chaque requête
+authentifiée, sans aucun test. Si les tests de réconciliation en révèlent un (par exemple l'écrasement
+de `name` par le repli email), il est noté ici puis corrigé.
+
+- [ ] Zone 6 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 7 — Finitions
+
+**Objectif** : plus aucun warning non justifié, plus de code mort, et le guide à jour.
+
+### Fichiers concernés
+
+- **Gros fichiers restants** (seuil `max-lines` 250) : `services/discussion.service.ts` (430),
+  `admin/etapes/_components/EtapeModal.tsx` (380), `(dashboard)/…/panels/ObjectifModal.tsx` (371),
+  `components/application/sidebar/ContextSwitcher.tsx` (370),
+  `components/application/accueil/AccueilModal.tsx` (353),
+  `(dashboard)/…/contentChemise/chemiseModel.tsx` (352), `services/wp-progression.service.ts` (343),
+  `components/application/sidebar/sidebar.tsx` (339), `contentChemise.tsx` (310),
+  `components/suivi/EnAttente.tsx` (301), `GrilleBadges.tsx` → `GrilleEcussons.tsx` (279),
+  `services/justification.service.ts` (269), `lib/wordpress-auth.ts` (253). Ceux que les zones 3, 4
+  et 6 n'ont pas déjà réduits sont découpés ici.
+- **Longues fonctions restantes** : 74 au départ ; les plus grosses hors zones déjà traitées
+  (`ContextSwitcher` 274, `sidebar.tsx:64` anonyme 271, `JournalTable` 192, `AdminDataTable` 180,
+  `AccueilModal` 172, `UsersClientPage` 160).
+- **Directives sans raison** (§3.1, 3 erreurs) : `DashboardClient.tsx:120`, `sidebar.tsx:219` et
+  `:274` → un `-- <raison>` chacune, ou la directive disparaît.
+- **Autres erreurs React** : `react-hooks/immutability` sur
+  `components/discussion/MessageList.tsx:77` (`lastDay` réassignée après le rendu),
+  `set-state-in-effect` restants (`signaler-un-bug/ClientPage.tsx:82`,
+  `components/analyse/JournalTable.tsx:125`, `ReferentDashboardClient.tsx:70`).
+- **`select` Prisma non ciblés — 16 lectures** (audit §5.2 point 1) : `etape.service.ts:154` et
+  `:124`, `formation.service.ts:13`, `referent.service.ts:49/76/87/99`,
+  `suivi-etape3.service.ts:23/50`, `justification.service.ts:59/218`, `notification.service.ts:55`,
+  `analytics.service.ts:120`, `discussion.service.ts:421`, `lib/auth-guards.ts:85`. **Pour chacune :
+  vérifier si la donnée part vers un composant client** — `etape.service.ts:154` ramène la ligne
+  `User` complète (email compris) mais reste côté serveur, donc ce n'est pas une fuite ; c'est à
+  vérifier cas par cas, pas à supposer.
+- **Code mort Knip restant** : `LIBELLE_SANS_GROUPE` et `libelleGroupe` (`lib/groupes.ts:3` et `:11`),
+  `GroupePlateforme` (`services/accueil.service.ts:14`).
+- **`BUG_REPORT_EMAIL = "timothehege@gmail.com"` en dur** dans `config/navigation.ts:13` (audit §5.2
+  point 4) : une adresse personnelle dans le dépôt → variable d'environnement, `.env.example` et
+  `scripts/check-env.mjs`.
+- **Enums Prisma retapées en chaîne brute** (point 1 « à arbitrer » de l'audit §7) : `statut: "VALIDE"`
+  / `"SOUMISE"` dans une douzaine de `where`. **Tranché** : TypeScript les vérifie contre l'enum, donc
+  on ne crée une constante nommée que là où le même **ensemble** de statuts est répété (comme
+  `STATUTS_VALIDES` de `lib/justification.ts`), pas pour une valeur unique dans un `where`.
+- **Guide** : §1 (tableau des fichiers de référence, à mettre à jour avec les modules créés : socle
+  UI, `acces.service`, `dossier.service`, *seam* d'envoi, module de revalidation), §3.2 (ajouter le
+  renvoi à `GLOSSARY.md` comme source du vocabulaire métier), §6 (tableau de l'outillage et
+  « Exceptions déclarées » si une exception a été ajoutée ou retirée).
+
+### Écarts au guide corrigés
+
+§3.4 « Signaux d'alerte », §3.1 (directives), §5 (`select` ciblé), §4 « Configuration »,
+§3.4 « Pas de code mort », §6 (tableau à jour).
+
+### Fonctionnalités concernées
+
+Toutes, par régression : cette zone est celle où `npm run check` doit finir **sans warning restant
+non justifié**, et où la phase 3 (revue finale) prend le relais.
+
+### Bugs à corriger dans cette zone
+
+Aucun. Si un `select` élargi s'avère envoyer des champs sensibles à un composant client, c'est un
+point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
+
+- [ ] Zone 7 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## 3. Ce que ce plan ne traite pas
+
+- **React Compiler** : activé **après** le refacto (décision de la phase 0). Les 13
+  `set-state-in-effect` sont exactement le code qu'il rend instable ; on les corrige d'abord. Les
+  3 composants que `watch()` de react-hook-form empêche de compiler
+  (`admin/etapes/_components/ObjectifModal.tsx:113`, `FormationModal.tsx:63`, `UserModal.tsx:77`)
+  sont à revoir à ce moment-là, pas avant.
+- **La chemise 3D** : sortie sur `feature/chemise-3d` (commit `a3e8dcb`), terminée à part.
+- **`Etape.actif`** : hors périmètre de l'ADR-0001, aucun écran ne permet de le passer à `false`.
+- **Les `wpValue`** qui font le pont avec WordPress : inchangés (ADR-0002).
