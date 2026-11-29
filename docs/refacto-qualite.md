@@ -28,13 +28,13 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
    `npx prisma generate`, et vérification `npx prisma migrate diff` (« empty migration »).
 7. En fin de zone : sous-agent `relecteur-qualite` sur le diff, puis commit
    `refacto(qualite): zone <N> — <résumé>`.
-8. **Les zones 3, 4, 5 et 6 commencent par une séance de questions métier** (`/grill-with-docs`) :
+8. **Les zones 1, 3, 4, 5 et 6 commencent par une séance de questions métier** (`/grill-with-docs`) :
    elles portent des décisions que le code ne peut pas trancher seul. **La phase 2 d'une de ces zones
    ne démarre pas tant que sa case « Séance de questions métier faite » n'est pas cochée.** Les
    réponses se consignent là où elles vivront : un ADR dans `docs/adr/` quand elles engagent une
    règle, une entrée de `GLOSSARY.md` quand elles fixent un mot — comme l'ADR-0001 et l'ADR-0002
-   l'ont fait pour les zones 0 et 1. Les zones 0, 1, 2 et 7 n'en ont pas besoin : leurs décisions
-   sont déjà écrites (ADR) ou purement techniques.
+   l'ont fait pour les zones 0 et 1. Les zones 0, 2 et 7 n'en ont pas besoin : leurs décisions sont
+   déjà écrites (ADR) ou purement techniques.
 
 ---
 
@@ -199,7 +199,7 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 Une zone trop grosse pour une session se découpe en sous-zones au moment de l'attaquer, et le
 découpage est noté ici.
 
-Les zones **3, 4, 5 et 6** s'ouvrent par une **séance de questions métier** (`/grill-with-docs`),
+Les zones **1, 3, 4, 5 et 6** s'ouvrent par une **séance de questions métier** (`/grill-with-docs`),
 dont la case est en tête de la zone : voir la règle 8 ci-dessus.
 
 ---
@@ -291,6 +291,28 @@ noter ici et à traiter dans sa zone.
 
 **Objectif** : un seul prédicat composable répond à « a-t-il le droit sur ce dossier ? », les 20 cas
 de l'ADR-0001 sont testés, et le type `SessionUser` cesse d'obliger à écrire `"role" in user`.
+
+### Questions métier — à faire avant d'ouvrir la zone
+
+- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+
+Deux questions remontées ici depuis les zones 6 et 3 : elles touchent les droits et les
+destinataires, c'est-à-dire ce que cette zone implémente. Y répondre plus tard reviendrait à écrire
+deux fois le prédicat et la liste de destinataires.
+
+1. **Qui est propriétaire du rôle, WordPress ou l'app ?** (carte E, zone 6) `/admin/users` change le
+   rôle dans l'app, et la réconciliation de `getUser()` le met à jour depuis le profil WordPress à
+   **chaque requête** : l'un des deux écrase l'autre. Tant que ce n'est pas tranché, « a-t-il le
+   droit ? » n'a pas de réponse stable — un rôle changé dans l'app peut être repris par la plateforme
+   à la requête suivante. C'est la question la plus lourde du refacto, et la zone 6 s'appuiera sur sa
+   réponse.
+2. **Une Étape 2 sans aucun référent assigné : qui est prévenu ?** (ADR-0001 « Droits et
+   destinataires », carte B, zone 3) Les destinataires se construisent depuis les **assignations
+   réelles**, et l'admin sans assignation ne reçoit rien : une Étape 2 sans référent assigné fait donc
+   qu'une justification soumise **n'est annoncée à personne**. Faut-il un destinataire de repli (les
+   admins ? la Commission ?), ou est-ce un cas accepté, à rendre visible autrement (un écran
+   d'administration qui signale les étapes sans référent) ? La zone 3 construira la liste à partir de
+   cette réponse.
 
 ### Fichiers concernés
 
@@ -441,15 +463,15 @@ n'y suffit pas.
 2. **Cloche et email partent-ils toujours ensemble ?** Pour chacun des cinq évènements (justification
    soumise, dossier à valider, message du chef, message au chef, validation d'étape), lesquels
    méritent un email et lesquels se contentent de la cloche ?
-3. **Une Étape 2 sans aucun référent assigné : qui est prévenu ?** L'ADR-0001 construit les
-   destinataires depuis les assignations réelles, donc aujourd'hui personne ne l'est. Faut-il un
-   destinataire de repli, ou est-ce un cas qu'on accepte (et qu'on surveille) ?
-4. **Le chef reçoit-il des emails**, ou seulement la cloche, quand son objectif est validé ou qu'on
+3. **Le chef reçoit-il des emails**, ou seulement la cloche, quand son objectif est validé ou qu'on
    lui demande une précision ?
-5. **Un encadrant assigné à plusieurs étapes** reçoit-il un email par justification, ou un résumé ?
-6. **Quand un évaluateur traite une justification, la notification disparaît-elle chez les autres ?**
+4. **Un encadrant assigné à plusieurs étapes** reçoit-il un email par justification, ou un résumé ?
+5. **Quand un évaluateur traite une justification, la notification disparaît-elle chez les autres ?**
    (`marquerTraiteePourEvaluateurs` et `supprimerPourEvaluateurs` font deux choses différentes
    aujourd'hui.)
+
+« Une Étape 2 sans aucun référent assigné : qui est prévenu ? » est tranchée **dans la séance de la
+zone 1** (question 2) : la liste de destinataires de cette zone se construit à partir de sa réponse.
 
 ### Fichiers concernés
 
@@ -681,18 +703,18 @@ changent pas.
 
 - [ ] **Séance de questions métier faite** (`/grill-with-docs`)
 
-1. **Qui est propriétaire du rôle, WordPress ou l'app ?** `/admin/users` change le rôle dans l'app,
-   et la réconciliation le met à jour depuis le profil WordPress à chaque requête : l'un des deux
-   écrase l'autre. C'est la question la plus lourde de la zone, et c'est un droit d'accès.
-2. **Qui est propriétaire du nom, de l'email et du groupe ?** Le repli par email fait un `update` qui
+1. **Qui est propriétaire du nom, de l'email et du groupe ?** Le repli par email fait un `update` qui
    **écrase `name`** : est-ce voulu, ou faut-il garder ce que l'app a ?
-3. **Si la plateforme décoche une étape, l'app doit-elle la retirer ?** La synchronisation « crée,
+2. **Si la plateforme décoche une étape, l'app doit-elle la retirer ?** La synchronisation « crée,
    promeut et **supprime** » des `ChefEtapeStatut` : un écusson obtenu peut-il être perdu parce qu'une
    case a bougé sur WordPress ?
-4. **Que devient un compte qui n'est plus membre** (ou supprimé sur WordPress) ? Sa progression et
+3. **Que devient un compte qui n'est plus membre** (ou supprimé sur WordPress) ? Sa progression et
    ses justifications restent-elles, et son nom reste-t-il visible dans les dossiers qu'il a évalués ?
-5. **Deux comptes WordPress avec le même email, c'est possible ?** Le rattachement par email en
+4. **Deux comptes WordPress avec le même email, c'est possible ?** Le rattachement par email en
    dépend ; si oui, lequel gagne ?
+
+« Qui est propriétaire du rôle, WordPress ou l'app ? » est tranchée **dans la séance de la zone 1**
+(question 1) : c'est un droit d'accès, et cette zone implémente sa réponse.
 
 > ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
 > `wordpress-auth.test.ts` mocke `@/lib/prisma` par `{ prisma: {} }` (l. 11) et `WpProgressionService`
