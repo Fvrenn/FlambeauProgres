@@ -16,6 +16,7 @@ yarn.lock
 bun.lockb
 
 .claude/settings.local.json
+.scratch/
 
 .vscode/
 .idea/
