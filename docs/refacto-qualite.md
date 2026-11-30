@@ -344,8 +344,8 @@ existante est toujours lisible dans l'historique.
 Aucun. Zone de renommage pur : si un test échoue autrement que par un nom, c'est un bug trouvé, à
 noter ici et à traiter dans sa zone.
 
-- [ ] Zone 0 terminée — **code et migration faits (30/11/2026), passe manuelle en attente** : la case
-      se coche après les tests manuels de « Fonctionnalités concernées » (règle 9).
+- [x] Zone 0 terminée — code et migration faits le 30/11/2026 ; **passe manuelle faite, tout est
+      conforme** (règle 9).
 
       ✅ Fait — **Quoi.** `TypeEtape` vaut `JALON | ETAPE2 | ETAPE3` ; l'objet remis est l'**écusson** ;
       « badge » ne désigne plus que le composant d'interface HeroUI. Aucun autre écart n'est corrigé.
