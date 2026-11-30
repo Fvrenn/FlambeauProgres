@@ -40,8 +40,9 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
    déjà écrites (ADR) ou purement techniques. **La séance de la zone 1 a eu lieu le 29/11/2026** :
    ses réponses sont l'ADR-0003 et l'ADR-0004.
 9. **Une zone n'est close que quand la passe manuelle est faite.** Il n'y a ni jsdom, ni
-   testing-library, ni Playwright (`vitest.config.ts` tourne en `environment: "node"`) : aucun
-   composant ni page ne peut être rendu dans un test, donc l'enveloppe de page, les états vides, la
+   testing-library, ni Playwright (`vitest.config.ts` tourne en `environment: "node"` ; leur évaluation
+   est inscrite en zone 7) : aucun composant ni page ne peut être rendu dans un test, donc
+   l'enveloppe de page, les états vides, la
    `key` des modales et le rafraîchissement n'ont **aucun filet automatique**. On n'ajoute pas cet
    outillage pendant le refacto — ce serait un chantier de plus, avec ses propres pannes, qui
    changerait `npm run check`. À la place, une zone n'est « ✅ Fait » que quand **`npm run check` est
@@ -902,7 +903,8 @@ explicite »), §5.2 (erreur affichée dans la modale via `FormModal`), §6 « �
 Les deux `ObjectifModal.tsx` homonymes (admin / dashboard) sont **renommés** ici pour lever la
 confusion (audit §4.6) : ce ne sont pas des doublons, seulement des noms trompeurs.
 
-- [x] Zone 2 terminée — code et tests faits le 30/11/2026 ; **passe manuelle à faire** (règle 9 :
+- [ ] Zone 2 terminée — code et tests faits le 30/11/2026 ; **passe manuelle à faire**, la case reste
+      décochée tant qu'elle n'est pas faite (règle 9 :
       les cases « Modales d'admin », « Titres de page » et « Page en erreur » de
       `docs/fonctionnalites.md` §6, plus §1.7, §5.2 à 5.6 et « Mobile »).
 
@@ -1020,12 +1022,15 @@ confusion (audit §4.6) : ce ne sont pas des doublons, seulement des noms trompe
       zones 4, 5 et 7) et 89 avertissements (90 au départ) ; Knip 7 (inchangé) ; Vitest 732 tests verts
       (+ 10 : `ouverture-modal`, `page-entete`) ; `next build` OK.
 
-      **Proposition pour `GUIDE-CODE-PROPRE.md` (non appliquée, zone 7)** : au §1, ajouter en modèles
-      `components/ui/{page-enveloppe, page-entete, etat-vide}.tsx` (toute page) et
-      `components/admin/useOuvertureModal.ts` + `FormationModal.tsx` (modale de formulaire sans effet) ;
-      au §5 « Effets », citer ce dernier comme exemple de la `key` ; au §5 « Tests », ajouter le test d'un
-      composant d'affichage par `renderToStaticMarkup` ; au §6 « Exceptions déclarées », le `useEffect` de
-      journalisation d'`ErreurPage` s'il est conservé.
+      **`GUIDE-CODE-PROPRE.md` mis à jour dès la zone 2** (décision du 30/11/2026 : les zones 3 à 6
+      doivent déjà savoir qu'il faut utiliser le socle). §1 : quatre lignes dans « Le code à imiter » (page,
+      modale d'un formulaire d'admin, page d'erreur, test d'un composant d'affichage) et une ligne
+      d'« Écarts connus » (restes du socle UI). §3.8 : une case de relecture. §4 : la règle « toutes les pages
+      se ressemblent » nomme les composants. §5 : « Formulaires » (ouverture et `key` d'une modale), « Effets »
+      (modèle de la `key`, exception de la journalisation d'`ErreurPage`), « Pages » (nouvelle puce : enveloppe,
+      titre, état vide, titre masqué sur mobile sans marge, `ErreurPage` et `retry`), « Tests » (composant
+      d'affichage par `renderToStaticMarkup`). §6 : rien à changer, aucune configuration d'outil n'a bougé ;
+      l'exception de la journalisation est une règle de code (§5), pas une exception de configuration.
 
 ---
 
@@ -1393,6 +1398,21 @@ de `name` par le repli email), il est noté ici puis corrigé.
   **si la donnée part vers un composant client** — c'est à vérifier cas par cas, pas à supposer.
 - **Code mort Knip restant** : `LIBELLE_SANS_GROUPE` et `libelleGroupe` (`lib/groupes.ts:3` et `:11`),
   `GroupePlateforme` (`services/accueil.service.ts:14`).
+- **Évaluer des tests de composants ou de bout en bout, pour réduire la passe manuelle** (règle 9).
+  `npm run check` ne prouve aujourd'hui ni une enveloppe de page, ni un état vide, ni la `key` d'une modale,
+  ni un rafraîchissement, et `docs/fonctionnalites.md` (§6 « Modales d'admin », « Titres de page »,
+  « Page en erreur », droits par rôle) repose sur une vérification manuelle à chaque zone. À évaluer,
+  **sans rien installer avant d'avoir décidé** :
+  (a) **Vitest + Testing Library** (`jsdom` ou `happy-dom` pour les seuls `*.test.tsx`,
+  `@testing-library/react`, `@testing-library/user-event`) : le moins cher ; couvre l'ouverture A → B d'une
+  modale, les états vides, les titres ; ne couvre ni les Server Components asynchrones, ni la session, ni le
+  rafraîchissement venu du serveur ;
+  (b) **Playwright** : couvre le parcours réel (droits par rôle, modales, page d'erreur, mobile), mais
+  demande une session WordPress simulable (cookie `wordpress_logged_in*` et API WordPress, voir
+  `getSessionWp`), une base de test amorcée et un job de CI (voir l'item CI plus bas).
+  Livrable : une recommandation courte ici (outil retenu ou refus, coût, liste des cases de
+  `fonctionnalites.md` qui deviendraient automatiques). Si un outil est retenu, la règle 9, le §5 « Tests »
+  et le §6 du guide sont mis à jour dans la même modification et `npm run check` l'enchaîne.
 - **Restes de la zone 2** (relevés par la relecture, hors de son périmètre) : deux `<main>` imbriqués
   (`app/layout.tsx:43` et `AppClientLayout.tsx:132`) ; `not-found.tsx`, `non-membre/page.tsx` et
   `ErreurPage` répètent les mêmes classes d'écran plein, trois fois (§5 « répété trois fois → un
@@ -1417,8 +1437,9 @@ de `name` par le repli email), il est noté ici puis corrigé.
   de construction pousse sur `ghcr.io` ; ajouter un job de test qui précède la construction est la forme
   la moins risquée). `DATABASE_URL` du service doit désigner `localhost` ou `127.0.0.1` (le test refuse
   tout autre hôte).
-- **Guide** : §1 (tableau des fichiers de référence, à mettre à jour avec les modules créés : socle
-  UI, `acces.service`, `dossier.service`, *seam* d'envoi, module de revalidation), §3.2 (ajouter le
+- **Guide** : §1 (tableau des fichiers de référence, à mettre à jour avec les modules créés : le socle
+  UI est déjà fait en zone 2 ; reste `dossier.service`, *seam* d'envoi, module de revalidation, et
+  `acces.service` si une zone l'a changé), §3.2 (ajouter le
   renvoi à `GLOSSARY.md` comme source du vocabulaire métier), §6 (tableau de l'outillage et
   « Exceptions déclarées » si une exception a été ajoutée ou retirée).
 - **`services/etape-filtres.service.ts`** : créé en zone 0 parce que `suivi.service.test.ts` (comme
