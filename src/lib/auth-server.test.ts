@@ -27,7 +27,7 @@ describe("getUser", () => {
     expect(suivies).not.toHaveBeenCalled();
   });
 
-  it("ligne 21 : joint au compte les étapes que l'acteur suit (ADR-0001)", async () => {
+  it("ADR-0001 ligne 21 : joint au compte les étapes que l'acteur suit (ADR-0001)", async () => {
     const compte = { id: "admin1", role: "ADMIN" };
     const etape = { id: "e1", name: "Pionnier", image_src: null };
 

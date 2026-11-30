@@ -95,13 +95,17 @@ export function coordinationSidebarItems(validations = 0): SidebarItem[] {
   ];
 }
 
+const adminDashboardItem: SidebarItem = {
+  key: "admin-dashboard",
+  href: "/admin/dashboard",
+  icon: "solar:home-2-linear",
+  title: "Tableau de bord",
+};
+
+export const adminLectureSidebarItems: SidebarItem[] = [adminDashboardItem];
+
 export const adminSidebarItems: SidebarItem[] = [
-  {
-    key: "admin-dashboard",
-    href: "/admin/dashboard",
-    icon: "solar:home-2-linear",
-    title: "Tableau de bord",
-  },
+  adminDashboardItem,
   {
     key: "admin-users",
     href: "/admin/users",

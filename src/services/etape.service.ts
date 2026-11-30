@@ -29,6 +29,8 @@ import {
 import { droitsSurEtape } from "@/services/acces.service";
 import { NotificationService } from "@/services/notification.service";
 
+export const MESSAGE_ETAPE_OU_CHEF_INTROUVABLE = "Étape ou Chef introuvable";
+
 type ValidationEtapeInput = {
   chefId: string;
   etapeId: string;
@@ -299,7 +301,7 @@ async function verifierValidation(
   ]);
 
   if (!etape || !chef || etape.type !== type) {
-    return { success: false, error: "Étape ou Chef introuvable" };
+    return { success: false, error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE };
   }
 
   const refus = refusDeValidation({ type, valideur, chefId, droits });

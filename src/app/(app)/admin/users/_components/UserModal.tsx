@@ -1,8 +1,7 @@
 "use client";
 
-import type { UserResume } from "@/types";
+import type { UserAdminAvecRoles } from "@/types";
 
-import React from "react";
 import { Select, SelectItem } from "@heroui/react";
 import { UserRole } from "@prisma/client";
 import { useForm } from "react-hook-form";
@@ -17,7 +16,7 @@ import { roleLabelMap } from "@/lib/roles";
 import { Avatar } from "@/components/ui";
 
 const userSchema = z.object({
-  role: z.nativeEnum(UserRole),
+  role: z.nativeEnum(UserRole, { error: "Choisissez un rôle" }),
 });
 
 type UserFormData = z.infer<typeof userSchema>;
@@ -25,31 +24,19 @@ type UserFormData = z.infer<typeof userSchema>;
 type UserModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  user: UserResume;
+  user: UserAdminAvecRoles;
 };
 
 export default function UserModal({ isOpen, onClose, user }: UserModalProps) {
-  const { isPending, erreur, setErreur, soumettre } =
-    useSoumissionModal(onClose);
+  const { isPending, erreur, soumettre } = useSoumissionModal(onClose);
 
   const {
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<UserFormData>({
     resolver: zodResolver(userSchema),
-    defaultValues: {
-      role: user?.role || UserRole.CHEF,
-    },
   });
-
-  React.useEffect(() => {
-    if (user) {
-      setErreur(null);
-      setValue("role", user.role);
-    }
-  }, [user, setValue, setErreur]);
 
   const onSubmit = (data: UserFormData) => {
     soumettre(() => updateUserRole(user.id, data.role));
@@ -73,15 +60,22 @@ export default function UserModal({ isOpen, onClose, user }: UserModalProps) {
         </div>
       </div>
 
+      <p className="mb-3 text-small text-default-500">
+        Rôle actuel : {roleLabelMap[user.role]}
+      </p>
+
       <Select
-        defaultSelectedKeys={[watch("role")]}
         errorMessage={errors.role?.message}
         isInvalid={!!errors.role}
-        label="Rôle"
+        label="Nouveau rôle"
         placeholder="Sélectionner un rôle"
-        onChange={(e) => setValue("role", e.target.value as UserRole)}
+        onChange={(e) =>
+          setValue("role", e.target.value as UserRole, {
+            shouldValidate: true,
+          })
+        }
       >
-        {Object.values(UserRole).map((role) => (
+        {user.rolesDonnables.map((role) => (
           <SelectItem key={role}>{roleLabelMap[role]}</SelectItem>
         ))}
       </Select>

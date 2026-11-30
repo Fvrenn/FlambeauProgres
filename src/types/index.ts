@@ -37,9 +37,11 @@ export type UserResume = Prisma.UserGetPayload<{
   select: typeof USER_RESUME_SELECT;
 }>;
 
-export type UserAdmin = Prisma.UserGetPayload<{
+type UserAdmin = Prisma.UserGetPayload<{
   select: typeof USER_ADMIN_SELECT;
 }>;
+
+export type UserAdminAvecRoles = UserAdmin & { rolesDonnables: UserRole[] };
 
 export type AdminEtapeWithReferents = Prisma.EtapeGetPayload<{
   include: {

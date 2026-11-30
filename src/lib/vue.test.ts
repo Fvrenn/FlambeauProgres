@@ -57,6 +57,20 @@ describe("sidebarItemsPourVue", () => {
     );
   });
 
+  it("ADR-0005 ligne 25 : montre toute la navigation admin à la commission", () => {
+    expect(
+      sidebarItemsPourVue("admin", utilisateur("COMMISSION_FORMATION")),
+    ).toBe(adminSidebarItems);
+  });
+
+  it("ADR-0005 ligne 26 : ne montre au coordinateur que le tableau de bord admin", () => {
+    expect(
+      sidebarItemsPourVue("admin", utilisateur("COORDINATEUR_NATIONAL")).map(
+        (item) => item.key,
+      ),
+    ).toEqual(["admin-dashboard"]);
+  });
+
   it("ne montre jamais la navigation admin à un chef", () => {
     expect(sidebarItemsPourVue("admin", utilisateur("CHEF"))).toBe(
       chefSidebarItems,

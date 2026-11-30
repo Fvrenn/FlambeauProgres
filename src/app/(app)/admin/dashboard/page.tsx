@@ -4,7 +4,11 @@ import { RafraichissementArrierePlan } from "@/components/application/rafraichis
 import { exigerRole } from "@/lib/auth-guards";
 import { Icon } from "@/lib/icons";
 import { AdminDashboardService } from "@/services/admin-dashboard.service";
-import { ROLES_ADMIN, roleColorMap } from "@/lib/roles";
+import {
+  peutGererAdministration,
+  ROLES_ADMIN,
+  roleColorMap,
+} from "@/lib/roles";
 import { Badge, Card, CardBody, StatCard } from "@/components/ui";
 
 const quickLinks = [
@@ -35,7 +39,7 @@ const quickLinks = [
 ];
 
 export default async function AdminDashboardPage() {
-  await exigerRole(...ROLES_ADMIN);
+  const user = await exigerRole(...ROLES_ADMIN);
 
   const stats = await AdminDashboardService.getStats();
 
@@ -105,35 +109,37 @@ export default async function AdminDashboardPage() {
           />
         </div>
 
-        <div className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Accès rapide</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {quickLinks.map((item) => (
-              <Link
-                key={item.href}
-                className="group flex flex-col gap-4 rounded-[22px] bg-dashboard-panel shadow-inset-border p-5 transition-all duration-fast hover:-translate-y-0.5"
-                href={item.href}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center justify-center w-10 h-10 rounded-full bg-dashboard-card text-nav-active">
-                    <Icon icon={item.icon} width={20} />
+        {peutGererAdministration(user.role) && (
+          <div className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold">Accès rapide</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {quickLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  className="group flex flex-col gap-4 rounded-[22px] bg-dashboard-panel shadow-inset-border p-5 transition-all duration-fast hover:-translate-y-0.5"
+                  href={item.href}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-dashboard-card text-nav-active">
+                      <Icon icon={item.icon} width={20} />
+                    </div>
+                    <Icon
+                      className="text-default-400 group-hover:text-nav-active group-hover:translate-x-0.5 transition-all"
+                      icon="solar:arrow-right-up-linear"
+                      width={18}
+                    />
                   </div>
-                  <Icon
-                    className="text-default-400 group-hover:text-nav-active group-hover:translate-x-0.5 transition-all"
-                    icon="solar:arrow-right-up-linear"
-                    width={18}
-                  />
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-bold">{item.title}</span>
-                  <span className="text-tiny text-default-500">
-                    {item.description}
-                  </span>
-                </div>
-              </Link>
-            ))}
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-bold">{item.title}</span>
+                    <span className="text-tiny text-default-500">
+                      {item.description}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );

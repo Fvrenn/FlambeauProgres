@@ -70,6 +70,45 @@ C'est une liste d'**affichage**, pas de destinataires : l'admin suit toutes les 
 toujours ni cloche ni mail sans assignation réelle (ligne 18). Une seule fonction la calcule,
 `etapesSuivies(acteur)` (`services/acces.service.ts`), que `getUser()` appelle.
 
+## Qui peut lire le fil d'une justification
+
+> Section ajoutée le 30/11/2026, **à valider** : elle reprend ce que les tests vérifient déjà.
+
+Un seul prédicat, `peutOuvrirJustification(acteur, justificationId)` (`services/acces.service.ts`),
+décide de trois choses : **lire le fil** d'une justification, **y écrire** (avec la règle d'évaluation
+des lignes 1 à 14 en plus) et **lire un fichier joint** (`/api/files/[id]`).
+
+| # | Qui, sur quelle justification | Peut lire le fil et les fichiers |
+| --- | --- | --- |
+| 24 | le **chef propriétaire**, quel que soit son rôle | oui |
+| 25 | un **autre chef** (rôle `CHEF`, pas propriétaire) | non |
+| 26 | une justification **inexistante** | non, sans erreur serveur |
+| 27 | un `REFERENT` sur une **Étape 2** | oui s'il y est assigné, non sinon |
+| 28 | un `ADMIN` sur une **Étape 2** | oui, sans assignation |
+| 29 | `COMMISSION_FORMATION` ou `COORDINATEUR_NATIONAL` sur une **Étape 2** non assignée | non |
+| 30 | `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL` ou `ADMIN` sur une **Étape 3** | oui, sans assignation |
+| 31 | un `REFERENT` sur une **Étape 3**, même assigné | non |
+
+Pour une Étape 2 ou une Étape 3, c'est exactement le droit « ouvrir » des lignes 1 à 14 appliqué à la
+justification ; seule la **ligne 24** ajoute une exception, le propriétaire, que le tableau des dossiers
+ne prévoit pas (un chef n'ouvre pas un dossier, mais il lit le fil de ses propres justifications).
+
+## Quels champs sont masqués, et pour qui
+
+> Section ajoutée le 30/11/2026, **à valider** : elle reprend ce que les tests vérifient déjà.
+
+Le navigateur ne reçoit que ce qu'il affiche. Le contenu est le même pour **tous ceux qui ont le droit
+d'ouvrir** la ressource : aucun rôle ne voit plus de champs qu'un autre.
+
+| # | Ressource | Champs envoyés | Champs masqués |
+| --- | --- | --- | --- |
+| 32 | **Fil d'une justification** (`getThread`, message posté) | de chaque message : l'auteur (`id`, `name`, `image`) et le fichier (`id`, `nomOriginal`, `mimeType`) | de l'auteur : email, groupe, rôle, identifiant plateforme, dates ; du fichier : chemin et nom de stockage, type, taille, dates |
+| 33 | **Dossier** (`chargerDossier`) | le chef (`id`, `name`, `email`, `image`, `role`) et l'étape (`id`, `name`) | du chef : groupe, identifiant plateforme, dates ; de l'étape : tout le reste de la ligne |
+| 34 | **Liste des utilisateurs** de `/admin/users` (administrateur et commission, ADR-0005) | `id`, `name`, `email`, `image`, `role`, `groupe`, et `rolesDonnables` (les rôles que l'acteur peut donner à cette personne) | identifiant plateforme, dates de synchronisation, état d'accueil |
+| 35 | **Étapes suivies** (menu, périmètre du Suivi) | `id`, `name`, `image_src` | tout le reste de la ligne de l'étape |
+
+Le dossier montre à l'encadrant l'**email** du chef : ce n'est pas masqué, c'est affiché.
+
 ## Conséquence assumée
 
 L'admin peut évaluer **et** valider une Étape 3, ce qui supprime le double regard que le livret
@@ -83,8 +122,10 @@ ni évaluer ni valider l'Étape 3) » de `docs/espaces-commission-coordination.m
 
 ## Cas à tester
 
-Un test par ligne. Les lignes 1 à 17 portent sur les droits, les lignes 18 à 20 sur les
-destinataires, les lignes 21 à 23 sur les étapes suivies.
+Un test par ligne ; son titre commence par « ADR-0001 ligne N : » (l'ADR-0005 a lui aussi des lignes
+numérotées). Les lignes 1 à 17 portent sur les droits, les lignes 18 à 20 sur les
+destinataires, les lignes 21 à 23 sur les étapes suivies, les lignes 24 à 31 sur la lecture du fil
+d'une justification et les lignes 32 à 35 sur les champs envoyés au navigateur.
 
 | # | Rôle | Étape | Assigné | Ouvrir | Évaluer | Valider |
 | --- | --- | --- | --- | --- | --- | --- |

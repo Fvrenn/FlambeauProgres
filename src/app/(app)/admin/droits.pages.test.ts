@@ -1,0 +1,231 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn(() => {
+    throw new Error("NEXT_REDIRECT");
+  }),
+}));
+vi.mock(
+  "@/components/application/rafraichissement/RafraichissementArrierePlan",
+  () => ({ RafraichissementArrierePlan: () => null }),
+);
+vi.mock("./users/ClientPage", () => ({ default: () => null }));
+vi.mock("./etapes/ClientPage", () => ({ default: () => null }));
+vi.mock("./etapes/[id]/ClientPage", () => ({ default: () => null }));
+vi.mock("./assignations/ClientPage", () => ({ default: () => null }));
+vi.mock("./formations/ClientPage", () => ({ default: () => null }));
+vi.mock("@/services/user.service", () => ({
+  UserService: {
+    listForAdmin: vi.fn().mockResolvedValue([]),
+    listReferents: vi.fn().mockResolvedValue([]),
+  },
+}));
+vi.mock("@/services/etape-admin.service", () => ({
+  EtapeAdminService: {
+    list: vi.fn().mockResolvedValue([]),
+    getWithObjectifs: vi.fn().mockResolvedValue({ id: "e1", objectifs: [] }),
+  },
+}));
+vi.mock("@/services/assignation.service", () => ({
+  AssignationService: {
+    listEtapesAvecReferents: vi.fn().mockResolvedValue([]),
+  },
+}));
+vi.mock("@/services/formation.service", () => ({
+  FormationService: { list: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock("@/services/admin-dashboard.service", () => ({
+  AdminDashboardService: {
+    getStats: vi.fn().mockResolvedValue({
+      chefs: 0,
+      referents: 0,
+      admins: 0,
+      etapes: 0,
+      objectifs: 0,
+      formations: 0,
+      etapesSansReferent: 0,
+      justificationsEnAttente: 0,
+    }),
+  },
+}));
+
+import AdminAssignationsPage from "./assignations/page";
+import AdminDashboardPage from "./dashboard/page";
+import AdminEtapeDetailPage from "./etapes/[id]/page";
+import AdminEtapesPage from "./etapes/page";
+import AdminFormationsPage from "./formations/page";
+import AdminLayout from "./layout";
+import AdminUsersPage from "./users/page";
+
+import { getUser } from "@/lib/auth-server";
+import { AdminDashboardService } from "@/services/admin-dashboard.service";
+import { UserService } from "@/services/user.service";
+
+const sessions = vi.mocked(getUser);
+
+type Page = {
+  lignes: [string, string];
+  chemin: string;
+  ouvrir: () => Promise<unknown>;
+};
+
+const PAGES_DE_GESTION: Page[] = [
+  {
+    lignes: ["27", "28"],
+    chemin: "/admin/users",
+    ouvrir: () => AdminUsersPage(),
+  },
+  {
+    lignes: ["29", "30"],
+    chemin: "/admin/etapes",
+    ouvrir: () => AdminEtapesPage(),
+  },
+  {
+    lignes: ["29", "30"],
+    chemin: "/admin/etapes/[id]",
+    ouvrir: () =>
+      AdminEtapeDetailPage({ params: Promise.resolve({ id: "e1" }) }),
+  },
+  {
+    lignes: ["31", "32"],
+    chemin: "/admin/assignations",
+    ouvrir: () => AdminAssignationsPage(),
+  },
+  {
+    lignes: ["33", "34"],
+    chemin: "/admin/formations",
+    ouvrir: () => AdminFormationsPage(),
+  },
+];
+
+const ROLES_OUVRANT = ["COMMISSION_FORMATION", "ADMIN"] as const;
+const ROLES_REDIRIGES = ["COORDINATEUR_NATIONAL", "REFERENT", "CHEF"] as const;
+
+function liensDe(noeud: unknown, liens: string[] = []): string[] {
+  if (Array.isArray(noeud)) {
+    noeud.forEach((enfant) => liensDe(enfant, liens));
+  } else if (noeud && typeof noeud === "object" && "props" in noeud) {
+    const props = noeud.props as { href?: unknown; children?: unknown };
+
+    if (typeof props.href === "string") {
+      liens.push(props.href);
+    }
+
+    liensDe(props.children, liens);
+  }
+
+  return liens;
+}
+
+function connecterEn(role: string) {
+  sessions.mockResolvedValue({ id: "u9", role } as never);
+}
+
+beforeEach(() => {
+  sessions.mockReset();
+  vi.mocked(UserService.listForAdmin).mockClear();
+  vi.mocked(AdminDashboardService.getStats).mockClear();
+});
+
+describe("pages de gestion de /admin — qui les ouvre (ADR-0005)", () => {
+  it.each(
+    PAGES_DE_GESTION.flatMap((page) =>
+      ROLES_OUVRANT.map(
+        (role) =>
+          [
+            `ADR-0005 ligne ${page.lignes[0]} : ${page.chemin} s'ouvre pour le rôle ${role}`,
+            { role, page },
+          ] as const,
+      ),
+    ),
+  )("%s", async (_titre, { role, page }) => {
+    connecterEn(role);
+
+    await expect(page.ouvrir()).resolves.toBeDefined();
+  });
+
+  it.each(
+    PAGES_DE_GESTION.flatMap((page) =>
+      ROLES_REDIRIGES.map(
+        (role) =>
+          [
+            `ADR-0005 ligne ${page.lignes[1]} : ${page.chemin} renvoie le rôle ${role} vers l'accueil, sans rien charger`,
+            { role, page },
+          ] as const,
+      ),
+    ),
+  )("%s", async (_titre, { role, page }) => {
+    connecterEn(role);
+
+    await expect(page.ouvrir()).rejects.toThrow("NEXT_REDIRECT");
+    expect(UserService.listForAdmin).not.toHaveBeenCalled();
+  });
+});
+
+describe("tableau de bord de /admin et espace /admin (ADR-0005)", () => {
+  it.each(["COMMISSION_FORMATION", "COORDINATEUR_NATIONAL", "ADMIN"])(
+    "ADR-0005 ligne 38 : le tableau de bord s'ouvre pour le rôle %s",
+    async (role) => {
+      connecterEn(role);
+
+      await expect(AdminDashboardPage()).resolves.toBeDefined();
+    },
+  );
+
+  it.each(["REFERENT", "CHEF"])(
+    "ADR-0005 ligne 38 : le tableau de bord renvoie le rôle %s vers l'accueil, sans rien charger",
+    async (role) => {
+      connecterEn(role);
+
+      await expect(AdminDashboardPage()).rejects.toThrow("NEXT_REDIRECT");
+      expect(AdminDashboardService.getStats).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["COMMISSION_FORMATION", "ADMIN"])(
+    "ADR-0005 ligne 38 : le tableau de bord propose les accès rapides de gestion au rôle %s",
+    async (role) => {
+      connecterEn(role);
+
+      expect(liensDe(await AdminDashboardPage())).toEqual(
+        expect.arrayContaining([
+          "/admin/users",
+          "/admin/etapes",
+          "/admin/assignations",
+          "/admin/formations",
+        ]),
+      );
+    },
+  );
+
+  it("ADR-0005 ligne 38 : le tableau de bord ne propose aucun accès de gestion au coordinateur", async () => {
+    connecterEn("COORDINATEUR_NATIONAL");
+
+    expect(
+      liensDe(await AdminDashboardPage()).filter((lien) =>
+        lien.startsWith("/admin/"),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each(["REFERENT", "CHEF"])(
+    "ADR-0005 ligne 38 : l'espace /admin ne s'ouvre pas au rôle %s",
+    async (role) => {
+      connecterEn(role);
+
+      await expect(AdminLayout({ children: null })).rejects.toThrow(
+        "NEXT_REDIRECT",
+      );
+    },
+  );
+
+  it.each(["COMMISSION_FORMATION", "COORDINATEUR_NATIONAL", "ADMIN"])(
+    "ADR-0005 ligne 38 : l'espace /admin s'ouvre au rôle %s",
+    async (role) => {
+      connecterEn(role);
+
+      await expect(AdminLayout({ children: null })).resolves.toBeDefined();
+    },
+  );
+});

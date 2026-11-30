@@ -121,7 +121,7 @@ export default function EtapeDetailClientPage({
             </Tooltip>
             <ConfirmPopover
               confirmLabel="Supprimer"
-              message="Les justifications déjà déposées sur cet objectif seront aussi supprimées."
+              message="Impossible si des chefs ont déjà déposé des justifications sur cet objectif : leur travail ne peut pas être effacé."
               titre={`Supprimer l'objectif ${objectif.code} ?`}
               onConfirm={() => deleteObjectif(objectif.id, etape.id)}
             >

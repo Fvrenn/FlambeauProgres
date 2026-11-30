@@ -1,6 +1,6 @@
 "use client";
 
-import type { UserAdmin, UserResume } from "@/types";
+import type { UserAdminAvecRoles } from "@/types";
 
 import { UserRole } from "@prisma/client";
 import React from "react";
@@ -16,7 +16,7 @@ import { roleColorMap, roleLabelMap } from "@/lib/roles";
 import { cleGroupe, compterParGroupe } from "@/lib/groupes";
 
 type UsersClientPageProps = {
-  users: UserAdmin[];
+  users: UserAdminAvecRoles[];
 };
 
 const columns: Column[] = [
@@ -26,10 +26,13 @@ const columns: Column[] = [
   { key: "actions", label: "ACTIONS" },
 ];
 
+function estModifiable(user: UserAdminAvecRoles): boolean {
+  return user.rolesDonnables.length > 0;
+}
+
 export default function UsersClientPage({ users }: UsersClientPageProps) {
-  const [selectedUser, setSelectedUser] = React.useState<UserResume | null>(
-    null,
-  );
+  const [selectedUser, setSelectedUser] =
+    React.useState<UserAdminAvecRoles | null>(null);
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [groupeFiltre, setGroupeFiltre] = React.useState<string | null>(null);
 
@@ -42,14 +45,18 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
     [users, groupeFiltre],
   );
 
-  const handleEdit = (user: UserResume) => {
+  const handleEdit = (user: UserAdminAvecRoles) => {
+    if (!estModifiable(user)) {
+      return;
+    }
+
     setSelectedUser(user);
     setIsModalOpen(true);
   };
 
   const renderCell = React.useCallback(
-    (user: UserAdmin, columnKey: React.Key) => {
-      const cellValue = user[columnKey as keyof UserAdmin];
+    (user: UserAdminAvecRoles, columnKey: React.Key) => {
+      const cellValue = user[columnKey as keyof UserAdminAvecRoles];
 
       switch (columnKey) {
         case "user":
@@ -69,16 +76,18 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
         case "actions":
           return (
             <div className="flex items-center justify-end w-full pr-8">
-              <Tooltip content="Modifier l'utilisateur">
-                <Button
-                  isIconOnly
-                  color="default"
-                  size="sm"
-                  startIcon="solar:pen-linear"
-                  variant="ghost"
-                  onClick={() => handleEdit(user)}
-                />
-              </Tooltip>
+              {estModifiable(user) && (
+                <Tooltip content="Modifier l'utilisateur">
+                  <Button
+                    isIconOnly
+                    color="default"
+                    size="sm"
+                    startIcon="solar:pen-linear"
+                    variant="ghost"
+                    onClick={() => handleEdit(user)}
+                  />
+                </Tooltip>
+              )}
             </div>
           );
         default:
@@ -137,8 +146,8 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
         {usersAffiches.map((user) => (
           <Card
             key={user.id}
-            isPressable
             className="w-full"
+            isPressable={estModifiable(user)}
             onClick={() => handleEdit(user)}
           >
             <CardBody className="flex-row justify-between items-center gap-4">
@@ -165,9 +174,11 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
                   </div>
                 </div>
               </div>
-              <div className="text-default-400">
-                <Icon icon="solar:pen-linear" width={20} />
-              </div>
+              {estModifiable(user) && (
+                <div className="text-default-400">
+                  <Icon icon="solar:pen-linear" width={20} />
+                </div>
+              )}
             </CardBody>
           </Card>
         ))}

@@ -170,7 +170,7 @@ describe("DiscussionService.getThread", () => {
     expect(result.data.etapeValidee).toBe(false);
   });
 
-  it("n'envoie au navigateur que l'identité des auteurs et l'identité des fichiers", async () => {
+  it("ADR-0001 ligne 32 : n'envoie au navigateur que l'identité des auteurs et l'identité des fichiers", async () => {
     canAccess.mockResolvedValue(true);
     db.justification.findUnique.mockResolvedValue(null as never);
 
@@ -183,10 +183,10 @@ describe("DiscussionService.getThread", () => {
         }),
       }),
     );
-    expect(MESSAGE_FIL_INCLUDE.auteur.select).not.toHaveProperty("email");
-    expect(MESSAGE_FIL_INCLUDE.fichier.select).not.toHaveProperty(
-      "cheminFichier",
-    );
+    expect(MESSAGE_FIL_INCLUDE).toEqual({
+      auteur: { select: { id: true, name: true, image: true } },
+      fichier: { select: { id: true, nomOriginal: true, mimeType: true } },
+    });
   });
 });
 
@@ -427,7 +427,7 @@ describe("DiscussionService.validateRealisation - dossier", () => {
     chef: { name: "Chef", email: "chef@x.fr" },
   };
 
-  it("ligne 15 : refuse à la commission de valider son propre travail (étape 3)", async () => {
+  it("ADR-0001 ligne 15 : refuse à la commission de valider son propre travail (étape 3)", async () => {
     justificationEnBase({
       ...justificationEtape3,
       chefId: "cf1",
@@ -868,7 +868,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(result.success).toBe(true);
   });
 
-  it("ligne 16 : laisse un admin valider sa propre réalisation, pour essayer l'app de bout en bout", async () => {
+  it("ADR-0001 ligne 16 : laisse un admin valider sa propre réalisation, pour essayer l'app de bout en bout", async () => {
     justificationEnBase({ ...justificationEtape2, chefId: admin.id } as never);
 
     const result = await DiscussionService.validateRealisation({
@@ -881,7 +881,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(result.success).toBe(true);
   });
 
-  it("ligne 15 : refuse à un référent assigné de valider sa propre réalisation", async () => {
+  it("ADR-0001 ligne 15 : refuse à un référent assigné de valider sa propre réalisation", async () => {
     justificationEnBase({ ...justificationEtape2, chefId: "ref1" } as never);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
@@ -899,7 +899,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("ligne 15 : refuse à un référent assigné d'annuler la validation de son propre travail", async () => {
+  it("ADR-0001 ligne 15 : refuse à un référent assigné d'annuler la validation de son propre travail", async () => {
     justificationEnBase({
       ...justificationEtape2,
       chefId: "ref1",
@@ -920,7 +920,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("ligne 15 : refuse à la commission d'annuler la validation de son propre travail (étape 3)", async () => {
+  it("ADR-0001 ligne 15 : refuse à la commission d'annuler la validation de son propre travail (étape 3)", async () => {
     justificationEnBase({
       ...justificationEtape3,
       chefId: "cf1",
@@ -940,7 +940,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("ligne 16 : laisse un admin annuler la validation de son propre travail", async () => {
+  it("ADR-0001 ligne 16 : laisse un admin annuler la validation de son propre travail", async () => {
     justificationEnBase({
       ...justificationEtape2,
       chefId: admin.id,

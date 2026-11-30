@@ -1,3 +1,5 @@
+import type { TypeEtape, UserRole } from "@prisma/client";
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
@@ -23,10 +25,21 @@ import {
   MESSAGE_DOSSIER_INCOMPLET,
 } from "@/lib/justification";
 import { messageRefusValidation } from "@/lib/roles";
-import { EtapeService } from "@/services/etape.service";
+import {
+  EtapeService,
+  MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
+} from "@/services/etape.service";
 import { NotificationService } from "@/services/notification.service";
 
 const db = vi.mocked(prisma, true);
+
+const ROLES: UserRole[] = [
+  "CHEF",
+  "REFERENT",
+  "COMMISSION_FORMATION",
+  "COORDINATEUR_NATIONAL",
+  "ADMIN",
+];
 const notifications = vi.mocked(NotificationService, true);
 
 const etapes = [
@@ -246,7 +259,7 @@ describe("validation d'une étape", () => {
     { chefId: "c1", objectif: { type: "REALISATION" } },
   ];
 
-  function etapeEnBase(type: "ETAPE2" | "ETAPE3", estAssigne: boolean) {
+  function etapeEnBase(type: TypeEtape, estAssigne: boolean) {
     db.etape.findUnique.mockResolvedValue({
       id: "e1",
       name: "Étape",
@@ -302,7 +315,7 @@ describe("validation d'une étape", () => {
       );
     });
 
-    it("ligne 15 : refuse de valider sa propre étape", async () => {
+    it("ADR-0001 ligne 15 : refuse de valider sa propre étape", async () => {
       const result = await EtapeService.validerEtape3({
         ...validation,
         chefId: "cn1",
@@ -315,7 +328,7 @@ describe("validation d'une étape", () => {
       expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
     });
 
-    it("ligne 16 : laisse un admin valider sa propre étape, pour essayer l'app de bout en bout", async () => {
+    it("ADR-0001 ligne 16 : laisse un admin valider sa propre étape, pour essayer l'app de bout en bout", async () => {
       db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
       db.justification.findMany.mockResolvedValue([
         { chefId: "admin1", objectif: { type: "REALISATION" } },
@@ -339,7 +352,7 @@ describe("validation d'une étape", () => {
       expect(result.success).toBe(true);
     });
 
-    it("refuse à la commission de valider : elle évalue seulement", async () => {
+    it("ADR-0001 ligne 12 : refuse à la commission de valider : elle évalue seulement", async () => {
       const result = await EtapeService.validerEtape3({
         ...validation,
         valideur: { id: "cf1", role: "COMMISSION_FORMATION" },
@@ -359,9 +372,27 @@ describe("validation d'une étape", () => {
 
       expect(result).toEqual({
         success: false,
-        error: "Étape ou Chef introuvable",
+        error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
       });
     });
+
+    it.each(ROLES)(
+      "ADR-0001 ligne 17 : validerEtape3 refuse un Jalon, même pour le rôle %s",
+      async (role) => {
+        etapeEnBase("JALON", true);
+
+        const result = await EtapeService.validerEtape3({
+          ...validation,
+          valideur: { id: "u1", role },
+        });
+
+        expect(result).toEqual({
+          success: false,
+          error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
+        });
+        expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      },
+    );
 
     it("refuse une étape 2", async () => {
       etapeEnBase("ETAPE2", true);
@@ -440,7 +471,7 @@ describe("validation d'une étape", () => {
       expect(result.success).toBe(false);
     });
 
-    it("ligne 15 : refuse de valider sa propre étape", async () => {
+    it("ADR-0001 ligne 15 : refuse de valider sa propre étape", async () => {
       const result = await EtapeService.validerEtape2({
         ...validation,
         chefId: "ref1",
@@ -453,7 +484,7 @@ describe("validation d'une étape", () => {
       expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
     });
 
-    it("ligne 16 : laisse un admin valider sa propre étape 2", async () => {
+    it("ADR-0001 ligne 16 : laisse un admin valider sa propre étape 2", async () => {
       etapeEnBase("ETAPE2", false);
       db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
 
@@ -473,9 +504,27 @@ describe("validation d'une étape", () => {
 
       expect(result).toEqual({
         success: false,
-        error: "Étape ou Chef introuvable",
+        error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
       });
     });
+
+    it.each(ROLES)(
+      "ADR-0001 ligne 17 : validerEtape2 refuse un Jalon, même pour le rôle %s",
+      async (role) => {
+        etapeEnBase("JALON", true);
+
+        const result = await EtapeService.validerEtape2({
+          ...validation,
+          valideur: { id: "u1", role },
+        });
+
+        expect(result).toEqual({
+          success: false,
+          error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
+        });
+        expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      },
+    );
 
     it("refuse une étape 3, même à un admin", async () => {
       etapeEnBase("ETAPE3", false);

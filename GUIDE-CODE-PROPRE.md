@@ -164,6 +164,7 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Pas de `useEffect` pour une valeur dérivée, pour réagir à un clic ou pour charger des données.
 - [ ] Pas de valeur magique, pas de code mort, pas de `console.log`, pas de `any`.
 - [ ] Les fonctions pures et les services ajoutés ont leur `.test.ts`.
+- [ ] Un invariant d'ADR est posé dans la requête (`where`, `select`) et verrouillé par un test.
 - [ ] Un test de refus vérifie le **motif** (le message ou le code renvoyé, comparé à une constante nommée), pas seulement `success === false`.
 - [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur.
 - [ ] Le code ressemble aux fichiers de référence (§1) et aux pages voisines.
@@ -248,7 +249,7 @@ Règles associées :
 - **Textes** : en français, en dur dans les composants ; métadonnées de page via `export const metadata`.
 - **Accessibilité** : un bouton est un `<button>` (ou `Button` HeroUI), un lien un `Link` ; jamais de `div` cliquable ; chaque champ a un label.
 - **Fichiers** : composants React en `PascalCase.tsx` ; `lib/`, `services/`, `actions/` en `kebab-case` avec suffixe de rôle (`.service.ts`, `.actions.ts`) ; fichiers de routes selon les conventions Next (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `route.ts`) ; dossiers privés préfixés `_` (`_components`, `_actions`).
-- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). `server-only` est neutralisé dans la config Vitest (§6). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve.
+- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). `server-only` est neutralisé dans la config Vitest (§6). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve. **Un invariant d'ADR se vérifie dans la requête et dans un test** : « jamais l'Étape 3 dans cette liste » se pose dans le `where` de la requête (et un test verrouille ce `where`), pas dans l'espoir que les écritures le respectent.
 
 ---
 

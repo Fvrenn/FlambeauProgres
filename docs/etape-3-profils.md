@@ -192,16 +192,16 @@ Le livret confie l'**évaluation à la commission Formation** puis la **validati
 National** (« La commission formation transmet au Coordinateur National pour validation »). Deux
 rôles `UserRole` traduisent ce circuit :
 
-| Rôle                    | Droits Admin                                 | En plus                                    |
-| ----------------------- | -------------------------------------------- | ------------------------------------------ |
-| `COMMISSION_FORMATION`  | accès à `/admin`, sauf : ne nomme que des référents (ADR-0005) | évalue les réalisations de l'Étape 3       |
-| `COORDINATEUR_NATIONAL` | accès à `/admin`, sauf : aucun rôle, aucune assignation (ADR-0005) | valide les étapes de l'Étape 3             |
+| Rôle                    | En plus de ses droits d'encadrant           | Dans `/admin` (ADR-0005)                                   |
+| ----------------------- | ------------------------------------------- | ----------------------------------------------------------- |
+| `COMMISSION_FORMATION`  | évalue les réalisations de l'Étape 3         | tout, sauf donner ou retirer un rôle autre que référent       |
+| `COORDINATEUR_NATIONAL` | valide les étapes de l'Étape 3               | uniquement le tableau de bord, en lecture seule             |
 
-Tout ce que fait `ADMIN`, ces deux rôles le font — **sauf changer les rôles et assigner des référents**,
-que l'[ADR-0005](./adr/0005-qui-change-les-roles-et-les-assignations.md) restreint : `ROLES_ADMIN` et `ROLES_ENCADRANT`
-(`src/lib/roles.ts`) remplacent partout les comparaisons littérales `=== "ADMIN"`, y compris les
-gardes des actions admin (`admin/_actions/*.actions.ts`), les pages et layouts `/admin` et
-`(referent)`, la sidebar et le `ContextSwitcher`.
+Ce que chacun peut faire dans `/admin` (rôles, assignations, étapes, objectifs, formations) est décidé
+par l'[ADR-0005](./adr/0005-qui-change-les-roles-et-les-assignations.md) : `ROLES_ADMIN` ne donne plus que
+l'accès au layout et au tableau de bord, `ROLES_GESTION_ADMIN` (`ADMIN`, `COMMISSION_FORMATION`) protège
+les autres pages et toutes les actions (`src/lib/roles.ts`). `ROLES_ENCADRANT` remplace partout les
+comparaisons littérales d'encadrement.
 
 ### Règle d'autorisation
 

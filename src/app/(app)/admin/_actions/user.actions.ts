@@ -7,7 +7,7 @@ import { UserRole } from "@prisma/client";
 import { idSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_ADMIN } from "@/lib/roles";
+import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { UserService } from "@/services/user.service";
 
 const updateRoleSchema = z.object({
@@ -16,7 +16,7 @@ const updateRoleSchema = z.object({
 });
 
 export async function updateUserRole(userId: string, role: UserRole) {
-  const user = await authorizeRole(...ROLES_ADMIN);
+  const user = await authorizeRole(...ROLES_GESTION_ADMIN);
 
   if (!user) {
     return { success: false, error: "Non autorisé" };
@@ -35,7 +35,7 @@ export async function updateUserRole(userId: string, role: UserRole) {
     });
 
     if (result.success) {
-      revalidatePath("/admin/users");
+      revaliderLesPagesDeRoles();
     }
 
     return result;
@@ -44,4 +44,10 @@ export async function updateUserRole(userId: string, role: UserRole) {
 
     return { success: false, error: "Échec de la mise à jour du rôle" };
   }
+}
+
+function revaliderLesPagesDeRoles() {
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/assignations");
+  revalidatePath("/admin/dashboard");
 }

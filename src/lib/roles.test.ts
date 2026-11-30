@@ -1,5 +1,3 @@
-import type { UserRole } from "@prisma/client";
-
 import { describe, it, expect } from "vitest";
 
 import { CAS_DROITS_ADR_0001 } from "../../test/cas-droits-etape";
@@ -13,18 +11,14 @@ import {
   estEncadrant,
   estReferentDOffice,
   etapeSeGereParAssignation,
-  MESSAGE_REFUS_ROLE_AUCUN_DROIT,
-  MESSAGE_REFUS_ROLE_PROPRE,
-  MESSAGE_REFUS_ROLE_RESERVE_ADMIN,
   messageRefusEvaluation,
   messageRefusValidation,
   peutEvaluerEtape3,
-  peutGererAssignations,
+  peutGererAdministration,
   peutGererRemises,
   peutTraiterDossierDe,
   peutValiderEtape3,
   peutTraiterSonPropreDossier,
-  refusChangementRole,
 } from "@/lib/roles";
 
 describe("estAdmin / estEncadrant", () => {
@@ -167,7 +161,7 @@ describe("peutTraiterSonPropreDossier", () => {
 });
 
 describe("peutTraiterDossierDe", () => {
-  it("ligne 15 : interdit d'évaluer ou de valider son propre dossier", () => {
+  it("ADR-0001 ligne 15 : interdit d'évaluer ou de valider son propre dossier", () => {
     for (const role of [
       "CHEF",
       "REFERENT",
@@ -178,7 +172,7 @@ describe("peutTraiterDossierDe", () => {
     }
   });
 
-  it("ligne 16 : laisse un admin évaluer et valider son propre dossier, pour essayer l'app de bout en bout", () => {
+  it("ADR-0001 ligne 16 : laisse un admin évaluer et valider son propre dossier, pour essayer l'app de bout en bout", () => {
     expect(peutTraiterDossierDe("ADMIN", "u1", "u1")).toBe(true);
   });
 
@@ -221,126 +215,20 @@ describe("competenceSoumiseAEvaluation", () => {
   });
 });
 
-describe("refusChangementRole (ADR-0005)", () => {
-  const admin = { id: "admin1", role: "ADMIN" as const };
-  const commission = { id: "cf1", role: "COMMISSION_FORMATION" as const };
-  const coordinateur = { id: "cn1", role: "COORDINATEUR_NATIONAL" as const };
-  const cible = (role: UserRole) => ({ id: "cible1", role });
-
-  it.each([
-    ["CHEF", "ADMIN"],
-    ["CHEF", "REFERENT"],
-    ["REFERENT", "COMMISSION_FORMATION"],
-    ["CHEF", "COORDINATEUR_NATIONAL"],
-    ["ADMIN", "CHEF"],
-    ["COMMISSION_FORMATION", "REFERENT"],
-  ] as const)(
-    "ligne 1 : laisse l'admin changer un %s en %s",
-    (actuel, nouveau) => {
-      expect(
-        refusChangementRole({
-          acteur: admin,
-          cible: cible(actuel),
-          nouveauRole: nouveau,
-        }),
-      ).toBeNull();
-    },
-  );
-
-  it("ligne 2 : laisse la commission nommer un chef référent", () => {
-    expect(
-      refusChangementRole({
-        acteur: commission,
-        cible: cible("CHEF"),
-        nouveauRole: "REFERENT",
-      }),
-    ).toBeNull();
+describe("peutGererAdministration (ADR-0005)", () => {
+  it("ADR-0005 lignes 15, 16, 27, 29, 31 et 33 : laisse l'admin et la commission gérer l'administration", () => {
+    expect(peutGererAdministration("ADMIN")).toBe(true);
+    expect(peutGererAdministration("COMMISSION_FORMATION")).toBe(true);
   });
 
-  it("ligne 3 : laisse la commission retirer le rôle de référent", () => {
-    expect(
-      refusChangementRole({
-        acteur: commission,
-        cible: cible("REFERENT"),
-        nouveauRole: "CHEF",
-      }),
-    ).toBeNull();
-  });
-
-  it.each([
-    ["ligne 4", "CHEF", "ADMIN"],
-    ["ligne 5", "CHEF", "COMMISSION_FORMATION"],
-    ["ligne 6", "CHEF", "COORDINATEUR_NATIONAL"],
-    ["ligne 7", "ADMIN", "CHEF"],
-    ["ligne 7", "ADMIN", "REFERENT"],
-    ["ligne 8", "COMMISSION_FORMATION", "CHEF"],
-    ["ligne 9", "COORDINATEUR_NATIONAL", "CHEF"],
-    ["ligne 11", "REFERENT", "ADMIN"],
-    ["ligne 19", "CHEF", "CHEF"],
-  ] as const)(
-    "%s : refuse à la commission de changer un %s en %s, réservé à l'admin",
-    (_ligne, actuel, nouveau) => {
-      expect(
-        refusChangementRole({
-          acteur: commission,
-          cible: cible(actuel),
-          nouveauRole: nouveau,
-        }),
-      ).toBe(MESSAGE_REFUS_ROLE_RESERVE_ADMIN);
-    },
-  );
-
-  it("ligne 10 : refuse à la commission de modifier son propre rôle, même vers un rôle permis", () => {
-    expect(
-      refusChangementRole({
-        acteur: commission,
-        cible: commission,
-        nouveauRole: "REFERENT",
-      }),
-    ).toBe(MESSAGE_REFUS_ROLE_PROPRE);
-  });
-
-  it.each(["CHEF", "REFERENT", "ADMIN"] as const)(
-    "ligne 12 : refuse au coordinateur de changer un %s : il ne change aucun rôle",
-    (actuel) => {
-      expect(
-        refusChangementRole({
-          acteur: coordinateur,
-          cible: cible(actuel),
-          nouveauRole: "REFERENT",
-        }),
-      ).toBe(MESSAGE_REFUS_ROLE_AUCUN_DROIT);
-    },
-  );
-
-  it.each(["CHEF", "REFERENT"] as const)(
-    "ligne 13 : refuse à un %s de changer un rôle, même par une requête forgée",
-    (role) => {
-      expect(
-        refusChangementRole({
-          acteur: { id: "u1", role },
-          cible: cible("CHEF"),
-          nouveauRole: "REFERENT",
-        }),
-      ).toBe(MESSAGE_REFUS_ROLE_AUCUN_DROIT);
-    },
-  );
-});
-
-describe("peutGererAssignations (ADR-0005)", () => {
-  it("lignes 15 et 16 : laisse l'admin et la commission assigner des référents", () => {
-    expect(peutGererAssignations("ADMIN")).toBe(true);
-    expect(peutGererAssignations("COMMISSION_FORMATION")).toBe(true);
-  });
-
-  it("lignes 17 et 18 : refuse le coordinateur, le référent, le chef et l'absence de rôle", () => {
+  it("ADR-0005 lignes 17, 18, 28, 30, 32 et 34 : refuse le coordinateur, le référent, le chef et l'absence de rôle", () => {
     for (const role of [
       "COORDINATEUR_NATIONAL",
       "REFERENT",
       "CHEF",
       undefined,
     ] as const) {
-      expect(peutGererAssignations(role)).toBe(false);
+      expect(peutGererAdministration(role)).toBe(false);
     }
   });
 });

@@ -107,7 +107,7 @@ describe("peutOuvrirJustification", () => {
     db.etape.findUnique.mockResolvedValue({ type } as never);
   }
 
-  it("refuse une justification inexistante", async () => {
+  it("ADR-0001 ligne 26 : refuse une justification inexistante", async () => {
     db.justification.findUnique.mockResolvedValue(null as never);
 
     expect(
@@ -115,16 +115,25 @@ describe("peutOuvrirJustification", () => {
     ).toBe(false);
   });
 
-  it("laisse le chef propriétaire lire ses propres justifications", async () => {
-    justificationDe("u1", "ETAPE2");
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+  it.each([
+    "CHEF",
+    "REFERENT",
+    "COMMISSION_FORMATION",
+    "COORDINATEUR_NATIONAL",
+    "ADMIN",
+  ] as const)(
+    "ADR-0001 ligne 24 : laisse le propriétaire, de rôle %s, lire ses propres justifications",
+    async (role) => {
+      justificationDe("u1", "ETAPE2");
+      db.etapeReferent.findFirst.mockResolvedValue(null as never);
 
-    expect(
-      await peutOuvrirJustification({ id: "u1", role: "CHEF" }, "j1"),
-    ).toBe(true);
-  });
+      expect(await peutOuvrirJustification({ id: "u1", role }, "j1")).toBe(
+        true,
+      );
+    },
+  );
 
-  it("refuse un chef qui n'est pas le propriétaire", async () => {
+  it("ADR-0001 ligne 25 : refuse un chef qui n'est pas le propriétaire", async () => {
     justificationDe("autre", "ETAPE2");
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
 
@@ -133,7 +142,7 @@ describe("peutOuvrirJustification", () => {
     ).toBe(false);
   });
 
-  it("ouvre une Étape 2 au référent assigné, pas au référent non assigné", async () => {
+  it("ADR-0001 ligne 27 : ouvre une Étape 2 au référent assigné, pas au référent non assigné", async () => {
     justificationDe("autre", "ETAPE2");
     db.etapeReferent.findFirst.mockResolvedValueOnce({ id: "a1" } as never);
 
@@ -148,7 +157,7 @@ describe("peutOuvrirJustification", () => {
     ).toBe(false);
   });
 
-  it("ouvre une Étape 2 à un admin, sans assignation", async () => {
+  it("ADR-0001 ligne 28 : ouvre une Étape 2 à un admin, sans assignation", async () => {
     justificationDe("autre", "ETAPE2");
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
 
@@ -157,7 +166,7 @@ describe("peutOuvrirJustification", () => {
     ).toBe(true);
   });
 
-  it("exige une assignation de la Commission sur une Étape 2", async () => {
+  it("ADR-0001 ligne 29 : exige une assignation de la Commission et du Coordinateur sur une Étape 2", async () => {
     justificationDe("autre", "ETAPE2");
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
 
@@ -167,9 +176,15 @@ describe("peutOuvrirJustification", () => {
         "j1",
       ),
     ).toBe(false);
+    expect(
+      await peutOuvrirJustification(
+        { id: "cn1", role: "COORDINATEUR_NATIONAL" },
+        "j1",
+      ),
+    ).toBe(false);
   });
 
-  it("ouvre une Étape 3 à la Commission et au Coordinateur, sans assignation", async () => {
+  it("ADR-0001 ligne 30 : ouvre une Étape 3 à la Commission, au Coordinateur et à l'admin, sans assignation", async () => {
     justificationDe("autre", "ETAPE3");
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
 
@@ -185,9 +200,12 @@ describe("peutOuvrirJustification", () => {
         "j1",
       ),
     ).toBe(true);
+    expect(
+      await peutOuvrirJustification({ id: "admin1", role: "ADMIN" }, "j1"),
+    ).toBe(true);
   });
 
-  it("refuse une Étape 3 à un référent, même assigné", async () => {
+  it("ADR-0001 ligne 31 : refuse une Étape 3 à un référent, même assigné", async () => {
     justificationDe("autre", "ETAPE3");
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
@@ -202,7 +220,7 @@ describe("etapesSuivies (ADR-0001, lignes 21 à 23)", () => {
   const autreEtape2 = { id: "e2", name: "Cuisinier", image_src: null };
   const SELECT_ETAPE = { id: true, name: true, image_src: true };
 
-  it("ligne 21 : donne à l'admin toutes les Étapes 2, sans lire d'assignation", async () => {
+  it("ADR-0001 ligne 21 : donne à l'admin toutes les Étapes 2, sans lire d'assignation", async () => {
     db.etape.findMany.mockResolvedValue([etape2, autreEtape2] as never);
 
     const suivies = await etapesSuivies({ id: "admin1", role: "ADMIN" });
@@ -216,7 +234,7 @@ describe("etapesSuivies (ADR-0001, lignes 21 à 23)", () => {
     expect(db.etapeReferent.findMany).not.toHaveBeenCalled();
   });
 
-  it("ligne 22 : donne au référent les seules étapes qui lui sont assignées", async () => {
+  it("ADR-0001 ligne 22 : donne au référent les seules étapes qui lui sont assignées", async () => {
     db.etapeReferent.findMany.mockResolvedValue([{ etape: etape2 }] as never);
 
     const suivies = await etapesSuivies({ id: "ref1", role: "REFERENT" });
@@ -225,7 +243,7 @@ describe("etapesSuivies (ADR-0001, lignes 21 à 23)", () => {
     expect(db.etape.findMany).not.toHaveBeenCalled();
   });
 
-  it("ligne 22 : ne retient, parmi ses assignations, que des Étapes 2 dans l'ordre du parcours", async () => {
+  it("ADR-0001 ligne 22 : ne retient, parmi ses assignations, que des Étapes 2 dans l'ordre du parcours", async () => {
     db.etapeReferent.findMany.mockResolvedValue([] as never);
 
     await etapesSuivies({ id: "ref1", role: "REFERENT" });
@@ -237,7 +255,22 @@ describe("etapesSuivies (ADR-0001, lignes 21 à 23)", () => {
     });
   });
 
-  it("ligne 23 : ne donne rien à la commission sans assignation", async () => {
+  it("ADR-0001 ligne 35 : n'envoie que l'identité de chaque étape (id, nom, image), pour l'admin comme pour le référent", async () => {
+    db.etape.findMany.mockResolvedValue([] as never);
+    db.etapeReferent.findMany.mockResolvedValue([] as never);
+
+    await etapesSuivies({ id: "admin1", role: "ADMIN" });
+    await etapesSuivies({ id: "ref1", role: "REFERENT" });
+
+    expect(db.etape.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ select: SELECT_ETAPE }),
+    );
+    expect(db.etapeReferent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ select: { etape: { select: SELECT_ETAPE } } }),
+    );
+  });
+
+  it("ADR-0001 ligne 23 : ne donne rien à la commission sans assignation", async () => {
     db.etapeReferent.findMany.mockResolvedValue([] as never);
 
     expect(

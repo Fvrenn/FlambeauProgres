@@ -64,7 +64,7 @@ describe("AssignationService — qui assigne (ADR-0005)", () => {
     db.etape.findUnique.mockResolvedValue({ type: "ETAPE2" } as never);
   });
 
-  it("ligne 15 : l'admin assigne un référent à une étape 2", async () => {
+  it("ADR-0005 ligne 15 : l'admin assigne un référent à une étape 2", async () => {
     expect(await AssignationService.assign(admin, "r1", "e1")).toEqual({
       success: true,
     });
@@ -73,7 +73,7 @@ describe("AssignationService — qui assigne (ADR-0005)", () => {
     });
   });
 
-  it("ligne 15 : l'admin retire une assignation par sa clé composite", async () => {
+  it("ADR-0005 ligne 15 : l'admin retire une assignation par sa clé composite", async () => {
     expect(await AssignationService.remove(admin, "r1", "e1")).toEqual({
       success: true,
     });
@@ -82,21 +82,21 @@ describe("AssignationService — qui assigne (ADR-0005)", () => {
     });
   });
 
-  it("ligne 16 : la commission assigne un référent à une étape 2", async () => {
+  it("ADR-0005 ligne 16 : la commission assigne un référent à une étape 2", async () => {
     expect(await AssignationService.assign(commission, "r1", "e1")).toEqual({
       success: true,
     });
     expect(db.etapeReferent.create).toHaveBeenCalled();
   });
 
-  it("ligne 16 : la commission retire un référent d'une étape 2", async () => {
+  it("ADR-0005 ligne 16 : la commission retire un référent d'une étape 2", async () => {
     expect(await AssignationService.remove(commission, "r1", "e1")).toEqual({
       success: true,
     });
     expect(db.etapeReferent.delete).toHaveBeenCalled();
   });
 
-  it("ligne 17 : le coordinateur n'assigne pas, rien n'est écrit", async () => {
+  it("ADR-0005 ligne 17 : le coordinateur n'assigne pas, rien n'est écrit", async () => {
     expect(await AssignationService.assign(coordinateur, "r1", "e1")).toEqual({
       success: false,
       error: MESSAGE_REFUS_ASSIGNATION,
@@ -104,7 +104,7 @@ describe("AssignationService — qui assigne (ADR-0005)", () => {
     expect(db.etapeReferent.create).not.toHaveBeenCalled();
   });
 
-  it("ligne 17 : le coordinateur ne retire pas, rien n'est écrit", async () => {
+  it("ADR-0005 ligne 17 : le coordinateur ne retire pas, rien n'est écrit", async () => {
     expect(await AssignationService.remove(coordinateur, "r1", "e1")).toEqual({
       success: false,
       error: MESSAGE_REFUS_ASSIGNATION,
@@ -113,7 +113,7 @@ describe("AssignationService — qui assigne (ADR-0005)", () => {
   });
 
   it.each(["REFERENT", "CHEF"] as const)(
-    "ligne 18 : un %s n'assigne pas, même par une requête forgée",
+    "ADR-0005 ligne 18 : un %s n'assigne pas, même par une requête forgée",
     async (role) => {
       expect(
         await AssignationService.assign({ id: "u1", role }, "u1", "e1"),
@@ -123,7 +123,7 @@ describe("AssignationService — qui assigne (ADR-0005)", () => {
   );
 
   it.each(["REFERENT", "CHEF"] as const)(
-    "ligne 18 : un %s ne retire pas d'assignation, même par une requête forgée",
+    "ADR-0005 ligne 18 : un %s ne retire pas d'assignation, même par une requête forgée",
     async (role) => {
       expect(
         await AssignationService.remove({ id: "u1", role }, "u1", "e1"),

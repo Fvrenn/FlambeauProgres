@@ -2,6 +2,7 @@ import type { SessionUser } from "@/types";
 import type { SidebarItem } from "@/components/application/sidebar/sidebar";
 
 import {
+  adminLectureSidebarItems,
   adminSidebarItems,
   chefSidebarItems,
   commissionSidebarItems,
@@ -13,6 +14,7 @@ import {
   accedeEspaceCoordination,
   estAdmin,
   estEncadrant,
+  peutGererAdministration,
 } from "@/lib/roles";
 
 export type Vue = "chef" | "referent" | "commission" | "coordination" | "admin";
@@ -56,7 +58,9 @@ export function sidebarItemsPourVue(
   compteurs: CompteursEncadrement = AUCUN_COMPTEUR,
 ): SidebarItem[] {
   if (vue === "admin" && estAdmin(user.role)) {
-    return adminSidebarItems;
+    return peutGererAdministration(user.role)
+      ? adminSidebarItems
+      : adminLectureSidebarItems;
   }
 
   if (vue === "commission" && accedeEspaceCommission(user.role)) {

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { iconeEtapeSchema, idSchema, objectifInputSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_ADMIN } from "@/lib/roles";
+import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import {
   EtapeAdminService,
   type EtapeInfoInput,
@@ -39,7 +39,7 @@ export async function createEtape(
   data: z.input<typeof createEtapeSchema>,
   icone?: File,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -75,7 +75,7 @@ export async function updateEtape(
   data: z.input<typeof etapeInfoSchema>,
   icone?: File,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -110,7 +110,7 @@ export async function updateEtapeEcusson(
   couleur: string | null,
   icone?: File,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 

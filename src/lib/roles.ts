@@ -25,19 +25,10 @@ export const ROLES_GESTION_REMISES: UserRole[] = [
   "ADMIN",
 ];
 
-const ROLES_GESTION_ASSIGNATIONS: UserRole[] = [
+export const ROLES_GESTION_ADMIN: UserRole[] = [
   "ADMIN",
   "COMMISSION_FORMATION",
 ];
-
-export const MESSAGE_REFUS_ROLE_PROPRE =
-  "Vous ne pouvez pas modifier votre propre rôle";
-
-export const MESSAGE_REFUS_ROLE_RESERVE_ADMIN =
-  "Seul un administrateur peut faire ce changement : la commission Formation ne peut que nommer un chef référent ou retirer le rôle de référent";
-
-export const MESSAGE_REFUS_ROLE_AUCUN_DROIT =
-  "Vous n'avez pas le droit de changer un rôle";
 
 export const MESSAGE_REFUS_ASSIGNATION =
   "Seuls un administrateur et la commission Formation assignent des référents";
@@ -103,44 +94,10 @@ export function estReferentDOffice(role: UserRole | null | undefined): boolean {
   return role === "ADMIN";
 }
 
-export function peutGererAssignations(
+export function peutGererAdministration(
   role: UserRole | null | undefined,
 ): boolean {
-  return Boolean(role && ROLES_GESTION_ASSIGNATIONS.includes(role));
-}
-
-export function refusChangementRole(input: {
-  acteur: { id: string; role: UserRole };
-  cible: { id: string; role: UserRole };
-  nouveauRole: UserRole;
-}): string | null {
-  const { acteur, cible, nouveauRole } = input;
-
-  if (acteur.role === "ADMIN") {
-    return null;
-  }
-
-  if (acteur.role !== "COMMISSION_FORMATION") {
-    return MESSAGE_REFUS_ROLE_AUCUN_DROIT;
-  }
-
-  if (acteur.id === cible.id) {
-    return MESSAGE_REFUS_ROLE_PROPRE;
-  }
-
-  return estNominationOuRetraitDeReferent(cible.role, nouveauRole)
-    ? null
-    : MESSAGE_REFUS_ROLE_RESERVE_ADMIN;
-}
-
-function estNominationOuRetraitDeReferent(
-  actuel: UserRole,
-  nouveau: UserRole,
-): boolean {
-  return (
-    (actuel === "CHEF" && nouveau === "REFERENT") ||
-    (actuel === "REFERENT" && nouveau === "CHEF")
-  );
+  return Boolean(role && ROLES_GESTION_ADMIN.includes(role));
 }
 
 export function peutGererRemises(role: UserRole | null | undefined): boolean {

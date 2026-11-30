@@ -300,7 +300,7 @@ HeroUI, tout le fichier est renommé en `GrilleEcussons.tsx`. `src/components/ui
 La migration est une **porte à sens unique** : elle transforme les lignes (`'BADGE'` devient
 `'ETAPE2'` ou `'ETAPE3'`), donc revenir à l'image précédente sans restaurer la base ne fonctionnerait
 pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir une valeur ambiguë
-que l'ADR-0002 supprime. Cinq points à donner au moment du pull (la CI construit et
+que l'ADR-0002 supprime. Sept points à donner au moment du pull (la CI construit et
 pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `Dockerfile:42`) :
 
 0. **Avant de tirer la nouvelle image, sur la base de production** : `SELECT type, niveau, COUNT(*)
@@ -314,6 +314,19 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
 4. **Si le démarrage échoue pendant la migration, ne pas relancer** : MySQL ne défait pas les
    instructions DDL déjà exécutées, la base peut donc être à moitié migrée et Prisma refusera la
    migration suivante tant qu'elle est marquée échouée. Restaurer la sauvegarde du point 1.
+
+5. **Avant de tirer la nouvelle image : les utilisateurs qui ne sont pas référents et ont encore des
+   assignations** (ADR-0005 : désormais, retirer le rôle de référent retire aussi ses assignations, mais
+   l'app ne nettoie pas l'existant). Ces personnes sont encore comptées comme destinataires des
+   notifications d'une étape. À examiner et à supprimer à la main, après décision :
+   `SELECT u.id, u.name, u.role, e.name AS etape FROM etape_referents er JOIN users u ON u.id =
+   er.referentId JOIN etapes e ON e.id = er.etapeId WHERE u.role = 'CHEF';` (un rôle d'encadrement
+   — `REFERENT`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, `ADMIN` — peut légitimement avoir des
+   assignations).
+6. **Les assignations qui portent sur une étape qui n'est pas une Étape 2** (le menu « Étapes suivies » et
+   `/referent/suivi` les ignorent désormais ; elles restent comptées comme destinataires) :
+   `SELECT u.id, u.name, u.role, e.type, e.name AS etape FROM etape_referents er JOIN users u ON u.id =
+   er.referentId JOIN etapes e ON e.id = er.etapeId WHERE e.type <> 'ETAPE2';`. Attendu : aucune ligne.
 
 Cette note est **écrite ici** et **reprise en tête de la phase 3**, puisque tout part en une seule
 mise en ligne.
@@ -596,7 +609,7 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
         `"role" in user`.
       - `FILTRE_ETAPES_PAR_ASSIGNATION` sort de `lib/` vers `services/etape-filtres.service.ts`.
       - Décisions du 30/11/2026 (voir plus bas) : `lib/roles.ts` gagne `refusChangementRole`,
-        `peutGererAssignations`, `estReferentDOffice` ; `services/user.service.ts` (`updateRole`) et
+        `peutGererAdministration`, `estReferentDOffice` (puis `lib/changement-role.ts`, voir plus bas) ; `services/user.service.ts` (`updateRole`) et
         `services/assignation.service.ts` (`assign`, `remove`) prennent l’acteur et refusent avec un motif ;
         `services/acces.service.ts` gagne `etapesSuivies`, appelée par `lib/auth-server.ts`.
       - Tests : `test/cas-droits-etape.ts` porte les lignes 1 à 14 et 17 de l'ADR **une seule fois** ;
@@ -663,15 +676,15 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
         complet (hors périmètre de la zone) ; `SessionUser.etapesReferent` reste facultatif.
 
       **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint 19 erreurs
-      (les mêmes, zones 2, 3, 4 et 7) et 91 avertissements (96 au départ) ; Knip 7 (inchangé) ; Vitest
-      384 → 552 tests verts ; `next build` OK.
+      (les mêmes, zones 2, 3, 4 et 7) et 90 avertissements (96 au départ) ; Knip 7 (inchangé) ; Vitest
+      384 → 629 tests verts ; `next build` OK.
 
       **Décisions du 30/11/2026, prises après la relecture et appliquées dans la zone.**
       1. **Rôles et assignations** → [ADR-0005](./adr/0005-qui-change-les-roles-et-les-assignations.md).
          Seul `ADMIN` change un rôle sans restriction ; `COMMISSION_FORMATION` ne fait que `CHEF` ↔
          `REFERENT` (jamais `ADMIN`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, jamais son propre
          rôle) et assigne / retire des référents ; `COORDINATEUR_NATIONAL` ne change aucun rôle et
-         n'assigne pas. Appliqué côté serveur : `refusChangementRole` et `peutGererAssignations`
+         n'assigne pas. Appliqué côté serveur : `refusChangementRole` (`lib/changement-role.ts`) et `peutGererAdministration`
          (`lib/roles.ts`), `UserService.updateRole({ acteur, userId, role })` (relit la cible en base),
          `AssignationService.assign / remove(acteur, …)`. Le garde d'accès à `/admin` reste
          `ROLES_ADMIN` : **les autres écrans de `/admin` encore ouverts à ces deux rôles attendent une
@@ -720,12 +733,67 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
         un droit qui dépend de la ligne se calcule côté serveur, ligne par ligne ; une Server Action qui
         extrait `authorizeRole` + `safeParse` dans une aide la nomme pour ce qu'elle fait.
 
-      **Restent ouverts.** (a) Les écrans de `/admin` pour la Commission et le Coordinateur (ADR-0005,
-      annexe). (b) L'admin peut modifier son propre rôle, y compris retirer le dernier `ADMIN` : à
-      décider. (c) Retirer le rôle de référent ne supprime pas ses assignations, et
-      `getEvaluateursEtape` les compte encore comme destinataires : à traiter en zone 3. (d) Le menu de
-      rôle de `/admin/users` propose encore tous les rôles à la Commission ; le serveur refuse et affiche
-      le motif, mais l'écran pourrait ne proposer que les rôles permis (calculés côté serveur).
+      **Décisions du 30/11/2026, seconde série (ADR-0005, mis à jour).**
+      1. **Écrans de `/admin`** : tableau de bord en lecture pour la Commission et le Coordinateur ;
+         utilisateurs, étapes et objectifs, assignations, formations pour la Commission (et l'admin)
+         seulement. Appliqué dans les pages (`exigerRole(...ROLES_GESTION_ADMIN)`), les 12 actions
+         (`authorizeRole(...ROLES_GESTION_ADMIN)`) et la barre latérale (`adminLectureSidebarItems` pour le
+         Coordinateur). `ROLES_ADMIN` ne garde que l'accès au layout et au tableau de bord (et le compteur « Admins »). Tests : pages
+         appelées avec une session simulée (`admin/droits.pages.test.ts`), actions
+         (`admin/_actions/droits.actions.test.ts`), vérifiés par mutation (relâcher une garde fait échouer
+         cinq tests).
+      2. **Aucun admin ne change son propre rôle, et aucun changement ne laisse zéro `ADMIN`** :
+         `refusChangementRole` reçoit `nombreAdmins`, compté dans la transaction de `updateRole`
+         (isolation `Serializable`).
+      3. **Retirer le rôle de référent retire ses assignations**, dans la même transaction. La note de mise
+         en ligne (zone 0) gagne deux requêtes (points 5 et 6) : les non-référents qui ont encore des
+         assignations, et les assignations sur une étape qui n'est pas une Étape 2.
+      4. **Menu de rôle** de `/admin/users` : `rolesDonnables` est calculé côté serveur pour chaque
+         utilisateur (`UserService.listForAdmin(acteur)`), l'écran n'affiche que ces rôles et masque le
+         bouton « modifier » quand il n'y en a aucun.
+      5. **Garde-fou** : `ObjectifService.remove` refuse de supprimer un objectif qui a des justifications
+         (tous les rôles), dans une transaction `Serializable`. Il n'existe aucune suppression d'étape.
+         La contrainte `onDelete: Restrict` en base serait plus sûre : elle est notée dans
+         `docs/evolution-referentiel.md`, pas faite ici (migration).
+      6. **`docs/evolution-referentiel.md`** créé et ajouté au README : la fonctionnalité future, sans zone
+         dans ce refacto.
+      7. **ADR-0001** : sections « Qui peut lire le fil d'une justification » (lignes 24 à 31) et « Quels
+         champs sont masqués, et pour qui » (lignes 32 à 35), **à valider** ; les autres tests sans ligne
+         d'ADR sont assumés comme tests d'implémentation. Tests ajoutés : ligne 12 (valider) et ligne 17
+         (`validerEtape2` / `validerEtape3` refusent un Jalon, pour chaque rôle).
+      8. **Guide** : une règle ajoutée, « un invariant d'ADR se vérifie dans la requête et dans un test ».
+      - `lib/roles.ts` dépassait 250 lignes : la règle de changement de rôle (messages,
+        `refusChangementRole`, `rolesDonnables`) est dans `lib/changement-role.ts` (+ test).
+        `peutGererAssignations` et `ROLES_GESTION_ASSIGNATIONS` deviennent `peutGererAdministration` et
+        `ROLES_GESTION_ADMIN` : une seule règle pour tout `/admin` sauf le tableau de bord.
+
+      **Relecture de cette série (`relecteur-qualite`) : aucun GRAVE ; quatre MOYEN corrigés.** Le texte de
+      confirmation d'une suppression d'objectif annonçait encore l'ancien effacement en cascade (il dit
+      maintenant que c'est impossible quand des chefs ont déposé) ; `docs/etape-3-profils.md` contredisait
+      l'ADR-0005 (tableau et paragraphe réécrits) ; le test de l'ADR-0001 ligne 32 compare le `select` à un
+      littéral complet ; le tableau de bord a un test de ses accès rapides (vérifié par mutation). Aussi :
+      changer un rôle en **le même** est refusé pour tous (`MESSAGE_REFUS_ROLE_INCHANGE`, donc `rolesDonnables`
+      n'a plus son propre filtre, et un test vérifie qu'il dit toujours la même chose que le serveur),
+      `rolesDonnables` vient de `Object.values(UserRole)`, le menu de rôle valide dès le choix, les tests
+      « même transaction » passent un `tx` distinct du client global, les tests d'actions utilisent des
+      entrées valides et vérifient que le service est appelé, les boucles par rôle sont des `it.each`, et
+      **chaque titre de test cite son ADR** (« ADR-0001 ligne N », « ADR-0005 ligne N ») puisque les deux
+      ADR numérotent leurs lignes. `updateUserRole` revalide aussi `/admin/assignations` et le tableau
+      de bord.
+      - **Laissés** : `MESSAGE_REFUS_ASSIGNATION` reste dans `lib/roles.ts` (il parle d'assignation, pas de
+        changement de rôle) ; les trois règles de guide supplémentaires proposées par le relecteur
+        (test « même transaction » avec `tx` distinct, titre qui cite l'ADR, texte d'écran cherché par
+        `grep` quand une règle change) ne sont pas ajoutées, par décision du 30/11/2026 ; un deadlock de
+        la transaction `Serializable` tombe dans le message générique « Échec de la mise à jour du rôle »,
+        sans nouvelle tentative.
+
+      **Restent ouverts.** (a) `AssignationService.assign` ne vérifie pas que la personne assignée est un
+      encadrant : une requête forgée peut assigner un `CHEF` (destinataire indu, zone 3). (b) Les
+      assignations déjà en base d'un non-référent ou sur une autre étape qu'une Étape 2 sont à nettoyer à
+      la main (requêtes de la note de mise en ligne). (c) `onDelete: Restrict` entre justification et
+      objectif, à décider avec l'archivage (`docs/evolution-referentiel.md`). (d) Le compteur « Admins »
+      du tableau de bord compte encore `ADMIN`, `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`
+      (`ROLES_ADMIN`) : libellé trompeur, à revoir en zone 7.
 
 ---
 

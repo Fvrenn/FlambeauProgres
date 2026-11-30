@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { idSchema, objectifInputSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_ADMIN } from "@/lib/roles";
+import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { ObjectifService } from "@/services/objectif.service";
 
 const objectifIdsSchema = z.object({
@@ -18,7 +18,7 @@ export async function createObjectif(
   etapeId: string,
   data: z.input<typeof objectifInputSchema>,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -47,7 +47,7 @@ export async function updateObjectif(
   etapeId: string,
   data: z.input<typeof objectifInputSchema>,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -72,7 +72,7 @@ export async function updateObjectif(
 }
 
 export async function deleteObjectif(objectifId: string, etapeId: string) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -83,11 +83,13 @@ export async function deleteObjectif(objectifId: string, etapeId: string) {
   }
 
   try {
-    await ObjectifService.remove(parsed.data.objectifId);
+    const result = await ObjectifService.remove(parsed.data.objectifId);
 
-    revalidatePath(`/admin/etapes/${parsed.data.etapeId}`);
+    if (result.success) {
+      revalidatePath(`/admin/etapes/${parsed.data.etapeId}`);
+    }
 
-    return { success: true };
+    return result;
   } catch (error) {
     console.error("Error deleting objectif:", error);
 

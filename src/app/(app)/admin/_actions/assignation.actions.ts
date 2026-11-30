@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { idSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_ADMIN } from "@/lib/roles";
+import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { AssignationService } from "@/services/assignation.service";
 
 const assignationSchema = z.object({
@@ -73,7 +73,7 @@ export async function removeReferentFromEtape(
 }
 
 async function autoriserDemande(referentId: string, etapeId: string) {
-  const user = await authorizeRole(...ROLES_ADMIN);
+  const user = await authorizeRole(...ROLES_GESTION_ADMIN);
 
   if (!user) {
     return { success: false as const, error: "Non autorisé" };

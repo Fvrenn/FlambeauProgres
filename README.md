@@ -103,4 +103,5 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | `docs/refacto-code-propre.md` | Refacto et audit de sécurité de septembre 2026 (historique) |
 | `docs/nettoyage-code.md` | Nettoyage : code inutile, redondances et composants réutilisables |
 | `docs/chemise.md` | Chemise 3D : export Blender, optimisation du modèle, génération des aperçus |
+| `docs/evolution-referentiel.md` | Évolution du référentiel avant avril : modifier étapes et objectifs sans perdre le travail des chefs (à décider avec la Commission) |
 | `docs/retours-utilisateurs.md` | Retours utilisateurs d'octobre 2026 : retours en arrière, notifications, chat mobile |

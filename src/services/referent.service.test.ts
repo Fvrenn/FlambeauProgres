@@ -237,7 +237,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     db.user.findUnique.mockResolvedValue({ id: "c1" } as never);
   });
 
-  it("ne charge que le résumé du chef et l'identité de l'étape", async () => {
+  it("ADR-0001 ligne 33 : ne charge que le résumé du chef et l'identité de l'étape", async () => {
     etapeService.estDossierComplet.mockResolvedValue(true);
 
     const dossier = await ReferentService.chargerDossier(demande);
@@ -274,7 +274,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     );
   });
 
-  it("ligne 15 : un référent assigné ouvre son propre dossier, selon les lignes 1 à 14", async () => {
+  it("ADR-0001 ligne 15 : un référent assigné ouvre son propre dossier, selon les lignes 1 à 14", async () => {
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
 
@@ -286,7 +286,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     expect(dossier.success).toBe(true);
   });
 
-  it("ligne 15 : bloque la validation de son propre dossier", async () => {
+  it("ADR-0001 ligne 15 : bloque la validation de son propre dossier", async () => {
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
 
@@ -301,7 +301,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     );
   });
 
-  it("ligne 16 : laisse un admin valider son propre dossier", async () => {
+  it("ADR-0001 ligne 16 : laisse un admin valider son propre dossier", async () => {
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
 
@@ -314,7 +314,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     expect(dossier.success && dossier.data.peutValider).toBe(true);
   });
 
-  it("ligne 16 : laisse un admin valider son propre dossier d'Étape 3", async () => {
+  it("ADR-0001 ligne 16 : laisse un admin valider son propre dossier d'Étape 3", async () => {
     etapeEnBase("ETAPE3");
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
@@ -341,7 +341,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     );
   });
 
-  it("ne laisse pas valider la Commission sur l'Étape 3, qui peut seulement l'ouvrir", async () => {
+  it("ADR-0001 ligne 12 : ne laisse pas valider la Commission sur l'Étape 3, qu'elle ouvre et évalue seulement", async () => {
     etapeEnBase("ETAPE3");
     etapeService.estDossierComplet.mockResolvedValue(true);
 

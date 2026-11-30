@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import {
   etapeSeGereParAssignation,
   MESSAGE_REFUS_ASSIGNATION,
-  peutGererAssignations,
+  peutGererAdministration,
 } from "@/lib/roles";
 import { FILTRE_ETAPES_PAR_ASSIGNATION } from "@/services/etape-filtres.service";
 import { USER_RESUME_SELECT } from "@/services/user.service";
@@ -30,7 +30,7 @@ export class AssignationService {
     referentId: string,
     etapeId: string,
   ): Promise<ServiceResult> {
-    if (!peutGererAssignations(acteur.role)) {
+    if (!peutGererAdministration(acteur.role)) {
       return { success: false, error: MESSAGE_REFUS_ASSIGNATION };
     }
 
@@ -56,7 +56,7 @@ export class AssignationService {
     referentId: string,
     etapeId: string,
   ): Promise<ServiceResult> {
-    if (!peutGererAssignations(acteur.role)) {
+    if (!peutGererAdministration(acteur.role)) {
       return { success: false, error: MESSAGE_REFUS_ASSIGNATION };
     }
 

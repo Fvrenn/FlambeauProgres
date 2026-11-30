@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { idSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_ADMIN } from "@/lib/roles";
+import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { FormationService } from "@/services/formation.service";
 
 const formationInputSchema = z.object({
@@ -20,7 +20,7 @@ export async function createFormation(data: {
   imageUrl: string;
   lien: string;
 }) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -48,7 +48,7 @@ export async function updateFormation(
   formationId: string,
   data: { titre: string; imageUrl: string; lien: string },
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
@@ -74,7 +74,7 @@ export async function updateFormation(
 }
 
 export async function deleteFormation(formationId: string) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
