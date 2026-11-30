@@ -142,7 +142,7 @@ export class EtapeService {
     }));
   }
 
-  static async validateBadge(input: {
+  static async validerEtape(input: {
     chefId: string;
     referentId: string;
     referentRole: UserRole | undefined;
@@ -183,8 +183,8 @@ export class EtapeService {
     await NotificationService.createNotification({
       destinataireId: chefId,
       type: "ETAPE_COMPLETE",
-      titre: "Badge validé !",
-      message: `Félicitations ! Votre badge "${etape.name}" a été officiellement validé par ${validateur}. Vous pouvez le coudre sur votre chemise !`,
+      titre: "Étape validée !",
+      message: `Félicitations ! Votre étape "${etape.name}" a été officiellement validée par ${validateur}. Vous pouvez coudre son écusson sur votre chemise !`,
     });
 
     return { success: true, data: { niveau: etape.niveau } };

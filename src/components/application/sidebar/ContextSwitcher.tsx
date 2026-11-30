@@ -164,7 +164,7 @@ export default function ContextSwitcher({
       startContent={
         etape.image_src ? (
           <Image
-            alt={`Badge ${etape.name}`}
+            alt={`Écusson ${etape.name}`}
             className="shrink-0 object-contain"
             height={24}
             src={etape.image_src}
@@ -257,7 +257,7 @@ export default function ContextSwitcher({
             <Button isIconOnly className="w-10 h-10 rounded-full">
               {currentEtape?.image_src ? (
                 <Image
-                  alt={`Badge ${currentEtape.name}`}
+                  alt={`Écusson ${currentEtape.name}`}
                   className="rounded-full object-contain"
                   height={32}
                   src={currentEtape.image_src}
@@ -279,7 +279,7 @@ export default function ContextSwitcher({
               <div className="flex min-w-0 w-full items-center gap-2">
                 {currentEtape?.image_src ? (
                   <Image
-                    alt={`Badge ${currentEtape.name}`}
+                    alt={`Écusson ${currentEtape.name}`}
                     className="shrink-0 object-contain"
                     height={36}
                     src={currentEtape.image_src}

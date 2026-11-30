@@ -6,7 +6,7 @@ export function KpiBandeau({ kpis }: { kpis: Kpis }) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <StatCard
-        hint={`${kpis.realisations} réalisations · ${kpis.badges} badges`}
+        hint={`${kpis.realisations} réalisations · ${kpis.etapesValidees} étapes`}
         icon="solar:check-circle-linear"
         label="Validations"
         value={kpis.total}

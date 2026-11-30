@@ -7,7 +7,7 @@ vi.mock("@/lib/prisma", () => {
     chefEtapeStatut: { findMany: vi.fn(), updateMany: vi.fn() },
     etape: { findMany: vi.fn() },
     user: { findMany: vi.fn() },
-    remiseBadges: {
+    remiseEcussons: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
@@ -44,18 +44,24 @@ describe("SuiviService.getEnAttente", () => {
       expect.objectContaining({
         where: {
           statut: "SOUMISE",
-          etape: { type: "BADGE", actif: true, id: { in: ["e1", "e2"] } },
+          etape: {
+            type: { in: ["ETAPE2", "ETAPE3"] },
+            actif: true,
+            id: { in: ["e1", "e2"] },
+          },
         },
         orderBy: { soumiseAt: "asc" },
       }),
     );
   });
 
-  it("couvre tous les badges actifs pour l'encadrement", async () => {
+  it("couvre toutes les étapes à obtenir actives pour l'encadrement", async () => {
     await SuiviService.getEnAttente("tout");
 
     expect(db.etape.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { type: "BADGE", actif: true } }),
+      expect.objectContaining({
+        where: { type: { in: ["ETAPE2", "ETAPE3"] }, actif: true },
+      }),
     );
   });
 
@@ -93,7 +99,7 @@ describe("SuiviService.getEnAttente", () => {
 });
 
 describe("SuiviService.getARemettre", () => {
-  it("ne garde que les badges validés dans l'app et pas encore remis", async () => {
+  it("ne garde que les écussons validés dans l'app et pas encore remis", async () => {
     await SuiviService.getARemettre("tout");
 
     expect(db.chefEtapeStatut.findMany).toHaveBeenCalledWith(
@@ -102,7 +108,7 @@ describe("SuiviService.getARemettre", () => {
           statut: "VALIDE",
           origine: "APP",
           remiseId: null,
-          etape: { type: "BADGE", actif: true },
+          etape: { type: { in: ["ETAPE2", "ETAPE3"] }, actif: true },
         },
       }),
     );
@@ -110,24 +116,24 @@ describe("SuiviService.getARemettre", () => {
 });
 
 describe("SuiviService.getRemises", () => {
-  it("ne montre au référent que les remises et badges de ses étapes", async () => {
+  it("ne montre au référent que les remises et écussons de ses étapes", async () => {
     await SuiviService.getRemises({ etapeIds: ["e1"] });
 
-    const args = db.remiseBadges.findMany.mock.calls[0][0] as {
+    const args = db.remiseEcussons.findMany.mock.calls[0][0] as {
       where: unknown;
-      select: { badges: { where: unknown } };
+      select: { ecussons: { where: unknown } };
     };
 
     expect(args.where).toEqual({
-      badges: { some: { etapeId: { in: ["e1"] } } },
+      ecussons: { some: { etapeId: { in: ["e1"] } } },
     });
-    expect(args.select.badges.where).toEqual({ etapeId: { in: ["e1"] } });
+    expect(args.select.ecussons.where).toEqual({ etapeId: { in: ["e1"] } });
   });
 });
 
 describe("SuiviService.marquerRemis", () => {
-  it("crée la remise et y rattache les badges", async () => {
-    db.remiseBadges.create.mockResolvedValue({ id: "r1" } as never);
+  it("crée la remise et y rattache les écussons", async () => {
+    db.remiseEcussons.create.mockResolvedValue({ id: "r1" } as never);
     db.chefEtapeStatut.updateMany.mockResolvedValue({ count: 2 } as never);
 
     const resultat = await SuiviService.marquerRemis({
@@ -140,7 +146,7 @@ describe("SuiviService.marquerRemis", () => {
       success: true,
       data: { remiseId: "r1", nombre: 2 },
     });
-    expect(db.remiseBadges.create).toHaveBeenCalledWith({
+    expect(db.remiseEcussons.create).toHaveBeenCalledWith({
       data: {
         nom: "AG 2026",
         date: new Date("2026-11-21"),
@@ -154,14 +160,14 @@ describe("SuiviService.marquerRemis", () => {
         origine: "APP",
         remiseId: null,
         id: { in: ["s1", "s2"] },
-        etape: { type: "BADGE" },
+        etape: { type: { in: ["ETAPE2", "ETAPE3"] } },
       },
       data: { remiseId: "r1" },
     });
   });
 
-  it("annule tout si un badge n'est plus à remettre", async () => {
-    db.remiseBadges.findUnique.mockResolvedValue({ id: "r1" } as never);
+  it("annule tout si un écusson n'est plus à remettre", async () => {
+    db.remiseEcussons.findUnique.mockResolvedValue({ id: "r1" } as never);
     db.chefEtapeStatut.updateMany.mockResolvedValue({ count: 1 } as never);
 
     const resultat = await SuiviService.marquerRemis({
@@ -174,7 +180,7 @@ describe("SuiviService.marquerRemis", () => {
   });
 
   it("refuse une remise qui n'existe pas", async () => {
-    db.remiseBadges.findUnique.mockResolvedValue(null as never);
+    db.remiseEcussons.findUnique.mockResolvedValue(null as never);
 
     const resultat = await SuiviService.marquerRemis({
       statutIds: ["s1"],
@@ -188,7 +194,7 @@ describe("SuiviService.marquerRemis", () => {
 });
 
 describe("SuiviService.retirerDeRemise", () => {
-  it("remet le badge dans la liste à remettre", async () => {
+  it("remet l'écusson dans la liste à remettre", async () => {
     db.chefEtapeStatut.updateMany.mockResolvedValue({ count: 1 } as never);
 
     expect(await SuiviService.retirerDeRemise("s1")).toEqual({

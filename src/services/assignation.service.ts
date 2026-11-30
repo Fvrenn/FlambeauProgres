@@ -26,7 +26,7 @@ export class AssignationService {
   ): Promise<ServiceResult> {
     const etape = await prisma.etape.findUnique({
       where: { id: etapeId },
-      select: { type: true, niveau: true },
+      select: { type: true },
     });
 
     if (!etape || !etapeSeGereParAssignation(etape)) {

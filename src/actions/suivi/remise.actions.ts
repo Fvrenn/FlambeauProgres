@@ -20,7 +20,7 @@ const marquerRemisSchema = z.object({
   ]),
 });
 
-export async function marquerBadgesRemis(input: {
+export async function marquerEcussonsRemis(input: {
   statutIds: string[];
   remise: { remiseId: string } | { nom: string; date: string };
 }) {
@@ -54,7 +54,7 @@ export async function marquerBadgesRemis(input: {
   }
 }
 
-export async function retirerBadgeDeRemise(statutId: string) {
+export async function retirerEcussonDeRemise(statutId: string) {
   return gererRemise(statutId, SuiviService.retirerDeRemise);
 }
 

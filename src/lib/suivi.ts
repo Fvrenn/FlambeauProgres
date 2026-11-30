@@ -47,7 +47,7 @@ type JustificationEnAttente = {
   objectif: { code: string; description: string };
 };
 
-export type BadgeARemettre = {
+export type EcussonARemettre = {
   id: string;
   valideeAt: Date | null;
   chef: { name: string; email: string; groupe: string | null };
@@ -123,17 +123,17 @@ export function parGroupe<T extends { chef: { groupe: string | null } }>(
   return [...groupes.entries()].sort(([a], [b]) => comparerGroupes(a, b));
 }
 
-export function versCsvARemettre(badges: BadgeARemettre[]): string {
+export function versCsvARemettre(ecussons: EcussonARemettre[]): string {
   return tableauCsv(
-    ["Groupe", "Chef", "Email", "Badge", "Valide le", "Valide par"],
-    parGroupe(badges).flatMap(([groupe, badgesDuGroupe]) =>
-      badgesDuGroupe.map((badge) => [
+    ["Groupe", "Chef", "Email", "Écusson", "Valide le", "Valide par"],
+    parGroupe(ecussons).flatMap(([groupe, ecussonsDuGroupe]) =>
+      ecussonsDuGroupe.map((ecusson) => [
         groupe,
-        badge.chef.name,
-        badge.chef.email,
-        badge.etape.name,
-        badge.valideeAt ? badge.valideeAt.toISOString().slice(0, 10) : "",
-        badge.valideePar?.name ?? "",
+        ecusson.chef.name,
+        ecusson.chef.email,
+        ecusson.etape.name,
+        ecusson.valideeAt ? ecusson.valideeAt.toISOString().slice(0, 10) : "",
+        ecusson.valideePar?.name ?? "",
       ]),
     ),
   );

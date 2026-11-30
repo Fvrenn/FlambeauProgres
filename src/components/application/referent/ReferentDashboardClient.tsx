@@ -133,7 +133,7 @@ export default function ReferentDashboardClient({
         {chefsAReviser && (
           <StatCard
             icon="solar:verified-check-linear"
-            label="Badges complets à réviser"
+            label="Dossiers complets à réviser"
             tone={chefsAReviser.length > 0 ? "warning" : "success"}
             value={chefsAReviser.length}
             onSelect={() => setActiveTab("a-reviser")}

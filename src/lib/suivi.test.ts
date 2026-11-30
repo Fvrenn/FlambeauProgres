@@ -62,18 +62,18 @@ describe("syntheseParEtape", () => {
 });
 
 describe("parGroupe", () => {
-  const badge = (nom: string, groupe: string | null) => ({
+  const ligne = (nom: string, groupe: string | null) => ({
     nom,
     chef: { groupe },
   });
 
   it("trie les groupes et place les chefs sans groupe à la fin", () => {
     const groupes = parGroupe([
-      badge("a", "COLMAR"),
-      badge("b", null),
-      badge("c", "BARR"),
-      badge("d", "COLMAR"),
-      badge("e", "  "),
+      ligne("a", "COLMAR"),
+      ligne("b", null),
+      ligne("c", "BARR"),
+      ligne("d", "COLMAR"),
+      ligne("e", "  "),
     ]);
 
     expect(groupes.map(([groupe]) => groupe)).toEqual([
@@ -87,7 +87,7 @@ describe("parGroupe", () => {
 });
 
 describe("versCsvARemettre", () => {
-  it("liste les badges groupe par groupe, prêts pour un tableur", () => {
+  it("liste les écussons groupe par groupe, prêts pour un tableur", () => {
     const csv = versCsvARemettre([
       {
         id: "s1",
@@ -106,7 +106,7 @@ describe("versCsvARemettre", () => {
     ]).split("\r\n");
 
     expect(csv[0]).toBe(
-      '"Groupe";"Chef";"Email";"Badge";"Valide le";"Valide par"',
+      '"Groupe";"Chef";"Email";"Écusson";"Valide le";"Valide par"',
     );
     expect(csv[1]).toBe(
       '"COLMAR";"Jean";"jean@x.fr";"Cuisine";"2026-10-12";"Martin"',

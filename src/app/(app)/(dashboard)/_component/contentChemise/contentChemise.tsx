@@ -19,7 +19,7 @@ import NotificationDrawer from "../contentAction/NotificationDrawer";
 import JalonBadge from "../JalonBadge";
 
 import ApercuChemise from "./ApercuChemise";
-import GrilleBadges from "./GrilleBadges";
+import GrilleEcussons from "./GrilleEcussons";
 
 import { evaluerAvancementBarettes } from "@/lib/chemise-parts";
 import { NIVEAU_PROFILS, NIVEAU_SPECIALITES } from "@/lib/parcours";
@@ -98,14 +98,9 @@ export default function ContentChemise({
 
   const barettes = useMemo(() => evaluerAvancementBarettes(etapes), [etapes]);
 
-  const specialites = etapes.filter(
-    (etape) => etape.type === "BADGE" && etape.niveau === NIVEAU_SPECIALITES,
-  );
+  const specialites = etapes.filter((etape) => etape.type === "ETAPE2");
   const profils = etapes.filter(
-    (etape) =>
-      etape.type === "BADGE" &&
-      etape.niveau === NIVEAU_PROFILS &&
-      !etape.verrouille,
+    (etape) => etape.type === "ETAPE3" && !etape.verrouille,
   );
   const livretProfils =
     etapes.find(
@@ -165,17 +160,17 @@ export default function ContentChemise({
     onEtapeSelect(null);
   };
 
-  const handleBadgeClick = (etape: EtapeAvecObjectifs) => {
+  const handleEcussonClick = (etape: EtapeAvecObjectifs) => {
     const newSelection = selectedEtape?.id === etape.id ? null : etape;
 
     onEtapeSelect(newSelection);
   };
 
-  const renderGrille = (badges: EtapeAvecObjectifs[]) => (
-    <GrilleBadges
-      badges={badges}
+  const renderGrille = (ecussons: EtapeAvecObjectifs[]) => (
+    <GrilleEcussons
+      ecussons={ecussons}
       selectedEtapeId={selectedEtape?.id}
-      onBadgeClick={handleBadgeClick}
+      onEcussonClick={handleEcussonClick}
     />
   );
 

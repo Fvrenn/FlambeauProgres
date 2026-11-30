@@ -30,6 +30,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 | Écart | Où | Qui le corrige |
 |---|---|---|
 | « barette » employé pour trois objets différents, alors que le mot est **passant** (de progression, de fonction, de branche — voir `GLOSSARY.md`) : `evaluerAvancementBarettes`, `BarettesApercu`, `getBaretteVisibility`, et les symboles ajoutés par la branche (`CelebrationBarette`, `celebration-barettes.ts`, `EclatBarette`, `FremissementBarette`, `useCelebrationBarette`) | `lib/chemise-parts.ts`, `lib/apercu-chemise.ts`, `contentChemise/*` | la branche `feature/chemise-3d`, qui modifie déjà ces fichiers (décision de la séance de questions du 29/11/2026, `docs/refacto-qualite.md`) |
+| « badge » resté dans des noms qui ne désignent ni un type d'étape ni l'objet remis : `JalonBadge.tsx` (la carte d'un Jalon), `selectedBadge`, `badgeActive` et `badgeInactive` de `chemiseModel.tsx` (liés aux nœuds Blender `badge_*`), `BADGE_HALF_WIDTH` de `ProgressBar.tsx` (une pastille d'interface) | `(dashboard)/_component/`, `(dashboard)/progression/_components/` | `JalonBadge` et `BADGE_HALF_WIDTH` : la zone 7 du refacto qualité ; `chemiseModel.tsx` : la branche `feature/chemise-3d` |
 
 ⚠️ Les chaînes `"Etape 1"`, `"Etape 2"` et le préfixe `"badge_"` de `lib/chemise-parts.ts` sont des **noms de nœuds de la scène Blender** du `chemise.glb`, pas du vocabulaire métier : les renommer casse l'affichage de la chemise sans qu'aucun test ne le signale.
 

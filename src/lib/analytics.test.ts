@@ -52,7 +52,7 @@ describe("agregerParReferent", () => {
   it("compte les validations par référent, trié par volume", () => {
     const stats = agregerParReferent([
       evenement({ id: "a" }),
-      evenement({ id: "b", type: "BADGE" }),
+      evenement({ id: "b", type: "ETAPE" }),
       evenement({ id: "c", referentId: "ref2", referentName: "Claire" }),
     ]);
 
@@ -98,7 +98,7 @@ describe("calculerKpis", () => {
       evenement({ id: "b", chefId: "c2", chefName: "Chef B" }),
       evenement({
         id: "c",
-        type: "BADGE",
+        type: "ETAPE",
         referentId: "ref2",
         referentName: "Claire",
         etapeId: "et2",
@@ -109,7 +109,7 @@ describe("calculerKpis", () => {
     expect(kpis).toEqual({
       total: 3,
       realisations: 2,
-      badges: 1,
+      etapesValidees: 1,
       referentsActifs: 2,
       chefsConcernes: 2,
       etapesConcernees: 2,
@@ -120,7 +120,7 @@ describe("calculerKpis", () => {
     expect(calculerKpis([])).toEqual({
       total: 0,
       realisations: 0,
-      badges: 0,
+      etapesValidees: 0,
       referentsActifs: 0,
       chefsConcernes: 0,
       etapesConcernees: 0,

@@ -29,6 +29,11 @@ Une étape qu'on obtient au terme du circuit d'évaluation du livret Servir : la
 Formation vérifie, le Coordinateur National valide. Formateur, Leader et les profils Expert.
 _Éviter_ : badge, profil (réservé au nom d'une Étape 3 précise, comme « profil Expert »)
 
+**Étape à obtenir** :
+Une Étape 2 ou une Étape 3, par opposition au Jalon qu'on franchit : on l'obtient en validant des
+objectifs. C'est le sens qu'avait `BADGE` quand le mot désignait les deux types à la fois.
+_Éviter_ : badge
+
 **Spécialité** :
 Une Étape 2 rattachée à une branche. Un profil Expert se rapporte à la spécialité qu'il prolonge.
 

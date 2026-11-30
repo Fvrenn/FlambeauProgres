@@ -61,13 +61,13 @@
 }
 
 @media (height < 900px) {
-  .page-badges > :nth-child(n + 10) {
+  .page-ecussons > :nth-child(n + 10) {
     display: none;
   }
 }
 
 @media (height < 780px) {
-  .page-badges > :nth-child(n + 7) {
+  .page-ecussons > :nth-child(n + 7) {
     display: none;
   }
 }

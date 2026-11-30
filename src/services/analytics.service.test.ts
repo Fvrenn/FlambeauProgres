@@ -49,7 +49,7 @@ beforeEach(() => {
 });
 
 describe("AnalyticsService.getAnalytics", () => {
-  it("construit le journal des réalisations et badges, du plus récent au plus ancien", async () => {
+  it("construit le journal des réalisations et étapes, du plus récent au plus ancien", async () => {
     const { journal } = await AnalyticsService.getAnalytics(
       { periode: "tout" },
       mardi,
@@ -57,8 +57,8 @@ describe("AnalyticsService.getAnalytics", () => {
 
     expect(journal).toEqual([
       {
-        id: "b-s1",
-        type: "BADGE",
+        id: "e-s1",
+        type: "ETAPE",
         date: mardi,
         referentId: "r1",
         referentName: "Référent",
@@ -67,7 +67,7 @@ describe("AnalyticsService.getAnalytics", () => {
         chefName: "Chef",
         etapeId: "e1",
         etapeName: "Cuisine",
-        objet: "Badge complet",
+        objet: "Étape validée",
         justificationId: null,
       },
       {
@@ -87,7 +87,7 @@ describe("AnalyticsService.getAnalytics", () => {
     ]);
   });
 
-  it("ne compte que les badges validés dans l'app, avec les mêmes filtres que les réalisations", async () => {
+  it("ne compte que les étapes validées dans l'app, avec les mêmes filtres que les réalisations", async () => {
     await AnalyticsService.getAnalytics(
       { periode: "tout", referentId: "r1", etapeId: "e1" },
       mardi,

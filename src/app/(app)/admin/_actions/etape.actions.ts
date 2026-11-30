@@ -105,7 +105,7 @@ export async function updateEtape(
   }
 }
 
-export async function updateEtapeBadge(
+export async function updateEtapeEcusson(
   etapeId: string,
   couleur: string | null,
   icone?: File,
@@ -141,9 +141,9 @@ export async function updateEtapeBadge(
 
     return { success: true };
   } catch (error) {
-    console.error("Error updating etape badge:", error);
+    console.error("Error updating etape ecusson:", error);
 
-    return { success: false, error: "Échec de la mise à jour du badge" };
+    return { success: false, error: "Échec de la mise à jour de l'écusson" };
   }
 }
 

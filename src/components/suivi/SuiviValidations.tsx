@@ -51,7 +51,7 @@ export async function SuiviValidations({
         <SuiviOnglets
           aRemettre={
             <ARemettre
-              badges={aRemettre}
+              ecussons={aRemettre}
               peutGerer={peutGerer}
               remisesExistantes={remisesExistantes}
             />

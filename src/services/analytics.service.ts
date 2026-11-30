@@ -59,29 +59,33 @@ export class AnalyticsService {
       etapeId: filtres.etapeId,
     };
 
-    const [realisations, badges, etapesDisponibles, referentsDisponibles] =
-      await Promise.all([
-        prisma.justification.findMany({
-          where: { statut: "VALIDEE", ...filtreValidation },
-          select: {
-            ...CHAMPS_VALIDATION,
-            objectif: { select: { code: true, description: true } },
-          },
-        }),
-        prisma.chefEtapeStatut.findMany({
-          where: { statut: "VALIDE", origine: "APP", ...filtreValidation },
-          select: CHAMPS_VALIDATION,
-        }),
-        prisma.etape.findMany({
-          orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
-          select: { id: true, name: true },
-        }),
-        prisma.user.findMany({
-          where: { role: { in: ROLES_REFERENT } },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true },
-        }),
-      ]);
+    const [
+      realisations,
+      statutsValides,
+      etapesDisponibles,
+      referentsDisponibles,
+    ] = await Promise.all([
+      prisma.justification.findMany({
+        where: { statut: "VALIDEE", ...filtreValidation },
+        select: {
+          ...CHAMPS_VALIDATION,
+          objectif: { select: { code: true, description: true } },
+        },
+      }),
+      prisma.chefEtapeStatut.findMany({
+        where: { statut: "VALIDE", origine: "APP", ...filtreValidation },
+        select: CHAMPS_VALIDATION,
+      }),
+      prisma.etape.findMany({
+        orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
+        select: { id: true, name: true },
+      }),
+      prisma.user.findMany({
+        where: { role: { in: ROLES_REFERENT } },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      }),
+    ]);
 
     const journal: ValidationEvent[] = [
       ...realisations.map((realisation) => ({
@@ -91,11 +95,11 @@ export class AnalyticsService {
         objet: `${realisation.objectif.code} - ${realisation.objectif.description}`,
         justificationId: realisation.id,
       })),
-      ...badges.map((badge) => ({
-        ...toEvenement(badge),
-        id: `b-${badge.id}`,
-        type: "BADGE" as const,
-        objet: "Badge complet",
+      ...statutsValides.map((statut) => ({
+        ...toEvenement(statut),
+        id: `e-${statut.id}`,
+        type: "ETAPE" as const,
+        objet: "Étape validée",
         justificationId: null,
       })),
     ].sort((a, b) => b.date.getTime() - a.date.getTime());

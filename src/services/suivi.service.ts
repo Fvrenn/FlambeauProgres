@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import type { ServiceResult } from "@/types";
 
 import { prisma } from "@/lib/prisma";
+import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
 import { chefsAReviserPourEtape } from "@/services/referent.service";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 
@@ -31,14 +32,14 @@ const JUSTIFICATION_SUIVI_SELECT = {
   objectif: { select: { code: true, description: true, type: true } },
 } as const satisfies Prisma.JustificationSelect;
 
-const BADGE_A_REMETTRE = {
+const ECUSSON_A_REMETTRE = {
   statut: "VALIDE",
   origine: "APP",
   remiseId: null,
 } as const satisfies Prisma.ChefEtapeStatutWhereInput;
 
-const MESSAGE_BADGES_PLUS_A_REMETTRE =
-  "Certains badges ne sont plus à remettre : rechargez la page.";
+const MESSAGE_ECUSSONS_PLUS_A_REMETTRE =
+  "Certains écussons ne sont plus à remettre : rechargez la page.";
 
 const MESSAGE_REMISE_INTROUVABLE = "Remise introuvable.";
 
@@ -81,7 +82,7 @@ export class SuiviService {
 
   static getARemettre(perimetre: PerimetreSuivi) {
     return prisma.chefEtapeStatut.findMany({
-      where: { ...BADGE_A_REMETTRE, etape: filtreEtapes(perimetre) },
+      where: { ...ECUSSON_A_REMETTRE, etape: filtreEtapes(perimetre) },
       select: {
         id: true,
         valideeAt: true,
@@ -94,18 +95,18 @@ export class SuiviService {
   }
 
   static getRemises(perimetre: PerimetreSuivi) {
-    const badges =
+    const filtreEcussons =
       perimetre === "tout" ? {} : { etapeId: { in: perimetre.etapeIds } };
 
-    return prisma.remiseBadges.findMany({
-      where: perimetre === "tout" ? {} : { badges: { some: badges } },
+    return prisma.remiseEcussons.findMany({
+      where: perimetre === "tout" ? {} : { ecussons: { some: filtreEcussons } },
       select: {
         id: true,
         nom: true,
         date: true,
         creePar: { select: { name: true } },
-        badges: {
-          where: badges,
+        ecussons: {
+          where: filtreEcussons,
           select: {
             id: true,
             chef: { select: CHEF_SUIVI_SELECT },
@@ -118,7 +119,7 @@ export class SuiviService {
   }
 
   static getRemisesExistantes() {
-    return prisma.remiseBadges.findMany({
+    return prisma.remiseEcussons.findMany({
       select: { id: true, nom: true, date: true },
       orderBy: { date: "desc" },
     });
@@ -135,11 +136,11 @@ export class SuiviService {
       return await prisma.$transaction(async (tx) => {
         const cible =
           "remiseId" in remise
-            ? await tx.remiseBadges.findUnique({
+            ? await tx.remiseEcussons.findUnique({
                 where: { id: remise.remiseId },
                 select: { id: true },
               })
-            : await tx.remiseBadges.create({
+            : await tx.remiseEcussons.create({
                 data: {
                   nom: remise.nom,
                   date: remise.date,
@@ -156,15 +157,15 @@ export class SuiviService {
 
         const { count } = await tx.chefEtapeStatut.updateMany({
           where: {
-            ...BADGE_A_REMETTRE,
+            ...ECUSSON_A_REMETTRE,
             id: { in: statutIds },
-            etape: { type: "BADGE" },
+            etape: FILTRE_ETAPES_A_OBTENIR,
           },
           data: { remiseId },
         });
 
         if (count !== statutIds.length) {
-          throw new RefusRemise(MESSAGE_BADGES_PLUS_A_REMETTRE);
+          throw new RefusRemise(MESSAGE_ECUSSONS_PLUS_A_REMETTRE);
         }
 
         return { success: true as const, data: { remiseId, nombre: count } };
@@ -186,11 +187,14 @@ export class SuiviService {
 
     return count === 1
       ? { success: true }
-      : { success: false, error: "Ce badge n'est rattaché à aucune remise." };
+      : {
+          success: false,
+          error: "Cet écusson n'est rattaché à aucune remise.",
+        };
   }
 
   static async supprimerRemise(remiseId: string): Promise<ServiceResult> {
-    const { count } = await prisma.remiseBadges.deleteMany({
+    const { count } = await prisma.remiseEcussons.deleteMany({
       where: { id: remiseId },
     });
 
@@ -204,7 +208,7 @@ class RefusRemise extends Error {}
 
 function filtreEtapes(perimetre: PerimetreSuivi): Prisma.EtapeWhereInput {
   return {
-    type: "BADGE",
+    ...FILTRE_ETAPES_A_OBTENIR,
     actif: true,
     ...(perimetre !== "tout" && { id: { in: perimetre.etapeIds } }),
   };

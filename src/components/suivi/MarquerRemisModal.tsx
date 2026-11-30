@@ -5,7 +5,7 @@ import { Radio, RadioGroup, Select, SelectItem } from "@heroui/react";
 
 import { formatteurJour } from "./format";
 
-import { marquerBadgesRemis } from "@/actions/suivi/remise.actions";
+import { marquerEcussonsRemis } from "@/actions/suivi/remise.actions";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { Input } from "@/components/ui";
@@ -51,13 +51,13 @@ export function MarquerRemisModal({
       erreur={erreur}
       isOpen={isOpen}
       isPending={isPending}
-      submitLabel={`Marquer ${statutIds.length} badge${statutIds.length > 1 ? "s" : ""} comme remis`}
-      title="Remise de badges"
+      submitLabel={`Marquer ${statutIds.length} écusson${statutIds.length > 1 ? "s" : ""} comme remis`}
+      title="Remise d'écussons"
       onClose={fermer}
       onSubmit={(event) => {
         event.preventDefault();
         soumettre(() =>
-          marquerBadgesRemis({
+          marquerEcussonsRemis({
             statutIds,
             remise: mode === "nouvelle" ? { nom, date } : { remiseId },
           }),

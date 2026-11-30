@@ -18,7 +18,7 @@ où le Chef coche lui-même les étapes déjà obtenues :
 
 Ces étapes doivent apparaître comme **validées** dans l'app, sans jamais être comptées comme des
 validations effectuées _via_ Flambeaux Progrès : l'onglet Analyse sert à savoir à qui remettre un
-écusson, et un Chef qui a obtenu son badge avant le déploiement de l'app ne doit pas y figurer.
+écusson, et un Chef qui a obtenu son étape avant le déploiement de l'app ne doit pas y figurer.
 
 ## API de la plateforme (documentation de l'admin, 28/09/2026)
 
@@ -103,12 +103,12 @@ l'Étape 3) restent cochables dans `/profil` et la modal d'accueil : elles sont 
 synchronisation ne les retire pas (`WpProgressionService.synchroniser`). Seul un décochage dans le
 profil les supprime.
 
-Une validation faite dans l'app (`EtapeService.validateBadge` / `autoValiderJalon`) repasse toujours
+Une validation faite dans l'app (`EtapeService.validerEtape` / `autoValiderJalon`) repasse toujours
 l'origine à `APP`. Un échec de synchronisation n'empêche jamais la connexion.
 
 ## Statistiques
 
-`AnalyticsService.getAnalytics` filtre les badges sur `origine: "APP"` : les étapes importées de la
+`AnalyticsService.getAnalytics` filtre les étapes validées sur `origine: "APP"` : les étapes importées de la
 plateforme n'apparaissent ni dans les KPI, ni dans le journal, ni dans les compteurs par référent.
 
 ## Phases
@@ -163,7 +163,7 @@ plateforme n'apparaissent ni dans les KPI, ni dans le journal, ni dans les compt
       suivante du chef, avec son cookie. On envoie les entrées actuelles du profil + les étapes
       `VALIDE`/`APP` absentes de la plateforme ; en cas d'échec, simple log et nouvel essai à la
       synchro suivante. L'origine reste `APP` en base : la relecture suivante voit l'étape déjà
-      validée et n'y touche pas, donc le décompte des badges à remettre (`origine: "APP"`) est
+      validée et n'y touche pas, donc le décompte des écussons à remettre (`origine: "APP"`) est
       inchangé. Tests : `src/services/wp-progression.service.test.ts`.
 - [ ] **Phase 7 — Groupe du membre** : le groupe (`group` de `GET /user-info`) est enregistré dans
       `User.groupe` à chaque connexion (`getSessionWp`, `src/lib/wordpress-auth.ts`) ; l'API ne lit

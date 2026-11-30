@@ -51,7 +51,7 @@ describe("accedeEspaceCommission / accedeEspaceCoordination", () => {
 });
 
 describe("peutGererRemises", () => {
-  it("réserve les remises de badges au Coordinateur et à l'admin", () => {
+  it("réserve les remises d'écussons au Coordinateur et à l'admin", () => {
     expect(peutGererRemises("COORDINATEUR_NATIONAL")).toBe(true);
     expect(peutGererRemises("ADMIN")).toBe(true);
 
@@ -106,14 +106,13 @@ describe("consulteEtape3", () => {
 });
 
 describe("etapeSeGereParAssignation", () => {
-  it("ne concerne que les badges des niveaux 1 et 2", () => {
-    expect(etapeSeGereParAssignation({ type: "BADGE", niveau: 2 })).toBe(true);
-    expect(etapeSeGereParAssignation({ type: "BADGE", niveau: 3 })).toBe(false);
+  it("ne concerne que les étapes 2", () => {
+    expect(etapeSeGereParAssignation({ type: "ETAPE2" })).toBe(true);
+    expect(etapeSeGereParAssignation({ type: "ETAPE3" })).toBe(false);
   });
 
   it("exclut les jalons, validés par la lecture du livret", () => {
-    expect(etapeSeGereParAssignation({ type: "JALON", niveau: 0 })).toBe(false);
-    expect(etapeSeGereParAssignation({ type: "JALON", niveau: 3 })).toBe(false);
+    expect(etapeSeGereParAssignation({ type: "JALON" })).toBe(false);
   });
 });
 

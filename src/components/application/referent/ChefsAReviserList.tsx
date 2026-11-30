@@ -40,7 +40,7 @@ export default function ChefsAReviserList({
             <Icon className="text-2xl" icon="solar:verified-check-linear" />
           </div>
           <p className="text-default-500 text-sm">
-            Aucun badge en attente de révision finale.
+            Aucun dossier complet en attente de révision finale.
           </p>
         </div>
       </div>
@@ -84,7 +84,7 @@ export default function ChefsAReviserList({
       case "actions":
         return (
           <BoutonOuvrirLigne
-            label="Réviser le badge"
+            label="Réviser le dossier"
             onOuvrir={() => router.push(reviseHref(chef))}
           />
         );

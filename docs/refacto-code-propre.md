@@ -32,7 +32,7 @@ confort.
 
 - **Export CSV de l'Analyse : formules Excel** : ✅ corrigé — les cellules qui commencent par `=`,
   `+`, `-`, `@` sont préfixées d'une apostrophe (`versCsv` dans `src/lib/analytics.ts`, testé).
-- **Validation d'un badge sans objectifs complets** : ✅ tranché — refusée côté serveur, pour toutes
+- **Validation d'une étape sans objectifs complets** : ✅ tranché — refusée côté serveur, pour toutes
   les étapes (`EtapeService.estDossierComplet`), voir `docs/etape-3-profils.md`, « Circuit
   d'évaluation ».
 

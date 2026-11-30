@@ -9,8 +9,9 @@ import {
 
 const allumeFeu = { number: "0", type: "JALON" };
 const decouvrir = { number: "1", type: "JALON" };
-const brancheFlambeaux = { number: "2c", type: "BADGE" };
-const brancheePetitsFlambeaux = { number: "2b", type: "BADGE" };
+const brancheFlambeaux = { number: "2c", type: "ETAPE2" };
+const brancheePetitsFlambeaux = { number: "2b", type: "ETAPE2" };
+const profilLeader = { number: "3c", type: "ETAPE3" };
 
 describe("evaluerAvancementBarettes", () => {
   it("ne valide rien tant que Decouvrir n'est pas validee", () => {
@@ -33,7 +34,7 @@ describe("evaluerAvancementBarettes", () => {
     ).toEqual({ etape1Validee: true, etape2Validee: false });
   });
 
-  it("valide l'etape 2 des qu'un badge est validee", () => {
+  it("valide l'etape 2 des qu'une specialite est validee", () => {
     expect(
       evaluerAvancementBarettes([
         { ...decouvrir, isValidated: true },
@@ -43,7 +44,16 @@ describe("evaluerAvancementBarettes", () => {
     ).toEqual({ etape1Validee: true, etape2Validee: true });
   });
 
-  it("ne valide pas l'etape 2 sans l'etape 1, meme avec un badge validee", () => {
+  it("valide aussi l'etape 2 des qu'une etape 3 est validee", () => {
+    expect(
+      evaluerAvancementBarettes([
+        { ...decouvrir, isValidated: true },
+        { ...profilLeader, isValidated: true },
+      ]),
+    ).toEqual({ etape1Validee: true, etape2Validee: true });
+  });
+
+  it("ne valide pas l'etape 2 sans l'etape 1, meme avec une specialite validee", () => {
     expect(
       evaluerAvancementBarettes([
         { ...decouvrir, isValidated: false },
@@ -85,7 +95,7 @@ describe("getBaretteVisibility", () => {
     expect(visibility.get("Etape_2")).toBe(false);
   });
 
-  it("affiche les deux barettes apres un badge d'etape 2", () => {
+  it("affiche les deux barettes apres une etape 2", () => {
     const visibility = getBaretteVisibility(true, true);
 
     expect(visibility.get("Etape_1")).toBe(true);

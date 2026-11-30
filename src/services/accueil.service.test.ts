@@ -35,7 +35,7 @@ const progression = vi.mocked(WpProgressionService, true);
 const etape = (
   id: string,
   wpValue: string | null,
-  type: "BADGE" | "JALON" = "BADGE",
+  type: "ETAPE2" | "JALON" = "ETAPE2",
 ) => ({
   id,
   number: id,

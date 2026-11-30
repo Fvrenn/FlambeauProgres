@@ -54,7 +54,7 @@ export default function ObjectifPanel({
     return (
       <div className="flex flex-col items-center py-8 gap-3 text-gray-500 text-md">
         <Icon className="text-6xl mb-4" icon="solar:tag-linear" />
-        <p>Sélectionnez un badge pour voir ses objectifs </p>
+        <p>Sélectionnez une étape pour voir ses objectifs </p>
       </div>
     );
   }
@@ -85,7 +85,7 @@ export default function ObjectifPanel({
           </h2>
           {selectedEtape.image_src && (
             <Image
-              alt={`Badge ${selectedEtape.name}`}
+              alt={`Écusson ${selectedEtape.name}`}
               className="shrink-0 object-contain"
               height={24}
               src={selectedEtape.image_src}

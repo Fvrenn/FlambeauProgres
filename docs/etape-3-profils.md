@@ -17,8 +17,8 @@ La numérotation suit la règle des lettres déjà établie sur la taxonomie de 
 (`3` + index de la lettre sur deux chiffres), voir [sync-progression-plateforme](./sync-progression-plateforme.md).
 Les couleurs (`#26bebc`, `#71b747`) sont échantillonnées directement dans les écussons.
 
-Seuls Leader et Formateur ont un écusson : le livret précise que le badge est remis « uniquement
-pour Leader et formateur », l'Expert recevant une étoile à poser sur le badge de la spécialité
+Seuls Leader et Formateur ont un écusson : le livret précise que l'écusson est remis « uniquement
+pour Leader et formateur », l'Expert recevant une étoile à poser sur l'écusson de la spécialité
 correspondante. C'est aussi pourquoi la bande d'icônes affiche un repli avec le numéro de l'étape
 quand `image_src` est nul.
 
@@ -87,7 +87,7 @@ La bande d'écussons de la chemise (`contentChemise.tsx`) affiche un sélecteur 
 au-dessus des écussons, dans les conditions décrites plus haut (profils déverrouillés ou livret à
 lire). Changer de niveau désélectionne l'étape courante, pour que le panneau de droite et la
 surbrillance 3D restent cohérents avec ce qui est affiché. Sur ordinateur, chaque onglet pagine ses
-écussons (`GrilleBadges.tsx`, 12 au plus par page selon la hauteur d'écran) ; sur téléphone, ils
+écussons (`GrilleEcussons.tsx`, 12 au plus par page selon la hauteur d'écran) ; sur téléphone, ils
 défilent sur une ligne.
 
 `/progression` n'a pas été séparée : les profils y apparaissent à la suite des spécialités.
@@ -117,7 +117,7 @@ défilent sur une ligne.
 Le livret décline l'Expert « pour chaque spécialité » et autorise plusieurs Experts par chef.
 `@@unique([chefId, etapeId])` et `@@unique([chefId, objectifId])` interdisent d'en représenter
 plusieurs sur une seule étape ; plutôt que d'ajouter une dimension « spécialité » à
-`ChefEtapeStatut` et `Justification`, **on crée une étape `BADGE` de niveau 3 par spécialité**
+`ChefEtapeStatut` et `Justification`, **on crée une étape `ETAPE3` par spécialité**
 (12 : `2b`, `2c`, `2e`…`2n`), chacune avec les mêmes objectifs `E1`–`E5` du livret (pas de `E0` : la spé correspondante est déjà exigée par la règle d'accès). Le schéma des
 justifications, des statuts, des fils et des notifications ne change pas.
 
@@ -162,12 +162,12 @@ règle devient « **sa** spé validée ».
       la règle de la phase 2). L'Expert reprend l'écusson de sa spé (le livret ne lui en donne pas,
       seulement une étoile à poser dessus) et porte une pastille étoile ; le tooltip affiche
       « Expert <spé> ». Où : migration `20261021130000_expert_ecusson` (`image_src` copié depuis la
-      spé), `prisma/seed.ts`, `GrilleBadges.tsx` (pastille `Profil Expert`). `/progression` liste les
+      spé), `prisma/seed.ts`, `GrilleEcussons.tsx` (pastille `Profil Expert`). `/progression` liste les
       Experts à la suite, sans changement.
 - [x] **Phase 4 — Page « Experts » pour la commission.** ✅ Fait — une section « Profils Expert » dans
       le sélecteur de contexte ne disait pas où se trouvait une action à faire parmi 12 entrées. La
       commission et le Coordinateur disposent d'une page `/referent/experts` : les mêmes trois listes
-      que le dashboard référent (réalisations à valider, en attente du chef, badges complets à
+      que le dashboard référent (réalisations à valider, en attente du chef, dossiers complets à
       réviser), **toutes spécialités confondues**, avec une colonne « Étape ». Une entrée « Experts »
       de la sidebar porte le nombre d'actions en attente (réalisations à évaluer pour la commission,
       dossiers à valider pour le Coordinateur). Les Experts ne figurent plus dans le sélecteur de
@@ -176,7 +176,7 @@ règle devient « **sa** spé validée ».
       `ReferentService.getDashboardExperts` / `compterActionsExperts` et `chefsAReviserPourEtape`
       (extrait de `getDashboard`) dans `src/services/referent.service.ts`, `ChefAReviser`
       (`src/types`), `referentSidebarItems` + `SidebarItem.compteur`, `ContextSwitcher.tsx`.
-      Comment : une seule requête par liste sur les étapes à `specialiteId` non nul ; le badge
+      Comment : une seule requête par liste sur les étapes à `specialiteId` non nul ; le dossier
       « à réviser » reste calculé par étape. Aucune demande formelle d'Expert (option A) : un chef
       apparaît dès sa première justification soumise.
       ⚠️ **Remplacé** par les espaces Commission Formation et Coordination nationale, qui couvrent
@@ -195,7 +195,7 @@ rôles `UserRole` traduisent ce circuit :
 | Rôle                    | Droits Admin | En plus                                          |
 | ----------------------- | ------------ | ------------------------------------------------ |
 | `COMMISSION_FORMATION`  | oui          | évalue les réalisations des étapes de niveau ≥ 3 |
-| `COORDINATEUR_NATIONAL` | oui          | valide le badge des étapes de niveau ≥ 3         |
+| `COORDINATEUR_NATIONAL` | oui          | valide les étapes de niveau ≥ 3          |
 
 Tout ce que fait `ADMIN`, ces deux rôles le font : `ROLES_ADMIN` et `ROLES_REFERENT`
 (`src/lib/roles.ts`) remplacent partout les comparaisons littérales `=== "ADMIN"`, y compris les
@@ -215,7 +215,7 @@ Ces deux rôles voient donc les profils `3b`/`3c` **sans assignation** : `getUse
 (`src/lib/auth-server.ts`) ajoute les étapes de niveau ≥ 3 à `etapesReferent`, ce qui alimente la
 sidebar et le sélecteur de contexte, et `canAccessJustification` / `suitEtape` les laissent ouvrir
 les fils et les tableaux de bord. C'est pourquoi le compteur « étapes sans référent » du tableau de
-bord admin ne compte que les badges gérés par assignation (niveaux 1 et 2).
+bord admin ne compte que les étapes 2, gérées par assignation.
 
 Les notifications suivent : `NotificationService.getEvaluateursEtape` ajoute les membres de la
 commission aux destinataires d'une étape de niveau ≥ 3, sans quoi une réalisation soumise sur `3b`
@@ -240,7 +240,7 @@ validation ». Dans l'app, pour une étape de niveau ≥ 3 :
    (`estEvaluateur` dans `DiscussionService.postMessage`, `peutEcrire` côté écran).
 3. **Le Coordinateur National est prévenu** (notification `DOSSIER_A_VALIDER` et email) dès que la
    commission valide la dernière pièce d'un dossier (`NotificationService.notifierDossierAValider`).
-4. **Il ne peut valider qu'un dossier complet** : `EtapeService.validateBadge` refuse tant que
+4. **Il ne peut valider qu'un dossier complet** : `EtapeService.validerEtape` refuse tant que
    toutes les compétences et réalisations ne sont pas validées (`estDossierComplet`). La règle vaut
    aussi pour l'étape 2, où le référent validait jusqu'ici sans contrôle serveur.
 5. **Personne ne valide son propre travail** : une réalisation, une compétence ou une étape.
@@ -252,11 +252,11 @@ partagent ce filtre.
 
 **Pas d'assignation sur l'étape 3 ni sur les jalons** : `etapeSeGereParAssignation` et
 `FILTRE_ETAPES_PAR_ASSIGNATION` (`src/lib/roles.ts`) limitent la page Assignations, le refus serveur
-d'`AssignationService.assign` et le compteur « étapes sans référent » aux badges des niveaux 1 et 2.
+d'`AssignationService.assign` et le compteur « étapes sans référent » aux étapes 2.
 
 ### Écarts restants avec le livret
 
-- **Badge et étoile.** Le livret remet le badge Leader / Formateur **au début** d'une réalisation,
+- **Écusson et étoile.** Le livret remet l'écusson Leader / Formateur **au début** d'une réalisation,
   puis une **étoile** et le 3ᵉ passant vert à la validation. L'app n'affiche l'écusson qu'une fois
   l'étape validée et ne connaît pas l'étoile.
 - **Accord préalable pour E4** (« à valider avec la commission si possible en amont ») : sans

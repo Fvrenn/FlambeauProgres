@@ -69,7 +69,7 @@ export function SuiviOnglets({
         />
         <StatCard
           icon="solar:medal-ribbon-linear"
-          label="Badges à remettre"
+          label="Écussons à remettre"
           value={compteurs.aRemettre}
           onSelect={() => choisir("a-remettre")}
         />

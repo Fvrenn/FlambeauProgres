@@ -42,7 +42,7 @@ const COLONNES = [
 const TYPES = [
   { key: "TOUT", label: "Tout" },
   { key: "REALISATION", label: "Réalisations" },
-  { key: "BADGE", label: "Badges" },
+  { key: "ETAPE", label: "Étapes" },
 ] as const;
 
 const formatteurDate = new Intl.DateTimeFormat("fr-FR", {
@@ -149,8 +149,8 @@ export function JournalTable({
       case "objet":
         return (
           <div className="flex items-center gap-2 max-w-96">
-            <Badge color={evenement.type === "BADGE" ? "secondary" : "default"}>
-              {evenement.type === "BADGE" ? "Badge" : "Réal."}
+            <Badge color={evenement.type === "ETAPE" ? "secondary" : "default"}>
+              {evenement.type === "ETAPE" ? "Étape" : "Réal."}
             </Badge>
             {evenement.justificationId ? (
               <Link

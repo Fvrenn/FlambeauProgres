@@ -1,3 +1,5 @@
+import type { TypeEtape } from "@prisma/client";
+
 type JalonNiveau = { id: string; niveau: number };
 
 type EtapeParcours = {
@@ -16,6 +18,8 @@ export type ContexteParcours = {
 
 export const NIVEAU_SPECIALITES = 2;
 export const NIVEAU_PROFILS = 3;
+
+export const TYPES_ETAPE_A_OBTENIR: TypeEtape[] = ["ETAPE2", "ETAPE3"];
 
 export const NUMERO_ETAPE_1 = "1";
 export const ILLUSTRATION_ETAPE_1 = {
@@ -57,6 +61,10 @@ export function jalonsImplicites(
     .map((jalon) => jalon.id);
 }
 
+export function estEtapeAObtenir(etape: { type: string }): boolean {
+  return TYPES_ETAPE_A_OBTENIR.some((type) => type === etape.type);
+}
+
 export function etapeEstDebloquee(
   niveauEtape: number,
   niveauMax: number,
@@ -69,10 +77,7 @@ export function auMoinsUneSpecialiteValidee(
   etapesValidees: Set<string>,
 ): boolean {
   return etapes.some(
-    (etape) =>
-      etape.niveau === NIVEAU_SPECIALITES &&
-      etape.type === "BADGE" &&
-      etapesValidees.has(etape.id),
+    (etape) => etape.type === "ETAPE2" && etapesValidees.has(etape.id),
   );
 }
 

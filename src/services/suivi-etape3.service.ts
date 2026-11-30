@@ -10,9 +10,8 @@ import {
   JUSTIFICATION_SUIVIE_INCLUDE,
 } from "@/services/referent.service";
 
-export const FILTRE_ETAPES_NIVEAU_3 = {
-  niveau: { gte: NIVEAU_ETAPE_3 },
-  type: "BADGE",
+export const FILTRE_ETAPES_ETAPE_3 = {
+  type: "ETAPE3",
   actif: true,
 } satisfies Prisma.EtapeWhereInput;
 
@@ -21,12 +20,12 @@ export class SuiviEtape3Service {
     const [justificationsAEvaluer, justificationsEnAttente] = await Promise.all(
       [
         prisma.justification.findMany({
-          where: { etape: FILTRE_ETAPES_NIVEAU_3, statut: "SOUMISE" },
+          where: { etape: FILTRE_ETAPES_ETAPE_3, statut: "SOUMISE" },
           include: JUSTIFICATION_SUIVIE_INCLUDE,
           orderBy: { soumiseAt: "asc" },
         }),
         prisma.justification.findMany({
-          where: { etape: FILTRE_ETAPES_NIVEAU_3, statut: "DEMANDE_PRECISION" },
+          where: { etape: FILTRE_ETAPES_ETAPE_3, statut: "DEMANDE_PRECISION" },
           include: JUSTIFICATION_SUIVIE_INCLUDE,
           orderBy: { updatedAt: "asc" },
         }),
@@ -42,13 +41,13 @@ export class SuiviEtape3Service {
 
   static compterEvaluations(): Promise<number> {
     return prisma.justification.count({
-      where: { etape: FILTRE_ETAPES_NIVEAU_3, statut: "SOUMISE" },
+      where: { etape: FILTRE_ETAPES_ETAPE_3, statut: "SOUMISE" },
     });
   }
 
   static getJustificationSuivie(justificationId: string) {
     return prisma.justification.findFirst({
-      where: { id: justificationId, etape: FILTRE_ETAPES_NIVEAU_3 },
+      where: { id: justificationId, etape: FILTRE_ETAPES_ETAPE_3 },
       include: JUSTIFICATION_SUIVIE_INCLUDE,
     });
   }
@@ -64,7 +63,7 @@ export class SuiviEtape3Service {
 
 async function dossiersCompletsEtape3(): Promise<ChefAReviser[]> {
   const etapes = await prisma.etape.findMany({
-    where: FILTRE_ETAPES_NIVEAU_3,
+    where: FILTRE_ETAPES_ETAPE_3,
     select: { id: true, name: true, niveau: true },
     orderBy: { ordre: "asc" },
   });

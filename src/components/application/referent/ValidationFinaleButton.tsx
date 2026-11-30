@@ -46,7 +46,7 @@ export default function ValidationFinaleButton({
         startContent={!isLoading && <Icon icon="solar:verified-check-linear" />}
         onPress={onOpen}
       >
-        Valider le badge complet
+        Valider l&apos;étape
       </Button>
       {erreur && (
         <p className="mt-2 text-xs text-danger" role="alert">
@@ -63,8 +63,8 @@ export default function ValidationFinaleButton({
               </ModalHeader>
               <ModalBody className="pt-4">
                 <p>
-                  Êtes-vous sûr de vouloir valider ce badge ? Cette action est
-                  définitive et enverra une notification au chef.
+                  Êtes-vous sûr de vouloir valider cette étape ? Cette action
+                  est définitive et enverra une notification au chef.
                 </p>
               </ModalBody>
               <ModalFooter>

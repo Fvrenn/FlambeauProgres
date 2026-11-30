@@ -31,7 +31,7 @@ export async function validateEtape(chefId: string, etapeId: string) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await EtapeService.validateBadge({
+    const result = await EtapeService.validerEtape({
       chefId: parsed.data.chefId,
       referentId: user.id,
       referentRole: user.role,

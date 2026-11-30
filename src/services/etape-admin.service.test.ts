@@ -48,11 +48,13 @@ describe("EtapeAdminService", () => {
     });
   });
 
-  it("ne liste que les badges, pas les jalons", async () => {
+  it("ne liste que les étapes 2 et 3, pas les jalons", async () => {
     await EtapeAdminService.list();
 
     expect(db.etape.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { type: "BADGE" } }),
+      expect.objectContaining({
+        where: { type: { in: ["ETAPE2", "ETAPE3"] } },
+      }),
     );
   });
 

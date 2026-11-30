@@ -54,10 +54,10 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 
 ### 1.2 Tableau de bord (`/`)
 
-- [ ] La chemise 3D s'affiche avec les badges et barettes obtenus (`contentChemise`).
+- [ ] La chemise 3D s'affiche avec les écussons et barettes obtenus (`contentChemise`).
 - [ ] La chemise correspond à la branche du chef (branche issue du profil WordPress), ou à la vue
       sans branche s'il n'en a pas.
-- [ ] Cliquer un badge de la chemise sélectionne l'étape et ouvre ses objectifs.
+- [ ] Cliquer un écusson de la chemise sélectionne l'étape et ouvre ses objectifs.
 - [ ] Arriver avec `/?etape=<id>` ouvre directement l'étape correspondante.
 - [ ] L'onglet « Objectif » liste les compétences et réalisations de l'étape sélectionnée, avec leur
       statut.
@@ -104,7 +104,7 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 
 ### 1.6 Progression (`/progression`)
 
-- [ ] La page liste les étapes de type badge débloquées, avec leur avancement (x/y objectifs).
+- [ ] La page liste les étapes 2 et 3 débloquées, avec leur avancement (x/y objectifs).
 - [ ] S'il reste un jalon bloquant, la page l'indique à la place de la liste et renvoie vers le
       tableau de bord.
 - [ ] Cliquer une carte d'étape ouvre cette étape sur le tableau de bord.
@@ -175,7 +175,7 @@ assignées. Il garde tout le §1.
 - [ ] La page liste tous les objectifs du chef pour l'étape, avec leur statut.
 - [ ] Le bouton de validation finale n'est actif que si le dossier est complet
       (`ValidationFinaleButton`).
-- [ ] Valider l'étape (`validateEtape`) attribue le badge, et le chef reçoit une notification.
+- [ ] Valider l'étape (`validateEtape`) marque l'étape comme obtenue, et le chef reçoit une notification.
 - [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
       votre propre étape »).
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
@@ -183,9 +183,9 @@ assignées. Il garde tout le §1.
 
 ### 2.4 Suivi (`/referent/suivi`)
 
-- [ ] Les onglets « En attente », « Badges à remettre » et « Historique » s'affichent.
+- [ ] Les onglets « En attente », « Écussons à remettre » et « Historique » s'affichent.
 - [ ] Le périmètre est limité aux étapes assignées au référent.
-- [ ] Un référent simple **ne peut pas** marquer un badge comme remis (droit réservé à
+- [ ] Un référent simple **ne peut pas** marquer un écusson comme remis (droit réservé à
       `ROLES_GESTION_REMISES`).
 
 ---
@@ -214,7 +214,7 @@ Accès : `COMMISSION_FORMATION` et `ADMIN` (`ROLES_ESPACE_COMMISSION`).
 
 ### 3.3 Suivi (`/commission/suivi`)
 
-- [ ] Les onglets « En attente », « Badges à remettre » et « Historique » couvrent **toutes** les
+- [ ] Les onglets « En attente », « Écussons à remettre » et « Historique » couvrent **toutes** les
       étapes.
 - [ ] La section d'analyse des validations s'affiche (graphiques, classement des groupes, journal).
 - [ ] Les filtres de l'analyse modifient bien les graphiques.
@@ -234,7 +234,7 @@ Accès : `COORDINATEUR_NATIONAL` et `ADMIN` (`ROLES_ESPACE_COORDINATION`).
 
 - [ ] La page liste les dossiers d'Étape 3 **entièrement évalués par la commission**, à valider.
 - [ ] Un dossier non entièrement évalué n'apparaît pas.
-- [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification et son badge.
+- [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification et voit son étape validée.
 - [ ] Le coordinateur ne peut pas valider sa propre étape.
 - [ ] Le compteur de validations du menu correspond au nombre réel.
 
@@ -242,12 +242,12 @@ Accès : `COORDINATEUR_NATIONAL` et `ADMIN` (`ROLES_ESPACE_COORDINATION`).
 
 - [ ] Le dossier Étape 3 d'un chef s'ouvre avec tous ses objectifs et leur statut.
 
-### 4.3 Suivi et remises de badges (`/coordination/suivi`)
+### 4.3 Suivi et remises d'écussons (`/coordination/suivi`)
 
 - [ ] Les trois onglets s'affichent sur l'ensemble des étapes.
-- [ ] Onglet « Badges à remettre » : marquer des badges comme remis fonctionne
-      (`marquerBadgesRemis`, `MarquerRemisModal`).
-- [ ] Retirer un badge d'une remise fonctionne (`retirerBadgeDeRemise`).
+- [ ] Onglet « Écussons à remettre » : marquer des écussons comme remis fonctionne
+      (`marquerEcussonsRemis`, `MarquerRemisModal`).
+- [ ] Retirer un écusson d'une remise fonctionne (`retirerEcussonDeRemise`).
 - [ ] Supprimer une remise fonctionne et demande confirmation via `ConfirmPopover` (jamais une
       boîte de dialogue du navigateur) (`supprimerRemise`).
 - [ ] L'historique des remises reflète les opérations précédentes.
@@ -287,8 +287,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ### 5.4 Fiche d'une étape (`/admin/etapes/[id]`)
 
-- [ ] Le badge de l'étape s'affiche ; déposer une image le remplace (`updateEtapeBadge`).
-- [ ] L'icône téléversée s'affiche ensuite partout où le badge apparaît
+- [ ] L'écusson de l'étape s'affiche ; déposer une image le remplace (`updateEtapeEcusson`).
+- [ ] L'icône téléversée s'affiche ensuite partout où l'écusson apparaît
       (`/api/etapes/icones/[fichier]`).
 - [ ] Un fichier d'un type non autorisé est refusé avec un message.
 - [ ] Changer la couleur de l'étape et la couleur des onglets fonctionne.

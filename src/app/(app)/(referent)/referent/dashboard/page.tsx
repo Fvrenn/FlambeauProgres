@@ -64,7 +64,7 @@ export default async function ReferentDashboardPage({
       <RafraichissementSurNotification signature={signature} />
       <ReferentDashboardClient
         chefsAReviser={chefsAReviser}
-        description="Justifications et badges de vos chefs à traiter."
+        description="Justifications et dossiers complets de vos chefs à traiter."
         espace="referent"
         justificationCiblee={justificationCiblee}
         justificationsAValider={justificationsAValider}

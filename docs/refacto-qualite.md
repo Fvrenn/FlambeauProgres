@@ -247,11 +247,14 @@ Les noms de tables ci-dessus sont ceux des `@@map`, pas ceux des modèles : `eta
 `remises_badges` (l. 171) — vérifiés. La colonne `remiseId` de `chef_etape_statuts` ne change pas (le
 nom du modèle lié change, pas la colonne).
 
-**Aucune hypothèse sur les données.** Le découpage des étapes 2 et 3 reproduit à l'identique le
-prédicat que le code applique déjà : `etapeEstEtape2` vaut `type === "BADGE" && !estNiveauEtape3(niveau)`
-et `estNiveauEtape3(niveau)` vaut `niveau >= 3` (`lib/roles.ts:67-112`). Quelles que soient les
-données en base, le sens de chaque ligne est conservé — il n'y a donc rien à répéter sur un dump de
-la production pour s'en assurer. Puis : `npx prisma migrate deploy`,
+**La migration ne suppose rien des données** : le découpage des étapes 2 et 3 reproduit à
+l'identique le prédicat que le code applique déjà (`etapeEstEtape2` vaut `type === "BADGE" &&
+!estNiveauEtape3(niveau)`, et `estNiveauEtape3(niveau)` vaut `niveau >= 3`, `lib/roles.ts:67-112`),
+donc le sens de chaque ligne est conservé. **Mais deux comparaisons du code passent de `niveau === 2`
+(ou `3`) & `BADGE` à `type` seul** : `auMoinsUneSpecialiteValidee` (`lib/parcours.ts`) et les listes
+des spécialités et des profils de `contentChemise.tsx`. Elles ne restent équivalentes que s'il n'existe
+aucun `BADGE` de niveau 0 ou 1 : vrai sur la base locale (12 de niveau 2, 14 de niveau 3), **à
+vérifier sur la production avant le déploiement** (voir la note de mise en ligne, point 0). Puis : `npx prisma migrate deploy`,
 `npx prisma generate`, et `npx prisma migrate diff --from-url "$DATABASE_URL"
 --to-schema-datamodel prisma/schema.prisma --script` doit répondre « empty migration ».
 **`npm run dev` doit être arrêté** (EPERM sur le `.dll` du *query engine*).
@@ -295,13 +298,20 @@ renommé, pas ses imports HeroUI), `admin/dashboard/page.tsx`, `admin/users/Clie
 La migration est une **porte à sens unique** : elle transforme les lignes (`'BADGE'` devient
 `'ETAPE2'` ou `'ETAPE3'`), donc revenir à l'image précédente sans restaurer la base ne fonctionnerait
 pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir représentable l'état
-impossible que l'ADR-0002 supprime. Trois lignes à donner au moment du pull (la CI construit et
+impossible que l'ADR-0002 supprime. Cinq points à donner au moment du pull (la CI construit et
 pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `Dockerfile:42`) :
 
+0. **Avant de tirer la nouvelle image, sur la base de production** : `SELECT type, niveau, COUNT(*)
+   FROM etapes GROUP BY type, niveau;`. Attendu : `JALON` aux niveaux 0, 1 et 3, `BADGE` aux niveaux 2
+   et 3 seulement. Un `BADGE` de niveau 0 ou 1 (ou supérieur à 3) fausserait deux comparaisons du code :
+   dans ce cas, ne pas déployer et prévenir.
 1. **Sauvegarder la base avant de lancer la nouvelle image** — c'est le seul plan de retour arrière.
 2. **Arrêter l'ancien conteneur avant de démarrer le nouveau**, sans recouvrement : pendant la
    migration, l'ancien code lirait des valeurs d'enum qu'il ne connaît pas.
 3. **Rien à lancer à la main** : la migration part avec le démarrage.
+4. **Si le démarrage échoue pendant la migration, ne pas relancer** : MySQL ne défait pas les
+   instructions DDL déjà exécutées, la base peut donc être à moitié migrée et Prisma refusera la
+   migration suivante tant qu'elle est marquée échouée. Restaurer la sauvegarde du point 1.
 
 Cette note est **écrite ici** et **reprise en tête de la phase 3**, puisque tout part en une seule
 mise en ligne.
@@ -332,8 +342,100 @@ existante est toujours lisible dans l'historique.
 Aucun. Zone de renommage pur : si un test échoue autrement que par un nom, c'est un bug trouvé, à
 noter ici et à traiter dans sa zone.
 
-- [ ] Zone 0 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 0 terminée — **code et migration faits (30/11/2026), passe manuelle en attente** : la case
+      se coche après les tests manuels de « Fonctionnalités concernées » (règle 9).
+
+      ✅ Fait — **Quoi.** `TypeEtape` vaut `JALON | ETAPE2 | ETAPE3` ; l'objet remis est l'**écusson** ;
+      « badge » ne désigne plus que le composant d'interface HeroUI. Aucun autre écart n'est corrigé.
+
+      **Migration** (`prisma/migrations/20261130120000_vocabulaire_etape2_etape3_ecusson/`). Huit
+      instructions et non cinq : un `RENAME TABLE` laisse à l'index et à la clé étrangère de la table
+      leurs anciens noms (`remises_badges_creeParId_idx` / `_fkey`), alors que Prisma attend
+      `remises_ecussons_*` ; sans `DROP FOREIGN KEY`, `RENAME INDEX` et `ADD CONSTRAINT`, la vérification
+      « empty migration » échoue. Appliquée sur la base locale : avant 12 `BADGE` de niveau 2 et 14 de
+      niveau 3 ; après 12 `ETAPE2`, 14 `ETAPE3`, 3 `JALON` inchangés ; `remises_ecussons` vide ;
+      `migrate diff` répond « empty migration ». Le seul endroit où `BADGE` était stocké est
+      `etapes.type` (recherche dans toutes les colonnes texte, enum et JSON, aucune vue, routine ni
+      trigger). La note de mise en ligne (sauvegarde en premier) est complétée d'un point 4.
+
+      **Migration de données** (`20261130130000_description_etape1_ecussons`). La description de
+      l'Étape 1, affichée à l'écran, disait « …pour débloquer les badges de l'Étape 2 » : elle dit
+      maintenant « écussons ». Un `UPDATE … REPLACE` limité à cette phrase (une description modifiée à
+      la main ne serait pas écrasée), pour que la production soit corrigée au déploiement ; `seed.ts`
+      porte le même texte. Plus aucune description en base ne contient « badge ».
+
+      **Où.** `prisma/schema.prisma`, `prisma/seed.ts` (`type: "ETAPE3"` sur Formateur, Leader et les
+      Experts : le nouveau défaut `ETAPE2` créerait sinon l'état impossible que l'ADR supprime) ;
+      `lib/roles.ts` (+ test), `lib/parcours.ts` (+ test), `lib/chemise-parts.ts`, `lib/analytics.ts`,
+      `lib/suivi.ts` ; `services/` (`suivi`, `suivi-etape3`, `etape`, `etape-admin`, `etape-filtres` (nouveau, + test), `assignation`,
+      `admin-dashboard`, `analytics`, `referent`) ; `actions/suivi/remise.actions.ts`,
+      `actions/etape/etape.actions.ts`, `admin/_actions/etape.actions.ts` ; une vingtaine de
+      composants (suivi, référent, chemise, admin étapes) ; docs vivantes (`README.md`,
+      `fonctionnalites.md`, `suivi-remises-ecussons.md` renommé, `etape-3-profils.md`,
+      `espaces-commission-coordination.md`, `sync-progression-plateforme.md`).
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - `validateBadge` devient **`validerEtape`**, pas `validerEtape2` (nom donné par l'ADR) : la
+        méthode sert aussi l'Étape 3 (validation par le Coordinateur National, test à l'appui).
+      - Là où le code disait `type === "BADGE"` **seul**, il visait les **deux** types : il dispose
+        maintenant d'un nom, « étape à obtenir » (`GLOSSARY.md`), par opposition au Jalon qu'on
+        franchit. Ne pas le remplacer par `ETAPE2` seul. Le prédicat pur `estEtapeAObtenir` et la liste
+        `TYPES_ETAPE_A_OBTENIR` vivent dans `lib/parcours.ts` (importé par des composants client) ; le
+        fragment `where` Prisma `FILTRE_ETAPES_A_OBTENIR` vit côté serveur, dans
+        `services/etape-filtres.service.ts` (la carte D reproche déjà à `lib/` de porter des
+        fragments Prisma). `FILTRE_ETAPES_PAR_ASSIGNATION` est resté dans `lib/roles.ts` : même défaut,
+        à déplacer au même endroit en zone 7. Zone 4 : `lib/parcours.ts` n'est donc plus intact, il a
+        gagné ces deux symboles ici, à la demande.
+      - Les conditions `type + niveau` sont des égalités sur `type` : `FILTRE_ETAPES_PAR_ASSIGNATION`
+        vaut `{ type: "ETAPE2" }`, `FILTRE_ETAPES_NIVEAU_3` devient `FILTRE_ETAPES_ETAPE_3`
+        (`{ type: "ETAPE3", actif: true }`). Cela suppose qu'aucun `ETAPE2` n'existe au niveau 3 ni
+        aucun au niveau 0 ou 1 : vrai en base (12 au niveau 2) et dans le seed ; aucun écran ne
+        crée d'étape.
+      - Journal d'analytique : évènement `BADGE` → `ETAPE`, KPI `badges` → `etapesValidees`, libellés
+        « Badge complet » / « Badges » → « Étape complète » / « Étapes ».
+      - Écrans du référent : « Badge complet » → « Dossier complet », « Réviser le badge » →
+        « Réviser le dossier », « Valider le badge complet » → « Valider l'étape ». Écrans de remise :
+        « écusson(s) ».
+      - **`GrilleBadges.tsx` n'importait pas le `Badge` de HeroUI** (seulement `Tooltip`), contrairement
+        à ce que disaient l'ADR-0002 et le plan : tout le fichier est renommé `GrilleEcussons.tsx`. Les
+        quatre autres fichiers de la liste, eux, l'importent bien.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE.** Corrigés : « Étape complète » → « Étape
+      validée » dans le journal (« complet » est réservé au dossier), formatage du schéma
+      (`prisma format`), nom du filtre `filtreEcussons` dans `getRemises`, « Sélectionnez une étape »
+      dans `ObjectifPanel` (les objectifs sont ceux de l'étape), `satisfies Prisma.EtapeWhereInput`
+      sur le filtre, et trois tests qui portent des décisions jusque-là muettes (une étape 3 validée
+      allume aussi le passant de l'Étape 2 ; le compteur d'étapes de l'admin couvre les étapes 2 et 3).
+      **Laissés, avec leur raison :**
+      - L'action `validateEtape` garde son nom (le service s'appelle `validerEtape`) : le fichier est
+        retouché en zone 1 (`"role" in user`), c'est le bon moment de la renommer.
+      - `estEtapeAObtenir` accepte `{ type: string }` et non `TypeEtape` : `EtapeAvancement`
+        (`chemise-parts.ts`), fichier de la branche `feature/chemise-3d`, type `type` en `string`.
+      - Trois domiciles pour les filtres d'étapes (`lib/roles.ts`, `etape-filtres.service.ts`,
+        `suivi-etape3.service.ts`) et un fichier `.service` sans classe : à regrouper en zone 7.
+      - « Étape 3 » désigne dans `lib/roles.ts` (`estNiveauEtape3`, `consulteEtape3`) un **niveau**
+        ≥ 3, Jalon Servir compris, alors que le type `ETAPE3` l'exclut : deux sens du même mot, à
+        traiter avec l'ADR-0001 (zone 1).
+      - `layout.tsx` (« l'acquisition d'écussons ») garde le mot, comme la description de l'Étape 1.
+      - **À corriger dans l'ADR-0002** (non fait, c'est votre document) : la liste des renommages dit
+        `validateBadge` → `validerEtape2` (c'est `validerEtape`), et « l'état impossible `ETAPE2` au
+        niveau 3 cesse d'être représentable » est trop fort : la base l'accepte, seule l'absence de
+        champ `niveau` dans l'admin empêche d'en créer.
+      - Les notifications déjà enregistrées gardent leur titre « Badge validé ! » ; aucune migration ne
+        les réécrit.
+
+      **Restes de « badge » laissés volontairement.** `components/ui/badge.tsx` et les quatre fichiers
+      HeroUI de l'ADR ; `chemiseModel.tsx` (`selectedBadge`, `badgeActive`, préfixe `badge_` : noms de
+      nœuds Blender, et fichier de la branche `feature/chemise-3d`) ; `BADGE_HALF_WIDTH` de
+      `ProgressBar.tsx` (une pastille d'interface) ; `JalonBadge.tsx` (carte d'un Jalon, hors liste de
+      l'ADR : un nom à choisir, zone 7) ; les anciennes migrations (checksum Prisma) ; les docs
+      historiques (`audit-qualite.md`, `nettoyage-code.md`) et `chemise.md` (nœuds Blender).
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle.** Départ et arrivée identiques :
+      `tsc` OK, ESLint 19 erreurs et 96 avertissements (mêmes règles, mêmes comptes), Knip 7 exports
+      inutiles, `next build` OK ; Vitest 378 → 384 tests verts (`lib/parcours.test.ts`, `lib/chemise-parts.test.ts`, `services/admin-dashboard.service.test.ts`,
+      `services/etape-filtres.service.test.ts`). Les 19
+      erreurs et les 7 exports relèvent des zones 2, 3, 4 et 7 et restent à leur place.
 
 ---
 
@@ -657,7 +759,7 @@ règles)** et **4b (carte H, le suivi)** si nécessaire.
   côté client `AUTO_VALIDEE` vs `SOUMISE`, `valideeAt`, `soumiseAt` — la règle est écrite deux fois
   (audit §4.4). À extraire en fonction pure partagée dans `lib/` (le composant réutilise déjà
   `competenceSoumiseAEvaluation`, donc seule la construction du statut est à factoriser).
-- Code mort Knip de cette zone : `BadgeARemettreLigne` (`components/suivi/ARemettre.tsx:29`),
+- Code mort Knip de cette zone : `EcussonARemettreLigne` (ex-`BadgeARemettreLigne`) (`components/suivi/ARemettre.tsx:29`),
   `LigneAttenteDatee` (`components/suivi/EnAttente.tsx:33`), `RemisePassee`
   (`components/suivi/Historique.tsx:17`).
 - `set-state-in-effect` de cette zone : `ObjectifModal.tsx:65`, `ObjectifPanel.tsx:44`,

@@ -143,7 +143,7 @@ export async function chefsAReviserPourEtape(etape: {
   name: string;
   niveau: number;
 }): Promise<ChefAReviser[]> {
-  const [totaux, validations, badgesValides] = await Promise.all([
+  const [totaux, validations, statutsValides] = await Promise.all([
     prisma.objectif.groupBy({
       by: ["type"],
       where: { etapeId: etape.id },
@@ -162,7 +162,7 @@ export async function chefsAReviserPourEtape(etape: {
     }),
   ]);
 
-  const dejaValides = new Set(badgesValides.map(({ chefId }) => chefId));
+  const dejaValides = new Set(statutsValides.map(({ chefId }) => chefId));
   const chefsIds = chefsAyantToutValide(
     validations.map(({ chefId, objectif }) => ({
       chefId,

@@ -77,12 +77,12 @@ export default function RevisionClient({
                   size="sm"
                   variant="flat"
                 >
-                  Badge complet
+                  Dossier complet
                 </Chip>
               )}
             </div>
             <p className="text-default-500">
-              Badge concerné :{" "}
+              Étape concernée :{" "}
               <span className="font-medium text-foreground">{etape.name}</span>
             </p>
           </div>
@@ -175,7 +175,7 @@ export default function RevisionClient({
             <span className="font-medium">Tout semble correct ?</span>
             <span className="text-xs text-default-500">
               {peutValider
-                ? "Validez le badge pour notifier le chef."
+                ? "Validez l'étape pour notifier le chef."
                 : refusValidation}
             </span>
           </div>

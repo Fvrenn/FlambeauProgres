@@ -26,7 +26,7 @@ import { comparerGroupes, nomGroupe, versCsvARemettre } from "@/lib/suivi";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
 import { Button, CLASSES_TABLEAU, Input } from "@/components/ui";
 
-export type BadgeARemettreLigne = {
+export type EcussonARemettreLigne = {
   id: string;
   valideeAt: Date | null;
   chef: {
@@ -44,19 +44,19 @@ const TOUS = "tous";
 const COLONNES = [
   { key: "chef", label: "Chef" },
   { key: "groupe", label: "Groupe" },
-  { key: "badge", label: "Badge" },
+  { key: "ecusson", label: "Écusson" },
   { key: "valideeAt", label: "Validé le" },
   { key: "valideePar", label: "Validé par" },
 ];
 
 type ARemettreProps = {
-  badges: BadgeARemettreLigne[];
+  ecussons: EcussonARemettreLigne[];
   remisesExistantes: RemiseExistante[];
   peutGerer: boolean;
 };
 
 export function ARemettre({
-  badges,
+  ecussons,
   remisesExistantes,
   peutGerer,
 }: ARemettreProps) {
@@ -68,21 +68,21 @@ export function ARemettre({
 
   const groupes = React.useMemo(
     () =>
-      [...new Set(badges.map(({ chef }) => nomGroupe(chef)))].sort(
+      [...new Set(ecussons.map(({ chef }) => nomGroupe(chef)))].sort(
         comparerGroupes,
       ),
-    [badges],
+    [ecussons],
   );
 
   const filtres = React.useMemo(() => {
     const terme = recherche.trim().toLowerCase();
 
-    return badges
+    return ecussons
       .filter(
-        (badge) =>
-          (groupe === TOUS || nomGroupe(badge.chef) === groupe) &&
+        (ecusson) =>
+          (groupe === TOUS || nomGroupe(ecusson.chef) === groupe) &&
           (!terme ||
-            [badge.chef.name, badge.etape.name].some((texte) =>
+            [ecusson.chef.name, ecusson.etape.name].some((texte) =>
               texte.toLowerCase().includes(terme),
             )),
       )
@@ -91,7 +91,7 @@ export function ARemettre({
           comparerGroupes(nomGroupe(a.chef), nomGroupe(b.chef)) ||
           a.chef.name.localeCompare(b.chef.name, "fr"),
       );
-  }, [badges, groupe, recherche]);
+  }, [ecussons, groupe, recherche]);
 
   const statutIds = React.useMemo(
     () =>
@@ -104,8 +104,9 @@ export function ARemettre({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-tiny text-default-500">
-        Badges validés dans Flambeaux Progrès et pas encore remis. Ceux importés
-        de la plateforme sont considérés comme déjà remis.
+        Écussons dont l&apos;étape est validée dans Flambeaux Progrès et pas
+        encore remis. Ceux importés de la plateforme sont considérés comme déjà
+        remis.
       </p>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -129,7 +130,7 @@ export function ARemettre({
           <Input
             isClearable
             className="sm:max-w-72"
-            placeholder="Chef, badge…"
+            placeholder="Chef, écusson…"
             startContent={<Icon icon="solar:magnifer-linear" />}
             value={recherche}
             onClear={() => setRecherche("")}
@@ -145,7 +146,7 @@ export function ARemettre({
             onClick={() =>
               telechargerCsv(
                 versCsvARemettre(filtres),
-                `badges-a-remettre-${new Date().toISOString().slice(0, 10)}.csv`,
+                `ecussons-a-remettre-${new Date().toISOString().slice(0, 10)}.csv`,
               )
             }
           >
@@ -168,7 +169,7 @@ export function ARemettre({
       </div>
 
       <Table
-        aria-label="Badges à remettre"
+        aria-label="Écussons à remettre"
         classNames={CLASSES_TABLEAU}
         selectedKeys={selection}
         selectionMode={peutGerer ? "multiple" : "none"}
@@ -179,35 +180,35 @@ export function ARemettre({
             <TableColumn key={colonne.key}>{colonne.label}</TableColumn>
           )}
         </TableHeader>
-        <TableBody emptyContent="Aucun badge à remettre" items={filtres}>
-          {(badge) => (
-            <TableRow key={badge.id}>
+        <TableBody emptyContent="Aucun écusson à remettre" items={filtres}>
+          {(ecusson) => (
+            <TableRow key={ecusson.id}>
               <TableCell>
-                <CelluleUtilisateur utilisateur={badge.chef} />
+                <CelluleUtilisateur utilisateur={ecusson.chef} />
               </TableCell>
-              <TableCell>{nomGroupe(badge.chef)}</TableCell>
+              <TableCell>{nomGroupe(ecusson.chef)}</TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  {badge.etape.image_src && (
+                  {ecusson.etape.image_src && (
                     <Image
                       alt=""
                       className="shrink-0 object-contain"
                       height={24}
-                      src={badge.etape.image_src}
+                      src={ecusson.etape.image_src}
                       width={24}
                     />
                   )}
-                  <span className="font-medium">{badge.etape.name}</span>
+                  <span className="font-medium">{ecusson.etape.name}</span>
                 </div>
               </TableCell>
               <TableCell>
                 <span className="tabular-nums">
-                  {badge.valideeAt
-                    ? formatteurJour.format(badge.valideeAt)
+                  {ecusson.valideeAt
+                    ? formatteurJour.format(ecusson.valideeAt)
                     : "—"}
                 </span>
               </TableCell>
-              <TableCell>{badge.valideePar?.name ?? "—"}</TableCell>
+              <TableCell>{ecusson.valideePar?.name ?? "—"}</TableCell>
             </TableRow>
           )}
         </TableBody>

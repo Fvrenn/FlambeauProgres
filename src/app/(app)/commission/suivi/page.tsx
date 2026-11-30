@@ -18,7 +18,7 @@ export default async function SuiviPage({ searchParams }: SuiviPageProps) {
 
   return (
     <SuiviValidations
-      description="Ce qui reste à traiter, les badges à remettre et l'historique des remises, pour toutes les étapes."
+      description="Ce qui reste à traiter, les écussons à remettre et l'historique des remises, pour toutes les étapes."
       espace="commission"
       perimetre="tout"
       peutGerer={peutGererRemises(user.role)}

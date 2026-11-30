@@ -40,7 +40,7 @@ export function debutPeriode(
   return new Date(maintenant.getTime() - jours * 24 * 60 * 60 * 1000);
 }
 
-type TypeValidation = "REALISATION" | "BADGE";
+type TypeValidation = "REALISATION" | "ETAPE";
 
 export type ValidationEvent = {
   id: string;
@@ -102,7 +102,7 @@ export function agregerParEtape(evenements: ValidationEvent[]): StatComptee[] {
 export type Kpis = {
   total: number;
   realisations: number;
-  badges: number;
+  etapesValidees: number;
   referentsActifs: number;
   chefsConcernes: number;
   etapesConcernees: number;
@@ -114,7 +114,8 @@ export function calculerKpis(evenements: ValidationEvent[]): Kpis {
     realisations: evenements.filter(
       (evenement) => evenement.type === "REALISATION",
     ).length,
-    badges: evenements.filter((evenement) => evenement.type === "BADGE").length,
+    etapesValidees: evenements.filter((evenement) => evenement.type === "ETAPE")
+      .length,
     referentsActifs: new Set(evenements.map((e) => e.referentId)).size,
     chefsConcernes: new Set(evenements.map((e) => e.chefId)).size,
     etapesConcernees: new Set(evenements.map((e) => e.etapeId)).size,

@@ -127,7 +127,7 @@ async function main() {
       wpValue: "101",
       name: "Découvrir",
       description:
-        "Étape 1 du Parcours du Chef. Une fois validée par ton Chef de Groupe, certifie-la pour débloquer les badges de l'Étape 2.",
+        "Étape 1 du Parcours du Chef. Une fois validée par ton Chef de Groupe, certifie-la pour débloquer les écussons de l'Étape 2.",
       couleur: "#c0703c",
       ordre: 0,
       niveau: 1,
@@ -1134,6 +1134,7 @@ async function main() {
       image_src: "/etapes/3b-profil_formateur.png",
       ordre: 2,
       niveau: 3,
+      type: "ETAPE3",
       objectifs: {
         create: [
           {
@@ -1200,6 +1201,7 @@ async function main() {
       image_src: "/etapes/3c-profil_leader.png",
       ordre: 3,
       niveau: 3,
+      type: "ETAPE3",
       objectifs: {
         create: [
           {
@@ -1311,6 +1313,7 @@ async function main() {
         couleur: specialite.couleur,
         ordre: 4 + index,
         niveau: 3,
+        type: "ETAPE3",
         specialiteId: specialite.id,
         objectifs: { create: [...OBJECTIFS_EXPERT] },
       },

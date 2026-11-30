@@ -18,7 +18,7 @@ type EtapesClientPageProps = {
 };
 
 const columns: Column[] = [
-  { key: "badge", label: "BADGE", sortable: false },
+  { key: "ecusson", label: "ÉCUSSON", sortable: false },
   { key: "name", label: "NOM", sortable: true },
   { key: "objectifs", label: "OBJECTIFS", sortable: true },
   { key: "actions", label: "ACTIONS" },
@@ -42,7 +42,7 @@ export default function EtapesClientPage({ etapes }: EtapesClientPageProps) {
   const renderCell = React.useCallback(
     (etape: AdminEtapeListItem, columnKey: React.Key) => {
       switch (columnKey) {
-        case "badge":
+        case "ecusson":
           return (
             <div className="w-12 h-12 rounded-lg flex items-center justify-center overflow-hidden">
               {etape.image_src ? (

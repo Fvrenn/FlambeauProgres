@@ -1,4 +1,4 @@
-import type { UserRole } from "@prisma/client";
+import type { TypeEtape, UserRole } from "@prisma/client";
 
 export const NIVEAU_ETAPE_3 = 3;
 
@@ -100,16 +100,10 @@ export function peutValiderEtape(
   return estReferent(role) && estAssigne;
 }
 
-export const FILTRE_ETAPES_PAR_ASSIGNATION = {
-  type: "BADGE",
-  niveau: { lt: NIVEAU_ETAPE_3 },
-} as const;
+export const FILTRE_ETAPES_PAR_ASSIGNATION = { type: "ETAPE2" } as const;
 
-export function etapeSeGereParAssignation(etape: {
-  type: string;
-  niveau: number;
-}): boolean {
-  return etape.type === "BADGE" && !estNiveauEtape3(etape.niveau);
+export function etapeSeGereParAssignation(etape: { type: TypeEtape }): boolean {
+  return etape.type === "ETAPE2";
 }
 
 export function competenceSoumiseAEvaluation(niveau: number): boolean {

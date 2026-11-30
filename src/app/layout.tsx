@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: `%s - Flambeaux Progrès`,
   },
   description:
-    "Application de suivi pédagogique des Chefs Flambeaux pour l'acquisition de badges, compétences et réalisations.",
+    "Application de suivi pédagogique des Chefs Flambeaux pour l'acquisition d'écussons, compétences et réalisations.",
   icons: {
     icon: [
       { url: "/favicon/favicon.ico", sizes: "any" },

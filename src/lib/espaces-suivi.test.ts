@@ -38,7 +38,7 @@ describe("lienDossier", () => {
 });
 
 describe("lienRetourDossier", () => {
-  it("revient sur l'onglet des badges à réviser côté référent", () => {
+  it("revient sur l'onglet des dossiers complets à réviser côté référent", () => {
     expect(lienRetourDossier("referent", "e1")).toBe(
       "/referent/dashboard?etapeId=e1&tab=a-reviser",
     );

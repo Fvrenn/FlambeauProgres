@@ -15,7 +15,7 @@ vi.mock("@/services/etape.service", () => ({ EtapeService: {} }));
 import { prisma } from "@/lib/prisma";
 import { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 import {
-  FILTRE_ETAPES_NIVEAU_3,
+  FILTRE_ETAPES_ETAPE_3,
   SuiviEtape3Service,
 } from "@/services/suivi-etape3.service";
 
@@ -44,13 +44,9 @@ beforeEach(() => {
   db.user.findMany.mockResolvedValue([{ id: "complet" }] as never);
 });
 
-describe("FILTRE_ETAPES_NIVEAU_3", () => {
+describe("FILTRE_ETAPES_ETAPE_3", () => {
   it("couvre toute l'Étape 3 hors jalon, Experts comme profils", () => {
-    expect(FILTRE_ETAPES_NIVEAU_3).toEqual({
-      niveau: { gte: 3 },
-      type: "BADGE",
-      actif: true,
-    });
+    expect(FILTRE_ETAPES_ETAPE_3).toEqual({ type: "ETAPE3", actif: true });
   });
 });
 
@@ -59,7 +55,7 @@ describe("SuiviEtape3Service.getEvaluations", () => {
     await SuiviEtape3Service.getEvaluations("COMMISSION_FORMATION");
 
     expect(db.justification.findMany).toHaveBeenCalledWith({
-      where: { etape: FILTRE_ETAPES_NIVEAU_3, statut: "SOUMISE" },
+      where: { etape: FILTRE_ETAPES_ETAPE_3, statut: "SOUMISE" },
       include: JUSTIFICATION_SUIVIE_INCLUDE,
       orderBy: { soumiseAt: "asc" },
     });
@@ -81,7 +77,7 @@ describe("SuiviEtape3Service.getJustificationSuivie", () => {
     await SuiviEtape3Service.getJustificationSuivie("j1");
 
     expect(db.justification.findFirst).toHaveBeenCalledWith({
-      where: { id: "j1", etape: FILTRE_ETAPES_NIVEAU_3 },
+      where: { id: "j1", etape: FILTRE_ETAPES_ETAPE_3 },
       include: JUSTIFICATION_SUIVIE_INCLUDE,
     });
   });
@@ -94,7 +90,7 @@ describe("SuiviEtape3Service.getDossiersAValider", () => {
       { chef: { id: "complet" }, etapeId: "f1", etapeName: "Formateur" },
     ]);
     expect(db.etape.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: FILTRE_ETAPES_NIVEAU_3 }),
+      expect.objectContaining({ where: FILTRE_ETAPES_ETAPE_3 }),
     );
   });
 
@@ -109,7 +105,7 @@ describe("SuiviEtape3Service.compterEvaluations", () => {
 
     expect(await SuiviEtape3Service.compterEvaluations()).toBe(3);
     expect(db.justification.count).toHaveBeenCalledWith({
-      where: { etape: FILTRE_ETAPES_NIVEAU_3, statut: "SOUMISE" },
+      where: { etape: FILTRE_ETAPES_ETAPE_3, statut: "SOUMISE" },
     });
   });
 });

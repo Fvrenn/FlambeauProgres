@@ -1,5 +1,7 @@
 import type { Branche } from "@/lib/wordpress-profile";
 
+import { estEtapeAObtenir } from "@/lib/parcours";
+
 const EPAULETTES_PAR_BRANCHE: Record<Branche, string[]> = {
   F: ["Epaulette branche F gauche", "Epaulette branche F droite"],
   PF: ["Epaulette branche PF gauche", "Epaulette branche PF droite"],
@@ -37,7 +39,7 @@ export function evaluerAvancementBarettes(etapes: EtapeAvancement[]): {
   const etape2Validee =
     etape1Validee &&
     etapes.some(
-      (etape) => etape.type === "BADGE" && etape.isValidated === true,
+      (etape) => estEtapeAObtenir(etape) && etape.isValidated === true,
     );
 
   return { etape1Validee, etape2Validee };

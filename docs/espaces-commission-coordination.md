@@ -13,7 +13,7 @@ Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape
 
 - les deux rôles suivent toute l'Étape 3 dans la **vue Référent** (« Étapes suivies » pour
   Formateur et Leader, onglet « Experts » pour les Experts) et y voient les **mêmes trois listes**
-  (réalisations à valider, en attente du chef, badges complets à réviser) ;
+  (réalisations à valider, en attente du chef, dossiers complets à réviser) ;
 - l'onglet « Experts » s'affiche dans la barre de la vue Référent, même sur une étape sans rapport
   (ex. Branche Petits Flambeaux).
 
@@ -50,12 +50,12 @@ Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape
       (`src/config/navigation.ts`) ; entrées « Commission Formation » et « Coordination nationale »
       dans `ContextSwitcher.tsx`. Comment : l'Analyse est extraite dans `src/components/analyse/`
       (`AnalyseValidations`), servie par `/commission/analyse` et `/coordination/analyse` (devenus
-      l'onglet Historique de `/…/suivi`, voir [suivi-remises-badges](./suivi-remises-badges.md)) ;
+      l'onglet Historique de `/…/suivi`, voir [suivi-remises-ecussons](./suivi-remises-ecussons.md)) ;
       `FiltresBar` reprend le chemin courant au lieu d'une adresse en dur.
 - [x] **Phase 2 — Commission : Évaluations.** ✅ Fait — `/commission/evaluations` (réalisations
       soumises et en attente du chef de toute l'Étape 3, lien direct `?justification=`) et
       `/commission/dossier` (« Voir son étape »). Où : `SuiviEtape3Service`
-      (`src/services/suivi-etape3.service.ts`, filtre `FILTRE_ETAPES_NIVEAU_3` : niveau ≥ 3, badge,
+      (`src/services/suivi-etape3.service.ts`, filtre `FILTRE_ETAPES_ETAPE_3` : type `ETAPE3`,
       actif), compteur « Évaluations » calculé dans `src/app/(app)/layout.tsx`. Comment :
       `ReferentDashboardClient` et ses sous-composants passent dans
       `src/components/application/referent/` ; chaque liste y devient facultative (onglets et
@@ -76,7 +76,7 @@ Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape
       est remplacé par `consulteEtape3`.
 - [x] **Phase 5 — Liens et notifications.** ✅ Fait — `evaluateurThreadUrl` (référent pour les
       niveaux 1–2, Commission pour l'Étape 3) et `dossierAValiderUrl` (Coordination) dans
-      `src/lib/links.ts`, utilisés par `notification.service.ts` ; `validateBadge` renvoie le niveau
+      `src/lib/links.ts`, utilisés par `notification.service.ts` ; `validerEtape` renvoie le niveau
       pour que `validateEtape` redirige vers l'espace d'origine et rafraîchisse tout le layout
       (compteurs) ; le journal de l'Analyse ouvre les réalisations de l'Étape 3 dans l'espace où
       l'on se trouve (`ValidationEvent.etapeNiveau`). Vérifié dans le navigateur avec les rôles

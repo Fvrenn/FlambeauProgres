@@ -7,7 +7,7 @@ import React from "react";
 import { Chip, Tooltip, Breadcrumbs, BreadcrumbItem } from "@heroui/react";
 
 import ObjectifModal from "../_components/ObjectifModal";
-import { updateEtapeBadge } from "../../_actions/etape.actions";
+import { updateEtapeEcusson } from "../../_actions/etape.actions";
 import { deleteObjectif } from "../../_actions/objectif.actions";
 
 import { Icon } from "@/lib/icons";
@@ -39,8 +39,8 @@ export default function EtapeDetailClientPage({
   const [couleur, setCouleur] = React.useState(
     etape.couleur || DEFAULT_ETAPE_COLOR,
   );
-  const [isSavingBadge, setIsSavingBadge] = React.useState(false);
-  const [erreurBadge, setErreurBadge] = React.useState<string | null>(null);
+  const [isSavingEcusson, setIsSavingEcusson] = React.useState(false);
+  const [erreurEcusson, setErreurEcusson] = React.useState<string | null>(null);
 
   const handleEdit = (objectif: Objectif) => {
     setSelectedObjectif(objectif);
@@ -52,20 +52,20 @@ export default function EtapeDetailClientPage({
     setIsModalOpen(true);
   };
 
-  const handleSaveBadge = async () => {
-    setIsSavingBadge(true);
-    setErreurBadge(null);
+  const handleSaveEcusson = async () => {
+    setIsSavingEcusson(true);
+    setErreurEcusson(null);
 
-    const result = await updateEtapeBadge(
+    const result = await updateEtapeEcusson(
       etape.id,
       couleur,
       icone ?? undefined,
     );
 
-    setIsSavingBadge(false);
+    setIsSavingEcusson(false);
 
     if (!result.success) {
-      setErreurBadge(result.error ?? "Une erreur est survenue");
+      setErreurEcusson(result.error ?? "Une erreur est survenue");
 
       return;
     }
@@ -149,7 +149,7 @@ export default function EtapeDetailClientPage({
 
       <div className="flex flex-col md:flex-row gap-6 items-start">
         <div className="w-full md:w-1/3 flex flex-col gap-4 p-6 rounded-[22px] bg-[#FAF6EB]">
-          <h2 className="text-[15px] font-bold">Badge de l'étape</h2>
+          <h2 className="text-[15px] font-bold">Écusson de l'étape</h2>
           <FileDropzone
             aide="PNG uniquement, 1 Mo maximum"
             apercuActuel={etape.image_src}
@@ -177,9 +177,9 @@ export default function EtapeDetailClientPage({
           </div>
           <button
             className="w-full rounded-[12px] py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
-            disabled={isSavingBadge}
-            style={{ backgroundColor: isSavingBadge ? "#4d634f" : "#2f4a35" }}
-            onClick={handleSaveBadge}
+            disabled={isSavingEcusson}
+            style={{ backgroundColor: isSavingEcusson ? "#4d634f" : "#2f4a35" }}
+            onClick={handleSaveEcusson}
             onMouseEnter={(e) =>
               (e.currentTarget.style.backgroundColor = "#4d634f")
             }
@@ -187,9 +187,11 @@ export default function EtapeDetailClientPage({
               (e.currentTarget.style.backgroundColor = "#2f4a35")
             }
           >
-            {isSavingBadge ? "Enregistrement..." : "Enregistrer le badge"}
+            {isSavingEcusson ? "Enregistrement..." : "Enregistrer l'écusson"}
           </button>
-          {erreurBadge && <p className="text-sm text-danger">{erreurBadge}</p>}
+          {erreurEcusson && (
+            <p className="text-sm text-danger">{erreurEcusson}</p>
+          )}
         </div>
 
         <div className="w-full md:w-2/3 flex flex-col gap-4">

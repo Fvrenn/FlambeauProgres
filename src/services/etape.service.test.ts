@@ -50,7 +50,7 @@ const etapes = [
     image_src: null,
     couleur: null,
     niveau: 2,
-    type: "BADGE",
+    type: "ETAPE2",
     objectifs: [],
   },
 ];
@@ -72,7 +72,7 @@ describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
     expect(byId.b1.verrouille).toBe(true);
   });
 
-  it("débloque l'Étape 1 une fois l'Allume-feu validé, mais pas les badges", async () => {
+  it("débloque l'Étape 1 une fois l'Allume-feu validé, mais pas les étapes 2", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([{ etapeId: "af" }] as never);
 
     const result = await EtapeService.getDashboardEtapesForChef("c1");
@@ -83,7 +83,7 @@ describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
     expect(byId.b1.verrouille).toBe(true);
   });
 
-  it("débloque les badges une fois l'Allume-feu et l'Étape 1 validés", async () => {
+  it("débloque les étapes 2 une fois l'Allume-feu et l'Étape 1 validés", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([
       { etapeId: "af" },
       { etapeId: "e1" },
@@ -126,7 +126,7 @@ describe("EtapeService.autoValiderJalon", () => {
   const catalogue = [
     { id: "af", niveau: 0, type: "JALON" },
     { id: "e1", niveau: 1, type: "JALON" },
-    { id: "b1", niveau: 2, type: "BADGE" },
+    { id: "b1", niveau: 2, type: "ETAPE2" },
     { id: "servir", niveau: 3, type: "JALON" },
   ];
 
@@ -234,7 +234,7 @@ describe("EtapeService.estDossierComplet", () => {
   });
 });
 
-describe("EtapeService.validateBadge", () => {
+describe("EtapeService.validerEtape", () => {
   const validation = {
     chefId: "c1",
     referentId: "cn1",
@@ -258,7 +258,7 @@ describe("EtapeService.validateBadge", () => {
   it("refuse de valider un dossier que la commission n'a pas fini d'évaluer", async () => {
     db.justification.findMany.mockResolvedValue([] as never);
 
-    const result = await EtapeService.validateBadge(validation);
+    const result = await EtapeService.validerEtape(validation);
 
     expect(result.success).toBe(false);
     expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
@@ -269,14 +269,14 @@ describe("EtapeService.validateBadge", () => {
       { chefId: "c1", objectif: { type: "REALISATION" } },
     ] as never);
 
-    const result = await EtapeService.validateBadge(validation);
+    const result = await EtapeService.validerEtape(validation);
 
     expect(result.success).toBe(true);
     expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
   });
 
   it("refuse de valider sa propre étape", async () => {
-    const result = await EtapeService.validateBadge({
+    const result = await EtapeService.validerEtape({
       ...validation,
       chefId: "cn1",
     });

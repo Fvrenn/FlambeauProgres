@@ -42,11 +42,19 @@ describe("AdminDashboardService.getStats", () => {
     });
   });
 
-  it("ne compte comme sans référent que les badges gérés par assignation", async () => {
+  it("compte toutes les étapes à obtenir, étapes 2 et 3", async () => {
+    await AdminDashboardService.getStats();
+
+    expect(db.etape.count).toHaveBeenNthCalledWith(1, {
+      where: { type: { in: ["ETAPE2", "ETAPE3"] } },
+    });
+  });
+
+  it("ne compte comme sans référent que les étapes 2, gérées par assignation", async () => {
     await AdminDashboardService.getStats();
 
     expect(db.etape.count).toHaveBeenCalledWith({
-      where: { referents: { none: {} }, type: "BADGE", niveau: { lt: 3 } },
+      where: { referents: { none: {} }, type: "ETAPE2" },
     });
   });
 });

@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { FILTRE_ETAPES_PAR_ASSIGNATION, ROLES_ADMIN } from "@/lib/roles";
+import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
 
 type AdminDashboardStats = {
   chefs: number;
@@ -29,7 +30,7 @@ export class AdminDashboardService {
       prisma.user.count({ where: { role: "CHEF" } }),
       prisma.user.count({ where: { role: "REFERENT" } }),
       prisma.user.count({ where: { role: { in: ROLES_ADMIN } } }),
-      prisma.etape.count({ where: { type: "BADGE" } }),
+      prisma.etape.count({ where: FILTRE_ETAPES_A_OBTENIR }),
       prisma.objectif.count(),
       prisma.formationCard.count(),
       prisma.etape.count({

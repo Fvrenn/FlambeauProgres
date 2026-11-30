@@ -7,7 +7,7 @@ import { Accordion, AccordionItem, Button, Chip } from "@heroui/react";
 import { formatteurJour } from "./format";
 
 import {
-  retirerBadgeDeRemise,
+  retirerEcussonDeRemise,
   supprimerRemise,
 } from "@/actions/suivi/remise.actions";
 import { Icon } from "@/lib/icons";
@@ -19,7 +19,7 @@ export type RemisePassee = {
   nom: string;
   date: Date;
   creePar: { name: string } | null;
-  badges: {
+  ecussons: {
     id: string;
     chef: { name: string; groupe: string | null };
     etape: { name: string };
@@ -55,9 +55,9 @@ export function Historique({
     <div className="flex flex-col gap-10">
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-bold">Remises de badges</h2>
+          <h2 className="text-lg font-bold">Remises d&apos;écussons</h2>
           <p className="text-tiny text-default-500">
-            Chaque remise regroupe les badges remis lors d&apos;un même
+            Chaque remise regroupe les écussons remis lors d&apos;un même
             événement.
           </p>
         </div>
@@ -85,44 +85,44 @@ export function Historique({
                   <div className="flex items-center gap-2">
                     <span>{remise.nom}</span>
                     <Chip size="sm" variant="flat">
-                      {remise.badges.length} badge
-                      {remise.badges.length > 1 ? "s" : ""}
+                      {remise.ecussons.length} écusson
+                      {remise.ecussons.length > 1 ? "s" : ""}
                     </Chip>
                   </div>
                 }
               >
                 <div className="flex flex-col gap-4 pb-4">
-                  {parGroupe(remise.badges).map(([groupe, badges]) => (
+                  {parGroupe(remise.ecussons).map(([groupe, ecussons]) => (
                     <div key={groupe} className="flex flex-col gap-1">
                       <p className="text-tiny font-semibold uppercase tracking-wider text-foreground/40">
                         {groupe}
                       </p>
                       <ul className="flex flex-col">
-                        {badges.map((badge) => (
+                        {ecussons.map((ecusson) => (
                           <li
-                            key={badge.id}
+                            key={ecusson.id}
                             className="flex items-center justify-between gap-3 border-b border-dashboard-border/60 py-2 text-sm last:border-b-0"
                           >
                             <span>
                               <span className="font-medium">
-                                {badge.chef.name}
+                                {ecusson.chef.name}
                               </span>{" "}
                               <span className="text-default-500">
-                                · {badge.etape.name}
+                                · {ecusson.etape.name}
                               </span>
                             </span>
                             {peutGerer && (
                               <ConfirmPopover
                                 confirmLabel="Retirer"
-                                message="Le badge repassera dans « À remettre »."
-                                titre="Retirer ce badge de la remise ?"
+                                message="L'écusson repassera dans « À remettre »."
+                                titre="Retirer cet écusson de la remise ?"
                                 onConfirm={executer(() =>
-                                  retirerBadgeDeRemise(badge.id),
+                                  retirerEcussonDeRemise(ecusson.id),
                                 )}
                               >
                                 <Button
                                   isIconOnly
-                                  aria-label={`Retirer ${badge.chef.name} de la remise`}
+                                  aria-label={`Retirer ${ecusson.chef.name} de la remise`}
                                   size="sm"
                                   variant="light"
                                 >
@@ -139,7 +139,7 @@ export function Historique({
                   {peutGerer && (
                     <ConfirmPopover
                       confirmLabel="Supprimer"
-                      message="Ses badges repasseront dans « À remettre »."
+                      message="Ses écussons repasseront dans « À remettre »."
                       titre="Supprimer cette remise ?"
                       onConfirm={executer(() => supprimerRemise(remise.id))}
                     >

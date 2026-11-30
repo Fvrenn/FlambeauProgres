@@ -19,47 +19,50 @@ const LIGNES_SELON_HAUTEUR = [
   { requete: "(min-height: 780px)", lignes: 3 },
 ];
 
-type GrilleBadgesProps = {
-  badges: EtapeAvecObjectifs[];
+type GrilleEcussonsProps = {
+  ecussons: EtapeAvecObjectifs[];
   selectedEtapeId: string | undefined;
-  onBadgeClick: (etape: EtapeAvecObjectifs) => void;
+  onEcussonClick: (etape: EtapeAvecObjectifs) => void;
 };
 
-export default function GrilleBadges({
-  badges,
+export default function GrilleEcussons({
+  ecussons,
   selectedEtapeId,
-  onBadgeClick,
-}: GrilleBadgesProps) {
-  const renderBadge = (etape: EtapeAvecObjectifs) => (
-    <BadgeEtape
+  onEcussonClick,
+}: GrilleEcussonsProps) {
+  const renderEcusson = (etape: EtapeAvecObjectifs) => (
+    <EcussonEtape
       key={etape.id}
       estSelectionne={selectedEtapeId === etape.id}
       etape={etape}
-      onClick={() => onBadgeClick(etape)}
+      onClick={() => onEcussonClick(etape)}
     />
   );
 
   return (
     <>
       <div className="flex gap-2 overflow-x-auto overflow-y-hidden px-2 py-2 md:hidden">
-        {badges.map(renderBadge)}
+        {ecussons.map(renderEcusson)}
       </div>
-      <CarrouselBadges badges={badges} renderBadge={renderBadge} />
+      <CarrouselEcussons ecussons={ecussons} renderEcusson={renderEcusson} />
     </>
   );
 }
 
-type CarrouselBadgesProps = {
-  badges: EtapeAvecObjectifs[];
-  renderBadge: (etape: EtapeAvecObjectifs) => React.ReactNode;
+type CarrouselEcussonsProps = {
+  ecussons: EtapeAvecObjectifs[];
+  renderEcusson: (etape: EtapeAvecObjectifs) => React.ReactNode;
 };
 
-function CarrouselBadges({ badges, renderBadge }: CarrouselBadgesProps) {
+function CarrouselEcussons({
+  ecussons,
+  renderEcusson,
+}: CarrouselEcussonsProps) {
   const pisteRef = React.useRef<HTMLDivElement>(null);
   const lignes = useLignesSelonHauteur();
   const [pageChoisie, setPageChoisie] = React.useState(0);
 
-  const pages = decouperEnPages(badges, COLONNES * lignes);
+  const pages = decouperEnPages(ecussons, COLONNES * lignes);
   const pageCourante = Math.min(pageChoisie, pages.length - 1);
   const aPlusieursPages = pages.length > 1;
 
@@ -99,9 +102,9 @@ function CarrouselBadges({ badges, renderBadge }: CarrouselBadgesProps) {
           {pages.map((page, index) => (
             <div
               key={index}
-              className="page-badges grid w-full shrink-0 snap-start grid-cols-3 place-items-center gap-2 px-2 py-2"
+              className="page-ecussons grid w-full shrink-0 snap-start grid-cols-3 place-items-center gap-2 px-2 py-2"
             >
-              {page.map(renderBadge)}
+              {page.map(renderEcusson)}
             </div>
           ))}
         </div>
@@ -195,13 +198,13 @@ function EmplacementFleche() {
   return <div aria-hidden className="w-6 shrink-0" />;
 }
 
-type BadgeEtapeProps = {
+type EcussonEtapeProps = {
   etape: EtapeAvecObjectifs;
   estSelectionne: boolean;
   onClick: () => void;
 };
 
-function BadgeEtape({ etape, estSelectionne, onClick }: BadgeEtapeProps) {
+function EcussonEtape({ etape, estSelectionne, onClick }: EcussonEtapeProps) {
   const estEnCours = !etape.isValidated && aCommenceAValider(etape.objectifs);
 
   return (
@@ -253,7 +256,7 @@ function BadgeEtape({ etape, estSelectionne, onClick }: BadgeEtapeProps) {
         <PastilleEtat
           fond="bg-primary"
           icon="solar:check-read-linear"
-          label="Badge validé"
+          label="Étape validée"
           position="-top-1 -right-1"
         />
       )}

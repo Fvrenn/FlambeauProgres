@@ -22,7 +22,7 @@ describe("AssignationService", () => {
     await AssignationService.listEtapesAvecReferents();
 
     expect(db.etape.findMany).toHaveBeenCalledWith({
-      where: { type: "BADGE", niveau: { lt: 3 } },
+      where: { type: "ETAPE2" },
       include: {
         referents: { include: { referent: { select: USER_RESUME_SELECT } } },
       },
@@ -30,11 +30,8 @@ describe("AssignationService", () => {
     });
   });
 
-  it("assigne un référent à un badge de niveau 2", async () => {
-    db.etape.findUnique.mockResolvedValue({
-      type: "BADGE",
-      niveau: 2,
-    } as never);
+  it("assigne un référent à une étape 2", async () => {
+    db.etape.findUnique.mockResolvedValue({ type: "ETAPE2" } as never);
 
     expect(await AssignationService.assign("r1", "e1")).toEqual({
       success: true,
@@ -46,10 +43,7 @@ describe("AssignationService", () => {
   });
 
   it("refuse d'assigner un référent à l'étape 3", async () => {
-    db.etape.findUnique.mockResolvedValue({
-      type: "BADGE",
-      niveau: 3,
-    } as never);
+    db.etape.findUnique.mockResolvedValue({ type: "ETAPE3" } as never);
 
     const result = await AssignationService.assign("r1", "e3");
 
@@ -58,10 +52,7 @@ describe("AssignationService", () => {
   });
 
   it("refuse d'assigner un référent à un jalon", async () => {
-    db.etape.findUnique.mockResolvedValue({
-      type: "JALON",
-      niveau: 0,
-    } as never);
+    db.etape.findUnique.mockResolvedValue({ type: "JALON" } as never);
 
     expect((await AssignationService.assign("r1", "af")).success).toBe(false);
   });

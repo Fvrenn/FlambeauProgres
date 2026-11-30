@@ -3,7 +3,7 @@
 Application de suivi de la formation des Chefs Flambeaux. Les Chefs justifient les compétences et
 réalisations de chaque étape de leur parcours (livrets « Allume-feu », « Découvrir », spécialités,
 « Servir ») ; les référents, la commission Formation et le Coordinateur National les évaluent et
-valident les badges.
+valident les étapes.
 
 **Stack :** Next.js 16 (App Router), React 19, TypeScript, Prisma 6 (MySQL), HeroUI, Tailwind 4,
 Vitest.
@@ -97,7 +97,7 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | `docs/prompts-refacto.md` | Prompts du refacto qualité, phase par phase |
 | `docs/etape-3-profils.md` | Étape 3 « Servir » : profils, accès, rôles et circuit d'évaluation |
 | `docs/espaces-commission-coordination.md` | Espaces Commission Formation et Coordination nationale (Étape 3) |
-| `docs/suivi-remises-badges.md` | Suivi : en attente, badges à remettre et remises de badges |
+| `docs/suivi-remises-ecussons.md` | Suivi : en attente, écussons à remettre et remises d'écussons |
 | `docs/sync-progression-plateforme.md` | Synchronisation de la progression avec la plateforme WordPress |
 | `docs/csp-durcissement.md` | Content-Security-Policy et suppression des CDN tiers |
 | `docs/refacto-code-propre.md` | Refacto et audit de sécurité de septembre 2026 (historique) |

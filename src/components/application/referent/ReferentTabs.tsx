@@ -23,7 +23,7 @@ const ONGLETS: {
   },
   {
     cle: "a-reviser",
-    libelle: "Badges complets à réviser",
+    libelle: "Dossiers complets à réviser",
     libelleCourt: "Révisions",
     couleurCompteur: "success",
   },
