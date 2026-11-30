@@ -300,7 +300,7 @@ HeroUI, tout le fichier est renommé en `GrilleEcussons.tsx`. `src/components/ui
 La migration est une **porte à sens unique** : elle transforme les lignes (`'BADGE'` devient
 `'ETAPE2'` ou `'ETAPE3'`), donc revenir à l'image précédente sans restaurer la base ne fonctionnerait
 pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir une valeur ambiguë
-que l'ADR-0002 supprime. Sept points à donner au moment du pull (la CI construit et
+que l'ADR-0002 supprime. Dix points à donner au moment du pull (la CI construit et
 pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `Dockerfile:42`) :
 
 0. **Avant de tirer la nouvelle image, sur la base de production** : `SELECT type, niveau, COUNT(*)
@@ -327,6 +327,24 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
    `/referent/suivi` les ignorent désormais ; elles restent comptées comme destinataires) :
    `SELECT u.id, u.name, u.role, e.type, e.name AS etape FROM etape_referents er JOIN users u ON u.id =
    er.referentId JOIN etapes e ON e.id = er.etapeId WHERE e.type <> 'ETAPE2';`. Attendu : aucune ligne.
+
+7. **Avant de tirer l'image, deux vérifications** pour la migration du point 8 : (a) `SHOW CREATE TABLE
+   justifications;` doit montrer la clé `justifications_objectifId_fkey` en `ON DELETE CASCADE` **et** son
+   index ; sinon, la migration échouerait en cours de route (clé supprimée, index absent) et laisserait la
+   table sans clé étrangère ; (b) `SELECT COUNT(*) FROM justifications j LEFT JOIN objectifs o ON o.id =
+   j.objectifId WHERE o.id IS NULL;` doit répondre `0` (aucune justification orpheline).
+8. **Une migration de contrainte accompagne la zone 1** (`20261130140000_justification_objectif_restrict`) :
+   elle recrée la clé étrangère `justifications.objectifId` en `ON DELETE RESTRICT` (au lieu de
+   `CASCADE`). **Aucune donnée n'est modifiée**, et les lignes existantes respectent déjà la
+   contrainte ; MySQL ne défait pas les instructions DDL, donc même précaution que le point 4 : si le
+   démarrage échoue pendant cette migration, ne pas relancer, restaurer la sauvegarde.
+   Effet visible : plus aucune suppression d'objectif ne peut effacer des justifications, même à la main
+   en SQL. **Pour supprimer volontairement un objectif qui a des justifications**, il faut d'abord
+   supprimer ces justifications (décision du référentiel, pas de l'application).
+9. **Après le déploiement**, vérifier la contrainte :
+   `SELECT DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA =
+   DATABASE() AND TABLE_NAME = 'justifications' AND CONSTRAINT_NAME = 'justifications_objectifId_fkey';`
+   doit répondre `RESTRICT`.
 
 Cette note est **écrite ici** et **reprise en tête de la phase 3**, puisque tout part en une seule
 mise en ligne.
@@ -753,8 +771,7 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
          bouton « modifier » quand il n'y en a aucun.
       5. **Garde-fou** : `ObjectifService.remove` refuse de supprimer un objectif qui a des justifications
          (tous les rôles), dans une transaction `Serializable`. Il n'existe aucune suppression d'étape.
-         La contrainte `onDelete: Restrict` en base serait plus sûre : elle est notée dans
-         `docs/evolution-referentiel.md`, pas faite ici (migration).
+         La contrainte `onDelete: Restrict` en base a été ajoutée dans la série suivante (voir plus bas).
       6. **`docs/evolution-referentiel.md`** créé et ajouté au README : la fonctionnalité future, sans zone
          dans ce refacto.
       7. **ADR-0001** : sections « Qui peut lire le fil d'une justification » (lignes 24 à 31) et « Quels
@@ -787,13 +804,33 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
         la transaction `Serializable` tombe dans le message générique « Échec de la mise à jour du rôle »,
         sans nouvelle tentative.
 
-      **Restent ouverts.** (a) `AssignationService.assign` ne vérifie pas que la personne assignée est un
-      encadrant : une requête forgée peut assigner un `CHEF` (destinataire indu, zone 3). (b) Les
-      assignations déjà en base d'un non-référent ou sur une autre étape qu'une Étape 2 sont à nettoyer à
-      la main (requêtes de la note de mise en ligne). (c) `onDelete: Restrict` entre justification et
-      objectif, à décider avec l'archivage (`docs/evolution-referentiel.md`). (d) Le compteur « Admins »
+      **Décisions du 30/11/2026, troisième série.** ADR-0001 lignes 24 à 35 **validées** (l'email du chef
+      visible dans le dossier est voulu : le référent contacte le chef qu'il accompagne). Le refus d'un
+      changement vers le même rôle est validé, ainsi que les titres de tests qui citent leur ADR. **`AssignationService.assign` refuse une
+      personne qui n'est pas un encadrant** (`MESSAGE_ASSIGNE_NON_ENCADRANT`) ou inconnue : c'est un droit,
+      traité en zone 1 et non en zone 3 (ADR-0005, lignes 39 à 41). **Contrainte `onDelete: Restrict`**
+      entre justification et objectif, par une migration écrite à la main
+      (`20261130140000_justification_objectif_restrict`) : appliquée sur la base locale, `migrate diff`
+      répond « empty migration », la chaîne complète des 26 migrations s'applique sur une base vierge, et
+      le seed fonctionne sur une base vierge **et** sur une base qui contient déjà une justification
+      (il vide les justifications avant les objectifs). Le test d'intégration
+      (`lib/contraintes-schema.integration.test.ts`, ADR-0005 ligne 42) crée une étape, un objectif, un chef et
+      une justification dans une transaction, vérifie que la suppression de l'objectif, puis celle de l'étape,
+      échoue avec `P2003`, puis annule ; **vérifié par mutation** (sous `CASCADE` il échoue, sous
+      `RESTRICT` il passe). Il ne tourne que si `DATABASE_URL` désigne `localhost` ou `127.0.0.1`, et saute
+      si la base est injoignable (vérifié : hôte distant, port fermé). `AssignationService.assign` lit le rôle
+      et crée l'assignation dans une transaction `Serializable`, et son ordre de refus (droit, étape,
+      personne) est testé. La note de mise en ligne gagne les points 7 à 9.
+
+      **Restent ouverts.** (a) Les assignations déjà en base d'un non-référent ou sur une autre étape qu'une
+      Étape 2 sont à nettoyer à la main (requêtes de la note de mise en ligne). (b) Le compteur « Admins »
       du tableau de bord compte encore `ADMIN`, `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`
-      (`ROLES_ADMIN`) : libellé trompeur, à revoir en zone 7.
+      (`ROLES_ADMIN`) : libellé trompeur, à revoir en zone 7. (c) Le test d'intégration ne tourne qu'au `npm run check` d'un poste de développement qui a une base
+      locale : la CI (`.github/workflows/docker.yml`) ne lance aucun test, donc la contrainte n'y est pas
+      vérifiée ; il écrit dans la base locale (rien n'y reste, tout est annulé). (d) Le guide n'a pas de
+      règle sur ce genre de test au-delà de l'exception du §5 ; `CLAUDE.md` (section « Commandes »)
+      pourrait en dire un mot : à décider. (e) L'auto-assignation de la Commission à une Étape 2 n'est ni
+      interdite ni testée (ADR-0005, « ne tranche pas »).
 
 ---
 

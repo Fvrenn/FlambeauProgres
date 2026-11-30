@@ -205,7 +205,7 @@ model Justification {
   updatedAt    DateTime            @updatedAt
 
   chef          User           @relation(fields: [chefId], references: [id], onDelete: Cascade)
-  objectif      Objectif       @relation(fields: [objectifId], references: [id], onDelete: Cascade)
+  objectif      Objectif       @relation(fields: [objectifId], references: [id], onDelete: Restrict)
   etape         Etape          @relation(fields: [etapeId], references: [id], onDelete: Cascade)
   valideePar    User?          @relation("ReferentJustificationValidations", fields: [valideeParId], references: [id], onDelete: SetNull)
   fichiers      Fichier[]

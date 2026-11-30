@@ -72,7 +72,7 @@ toujours ni cloche ni mail sans assignation réelle (ligne 18). Une seule foncti
 
 ## Qui peut lire le fil d'une justification
 
-> Section ajoutée le 30/11/2026, **à valider** : elle reprend ce que les tests vérifient déjà.
+> Section ajoutée et **validée le 30/11/2026** : elle reprend ce que les tests vérifient.
 
 Un seul prédicat, `peutOuvrirJustification(acteur, justificationId)` (`services/acces.service.ts`),
 décide de trois choses : **lire le fil** d'une justification, **y écrire** (avec la règle d'évaluation
@@ -95,7 +95,7 @@ ne prévoit pas (un chef n'ouvre pas un dossier, mais il lit le fil de ses propr
 
 ## Quels champs sont masqués, et pour qui
 
-> Section ajoutée le 30/11/2026, **à valider** : elle reprend ce que les tests vérifient déjà.
+> Section ajoutée et **validée le 30/11/2026** : elle reprend ce que les tests vérifient.
 
 Le navigateur ne reçoit que ce qu'il affiche. Le contenu est le même pour **tous ceux qui ont le droit
 d'ouvrir** la ressource : aucun rôle ne voit plus de champs qu'un autre.
@@ -107,7 +107,8 @@ d'ouvrir** la ressource : aucun rôle ne voit plus de champs qu'un autre.
 | 34 | **Liste des utilisateurs** de `/admin/users` (administrateur et commission, ADR-0005) | `id`, `name`, `email`, `image`, `role`, `groupe`, et `rolesDonnables` (les rôles que l'acteur peut donner à cette personne) | identifiant plateforme, dates de synchronisation, état d'accueil |
 | 35 | **Étapes suivies** (menu, périmètre du Suivi) | `id`, `name`, `image_src` | tout le reste de la ligne de l'étape |
 
-Le dossier montre à l'encadrant l'**email** du chef : ce n'est pas masqué, c'est affiché.
+Le dossier montre à l'encadrant l'**email** du chef : ce n'est pas masqué, c'est **voulu** (décision du
+30/11/2026), pour que le référent puisse contacter le chef qu'il accompagne.
 
 ## Conséquence assumée
 

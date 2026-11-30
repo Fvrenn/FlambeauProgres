@@ -341,6 +341,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 - [ ] La commission peut assigner et retirer un référent sur une étape 2 ; le coordinateur est
       renvoyé vers `/` sur `/admin/assignations` (ADR-0005).
 - [ ] Le tableau liste les étapes et les référents qui les suivent.
+- [ ] La liste des personnes proposées à l'assignation ne contient que des encadrants ; un chef ne peut
+      pas être assigné (ADR-0005, ligne 39).
 - [ ] Assigner un référent à une étape fonctionne (`assignReferentToEtape`).
 - [ ] Retirer un référent d'une étape fonctionne (`removeReferentFromEtape`).
 - [ ] Après assignation, le référent voit l'étape dans son menu et peut évaluer ses justifications.

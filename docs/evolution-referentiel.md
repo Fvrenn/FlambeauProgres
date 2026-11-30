@@ -22,6 +22,11 @@ Aucune donnée de chef ne peut être effacée par la gestion du référentiel.
 
 Il n'existe aucune suppression d'étape dans l'app.
 
+**La contrainte de base est faite** (30/11/2026) : la clé étrangère `justifications.objectifId` est en
+`ON DELETE RESTRICT`. Même un chemin qui contournerait `ObjectifService.remove` (une requête directe, un
+futur écran) ne peut pas effacer le travail d'un chef en supprimant son objectif. Un test d'intégration
+le prouve contre la vraie base, pour l'objectif **et** pour l'étape qui le porte.
+
 Ce garde-fou **reste en place tant que l'archivage décrit ci-dessous n'existe pas**. Il est volontairement
 brutal : il bloque aussi un objectif qu'on voudrait légitimement retirer. L'archivage est ce qui
 permettra de le lever sans rien perdre.
@@ -60,6 +65,4 @@ permettra de le lever sans rien perdre.
 
 - Un champ d'archivage sur l'objectif (date ou statut) plutôt qu'une suppression ; les requêtes qui
   listent le référentiel courant le filtrent, celles qui listent le travail d'un chef non.
-- Contrainte au niveau de la base (`onDelete: Restrict` entre justification et objectif) en plus du
-  garde-fou applicatif, pour qu'aucun autre chemin ne puisse effacer les données d'un chef.
 - Tests : un cas par piste retenue, comme pour les ADR (« un cas = un test »).

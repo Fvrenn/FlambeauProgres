@@ -61,10 +61,22 @@ Le serveur refuse de toute façon un rôle qui ne figurerait pas dans la liste.
 ## Garde-fou : aucune donnée de chef n'est effacée par la gestion du référentiel
 
 **Supprimer un objectif qui a déjà des justifications est refusé, pour tous les rôles**, administrateur
-compris, avec un message qui l'explique (`MESSAGE_OBJECTIF_AVEC_JUSTIFICATIONS`). Le comptage et la
-suppression se font dans la même transaction (`Serializable`). Il n'existe aucune suppression d'étape
-dans l'app : rien à garder de ce côté. Ce garde-fou reste en place **tant que l'archivage des
-objectifs n'existe pas** ; la suite est décrite dans `docs/evolution-referentiel.md`.
+compris, à **deux niveaux** :
+
+- **l'application** refuse avec un message qui l'explique (`MESSAGE_OBJECTIF_AVEC_JUSTIFICATIONS`) ; le
+  comptage et la suppression se font dans la même transaction (`Serializable`) ;
+- **la base** refuse aussi : la clé étrangère `justifications.objectifId` est en `ON DELETE RESTRICT`
+  (migration `20261130140000_justification_objectif_restrict`, `onDelete: Restrict` dans le schéma). Aucun
+  autre chemin, présent ou futur, ne peut effacer une justification en supprimant son objectif.
+
+Conséquence **vérifiée par un test** (ligne 42) : supprimer une **étape** qui porte un objectif avec
+justification échoue aussi, la base la refuse (rien ne le fait aujourd'hui, il n'existe aucune suppression
+d'étape dans l'app). Le seed, lui, vide les
+justifications avant les objectifs (`prisma/seed.ts`) et fonctionne toujours, y compris sur une base
+qui contient déjà des justifications.
+
+Ces garde-fous restent **tant que l'archivage des objectifs n'existe pas** ; la suite est décrite dans
+`docs/evolution-referentiel.md`.
 
 ## Où c'est appliqué
 
@@ -78,7 +90,14 @@ objectifs n'existe pas** ; la suite est décrite dans `docs/evolution-referentie
   `ADMIN`, applique la règle, écrit le rôle et retire les assignations si le nouveau rôle n'est pas un
   rôle d'encadrement. L'action `updateUserRole` ne fait que passer l'acteur.
 - `AssignationService.assign` / `remove` : `peutGererAdministration`, motif `MESSAGE_REFUS_ASSIGNATION`.
-- `ObjectifService.remove` : refus `MESSAGE_OBJECTIF_AVEC_JUSTIFICATIONS`.
+  `assign` refuse aussi une personne **inconnue** (`MESSAGE_UTILISATEUR_INTROUVABLE`) et une personne qui
+  **n'est pas un encadrant** (`MESSAGE_ASSIGNE_NON_ENCADRANT`, rôle lu en base) : on n'assigne qu'un
+  `REFERENT`, un membre de la Commission, un Coordinateur ou un `ADMIN`. **Ordre des refus** : le droit de
+  l'acteur (sans toucher à la base), puis l'étape (une Étape 2), puis la personne : un acteur sans droit ne
+  peut donc pas sonder les identifiants. La lecture du rôle et la création de l'assignation se font dans
+  la **même transaction `Serializable`**, comme `updateRole` : un changement de rôle concurrent ne peut pas
+  laisser une assignation à un `CHEF`.
+- `ObjectifService.remove` : refus `MESSAGE_OBJECTIF_AVEC_JUSTIFICATIONS` ; et la contrainte de base.
 - Pages et actions de `/admin` : voir le tableau des écrans.
 
 ## Cas à tester
@@ -125,14 +144,23 @@ par « ADR-0005 ligne N : » (l'ADR-0001 a lui aussi des lignes numérotées).
 | 37 | `deleteObjectif` sur un objectif sans justification | autorisé | — | — |
 | 38 | espace `/admin` (layout) et `/admin/dashboard` | ouvre ; accès rapides de gestion affichés | ouvre ; **aucun accès rapide**, aucun lien `/admin/…` | redirigé vers `/` |
 
-Les lignes 25 et 26 sont des tests de `lib/vue.test.ts` ; les lignes 27 à 34 et 38 sont dans `admin/droits.pages.test.ts`, la ligne 35 dans `admin/_actions/droits.actions.test.ts`.
+| # | Acteur | Cas | Attendu |
+| --- | --- | --- | --- |
+| 39 | `ADMIN` ou `COMMISSION_FORMATION` | assigner un `CHEF` à une étape | refusé, `MESSAGE_ASSIGNE_NON_ENCADRANT`, rien n'est écrit ; le rôle est lu en base |
+| 40 | `ADMIN` | assigner une personne inconnue | refusé, `MESSAGE_UTILISATEUR_INTROUVABLE`, rien n'est écrit |
+| 41 | `ADMIN` | assigner un `REFERENT`, un membre de la Commission, un Coordinateur ou un `ADMIN` | autorisé |
+| 42 | la base elle-même | supprimer un objectif, ou l'étape qui le porte, quand une justification en dépend, sans passer par l'application | refusé par la base (erreur de clé étrangère, `P2003`), rien n'est perdu ; test d'intégration annulé par rollback, **ignoré** si la base n'est pas locale ou injoignable |
+
+Les lignes 25 et 26 sont des tests de `lib/vue.test.ts` ; les lignes 27 à 34 et 38 sont dans
+`admin/droits.pages.test.ts`, la ligne 35 dans `admin/_actions/droits.actions.test.ts`, les lignes 39 à 41
+dans `services/assignation.service.test.ts` et la ligne 42 dans `lib/contraintes-schema.integration.test.ts`.
 
 ## Ce que cet ADR ne tranche pas
 
-- **Assigner n'importe quel utilisateur.** `AssignationService.assign` ne vérifie pas que la personne
-  est un encadrant ni que la Commission ne s'assigne pas elle-même : une requête forgée peut assigner
-  un `CHEF`, qui devient alors destinataire des notifications. Pas d'escalade de droits (la Commission
-  peut nommer un référent de toute façon), mais un destinataire indu, à traiter en zone 3.
+- **L'auto-assignation de la Commission.** Un membre de la Commission peut s'assigner à une Étape 2
+  (c'est un encadrant) et obtient alors, par l'assignation, le droit d'ouvrir, d'évaluer et de valider
+  cette étape (ADR-0001, lignes 4 et 5). La règle ne l'interdit pas ; à décider.
+
 - **Les assignations déjà en base** d'un utilisateur qui n'est plus référent, et celles qui portent sur
   une étape qui n'est pas une Étape 2 : l'app ne les supprime pas, elles sont à lister avant la mise en
   ligne (voir la note de mise en ligne de `docs/refacto-qualite.md`).
