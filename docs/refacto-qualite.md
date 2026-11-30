@@ -13,7 +13,8 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
   `docs/adr/0002-vocabulaire-etape2-etape3-ecusson.md`, `GLOSSARY.md`, `docs/fonctionnalites.md`.
   La séance de questions métier du 29/11/2026 (zone 1 et plan) a ajouté
   `docs/adr/0003-proprietaire-du-role.md` et `docs/adr/0004-etape-sans-destinataire.md` ; la relecture de la
-  zone 1 (30/11/2026) a ajouté `docs/adr/0005-qui-change-les-roles-et-les-assignations.md`.
+  zone 1 (30/11/2026) a ajouté `docs/adr/0005-qui-change-les-roles-et-les-assignations.md` ; la séance de la zone 3 (01/12/2026) a
+  ajouté `docs/adr/0006-prevenir-sans-faire-echouer-le-travail.md`.
 
 ## Règles qui s'appliquent à toutes les zones
 
@@ -38,7 +39,8 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
    règle, une entrée de `GLOSSARY.md` quand elles fixent un mot — comme l'ADR-0001 et l'ADR-0002
    l'ont fait pour les zones 0 et 1. Les zones 0, 2 et 7 n'en ont pas besoin : leurs décisions sont
    déjà écrites (ADR) ou purement techniques. **La séance de la zone 1 a eu lieu le 29/11/2026** :
-   ses réponses sont l'ADR-0003 et l'ADR-0004.
+   ses réponses sont l'ADR-0003 et l'ADR-0004. **Celle de la zone 3 a eu lieu le 01/12/2026** : sa réponse est
+   l'ADR-0006, qui règle aussi la zone 3 bis (elle n'a donc pas de séance à elle).
 9. **Une zone n'est close que quand la passe manuelle est faite.** Il n'y a ni jsdom, ni
    testing-library, ni Playwright (`vitest.config.ts` tourne en `environment: "node"` ; leur évaluation
    est inscrite en zone 7) : aucun composant ni page ne peut être rendu dans un test, donc
@@ -208,6 +210,7 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | **1** | **Droits et session** : ADR-0001 (prédicat unique + 20 tests) et ADR-0003, carte F, `chargerDossier`, garde de rôle des 4 layouts, type `SessionUser` | 0 | Moyenne |
 | **2** | **Socle UI** : enveloppe de page, titres, états vides, `error.tsx` de segment, enveloppe des listes d'admin, `key` de `FormModal` | 0 | Moyenne |
 | **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, alerte de l'ADR-0004, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
+| **3 bis** | **« Traité par X » et destination des clics** : ADR-0006 (cas 19 à 25), notification d'étape validée reliée à son étape (migration) | 0, 1, 3 | Moyenne |
 | **4** | **Parcours, dossiers et suivi** : cartes C, D, H (+ bug du `flatMap`), statut optimiste de `JustificationModal` | 0, 1, 3 | Grande |
 | **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
@@ -217,8 +220,8 @@ Une zone trop grosse pour une session se découpe en sous-zones au moment de l'a
 découpage est noté ici.
 
 Les zones **1, 3, 4, 5 et 6** s'ouvrent par une **séance de questions métier** (`/grill-with-docs`),
-dont la case est en tête de la zone : voir la règle 8 ci-dessus. Celle de la **zone 1 est faite**
-(29/11/2026) ; il reste celles des zones 3, 4, 5 et 6.
+dont la case est en tête de la zone : voir la règle 8 ci-dessus. Celles des **zones 1 et 3 sont faites**
+(29/11/2026 et 01/12/2026) ; il reste celles des zones 4, 5 et 6.
 
 ---
 
@@ -1066,7 +1069,7 @@ Les quatre points :
 - **Le texte de l'étape validée ne promet plus l'écusson** : la Remise a lieu une fois par an, au
   weekend partAGe. L'ancien « Vous pouvez coudre son écusson » (`etape.service.ts`) était faux.
 - **« Traité par X » et un clic qui mène toujours quelque part** : le clic sur une notification
-  d'évaluateur ne mène nulle part aujourd'hui. Décidé, **livré à part** (voir ci-dessous).
+  d'évaluateur ne mène nulle part aujourd'hui. Décidé, **livré à part** (zone 3 bis).
 - **Un seul Coordinateur National** : son absence n'est pas surveillée par l'alerte de l'ADR-0004,
   limite écrite dans l'ADR-0006.
 
@@ -1093,13 +1096,12 @@ destinataire de repli**, et le cas devient une alerte. Ce que cette zone doit li
 4. **Le texte de l'étape validée**, notification **et** email, sans « coudre son écusson » (texte exact
    dans l'ADR-0006).
 
-Les 24 cas de test de l'ADR-0006 : les lignes 1 à 18 sont de cette zone, les lignes 19 à 24 sont celles
-de la carte ci-dessous.
+Les 25 cas de test de l'ADR-0006 : les lignes 1 à 18 sont de cette zone, les lignes 19 à 25 sont ceux de
+la **zone 3 bis**.
 
-**À planifier juste après la zone 3 : « Traité par X » et la destination des clics.** Décidé dans
-l'ADR-0006, volontairement non livré ici : il touche l'écran du chef (`DashboardClient`,
-`NotificationPanel`) et le chemin de lecture `getForUser`, que la zone 3 redécoupe. Un point reste ouvert :
-la destination du clic de l'étape validée côté chef.
+**« Traité par X » et la destination des clics sont planifiés en zone 3 bis**, juste après celle-ci. Décidés
+dans l'ADR-0006, volontairement non livrés ici : ils touchent l'écran du chef (`DashboardClient`,
+`NotificationPanel`) et le chemin de lecture `getForUser`, que cette zone redécoupe.
 
 ### Fichiers concernés
 
@@ -1161,6 +1163,56 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
    basculent en zone 6 — à noter alors ici.)
 
 - [ ] Zone 3 terminée
+      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+
+---
+
+## Zone 3 bis — « Traité par X » et destination des clics (ADR-0006)
+
+**Objectif** : une notification ne mène jamais à rien, et elle dit qui l'a traitée. Carte décidée à la
+séance de la zone 3 (01/12/2026) et volontairement séparée de la zone 3 : elle touche l'écran du chef et
+`getForUser`, que la zone 3 redécoupe, donc elle passe juste après, quand la coupure est propre.
+
+### Questions métier
+
+Pas de séance : les décisions sont dans l'[ADR-0006](./adr/0006-prevenir-sans-faire-echouer-le-travail.md),
+section « Qui a traité, et où mène un clic ». Un seul préalable, à la charge du mainteneur :
+
+- [ ] **Constat vérifié à la main dans le navigateur** : cliquer sur une notification d'évaluateur
+      (référent, Commission, Coordinateur) ne mène nulle part aujourd'hui. Constat lu dans le code
+      (`DashboardClient.tsx:152`), jamais essayé.
+
+### Fichiers concernés
+
+- `app/(app)/(dashboard)/_component/DashboardClient.tsx` (`handleNotificationClick`) : il ne cherche la
+  justification que parmi les étapes **du lecteur**. La destination se calcule dans une fonction pure de
+  `lib/` (+ `.test.ts`, règle 4), jamais dans le composant : un clic n'est pas testable en rendu (règle 9).
+- `NotificationPanel.tsx`, `NotificationDrawer.tsx` : afficher « Traité par X » ou « Validé par X ».
+- Le module de lecture issu de la zone 3 (`getForUser`) : calculer côté serveur, pour chaque notification,
+  sa **destination** (le composant ne lit ni rôle ni niveau, comme `rolesDonnables` de l'ADR-0005) et
+  « qui l'a traitée » : auteur non chef du premier message depuis la notification,
+  `Justification.valideeParId`, `ChefEtapeStatut.valideeParId`. `select` ciblé (règle 10).
+- `lib/links.ts` (`evaluateurThreadUrl`, `dossierAValiderUrl`) : mêmes destinations que les emails.
+- **Une migration** (règle 6) : `Notification` n'a que `justificationId`, et l'étape validée n'a ni
+  justification ni lien vers l'étape. Pour que le clic ouvre **cette** étape, la notification doit
+  y être reliée (forme à fixer : colonne optionnelle). Rien pour l'évènement 2 : pas de marquage croisé,
+  il n'y a qu'un Coordinateur National (ADR-0006).
+
+### Fonctionnalités concernées
+
+§1.2 (« une notification qui porte sur une justification amène sur la justification concernée »),
+§2.1 et §3.1 (notifications des évaluateurs), §4.1 (dossier à valider). Les nouvelles cases de
+`docs/fonctionnalites.md` s'ajoutent à la livraison.
+
+### Bugs à corriger dans cette zone
+
+1. **Le clic sur une notification ne mène nulle part** pour les évènements 1, 2, 3 (côté évaluateur) et 6
+   (côté chef). Test d'abord : la fonction pure de destination, lignes 22, 23 et 25 de l'ADR-0006.
+
+Les cas de test sont les lignes 19 à 25 de l'ADR-0006. L'affichage « Traité par X » (lignes 19 à 21, 23, 24)
+vient de la même lecture.
+
+- [ ] Zone 3 bis terminée
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->
 
 ---

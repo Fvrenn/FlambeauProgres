@@ -98,7 +98,8 @@ tableau de bord du chef (`/`) ; le clic (`DashboardClient.tsx`, `handleNotificat
 notification lue puis cherche la justification parmi **les étapes du lecteur lui-même**, alors qu'elle
 porte sur le travail d'un autre chef. Les évènements 2 et 6 n'ont pas de `justificationId` : leur clic
 ne fait rien non plus. Seuls les liens des emails mènent à la bonne page (`evaluateurThreadUrl`,
-`dossierAValiderUrl`). Constat lu dans le code, à confirmer dans le navigateur à la livraison.
+`dossierAValiderUrl`). Constat lu dans le code ; à confirmer à la main dans le navigateur avant d'ouvrir la
+carte.
 
 La règle : **une notification ne mène jamais à rien, et elle dit qui l'a traitée.**
 
@@ -111,10 +112,11 @@ La règle : **une notification ne mène jamais à rien, et elle dit qui l'a trai
   « Validé par X » (`ChefEtapeStatut.valideeParId`). **Pas de marquage croisé** : les notifications des
   autres Coordinateurs ne sont pas modifiées. Il n'y a qu'un Coordinateur National (ci-dessous), donc
   rattacher la notification à son dossier (chef + étape), c'est-à-dire une migration, ne servirait à rien.
+- **Évènement 6 (côté chef).** Le clic ouvre la fiche de l'étape validée, celle que le clic d'une
+  notification de justification ouvre déjà. La notification d'étape validée ne porte aujourd'hui aucun lien
+  vers l'étape (`Notification` n'a que `justificationId`) : la carte doit lui en donner un, ce qui suppose
+  une migration.
 - Une soumission **retirée** n'affiche rien : sa notification est supprimée.
-
-**Point ouvert.** Le clic de l'évènement 6 (étape validée, côté chef) mène aujourd'hui nulle part non plus.
-Cette séance a décidé le cas des évaluateurs ; la destination de ce clic reste à fixer à la livraison.
 
 ## Limite connue : un seul Coordinateur National
 
@@ -133,8 +135,8 @@ La limite est écrite ici pour que personne ne la prenne pour un oubli.
 - **Zone 3** : l'alerte de l'ADR-0004, l'échec de notification qui ne fait plus échouer l'action, l'email
   de l'évènement 6, et le nouveau texte de l'évènement 6. Ce sont les changements visibles voulus de la
   zone (règle 1), à vérifier à la main.
-- **Carte à part, juste après la zone 3** : « traité par X » et la destination des clics. Elle touche
-  l'écran du chef (`DashboardClient`, `NotificationPanel`) et le chemin de lecture `getForUser`, que la
+- **Carte à part (« zone 3 bis » de `docs/refacto-qualite.md`), juste après la zone 3** : « traité par X »
+  et la destination des clics des évènements 1, 2, 3 et 6. Elle touche l'écran du chef (`DashboardClient`, `NotificationPanel`) et le chemin de lecture `getForUser`, que la
   zone 3 redécoupe : le faire ensuite donne une coupure propre sur laquelle s'appuyer.
 
 ## Cas à tester
@@ -179,3 +181,4 @@ Cas de la **carte à part** (« Qui a traité, et où mène un clic ») :
 | 22 | Clic sur une notification des évènements 1 ou 3, traitée ou non | ouvre la page du fil, la même que le lien de l'email |
 | 23 | Évènement 2, l'étape est validée | « Validé par » et le nom du validateur ; le clic ouvre le dossier |
 | 24 | Évènement 2, un Coordinateur valide | les notifications des autres Coordinateurs ne sont pas modifiées |
+| 25 | Évènement 6, clic sur la notification d'étape validée | ouvre la fiche de **cette** étape |
