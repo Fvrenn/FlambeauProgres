@@ -8,8 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
-import { updateUserRole } from "../../_actions/user.actions";
-
+import { updateUserRole } from "@/app/(app)/admin/_actions/user.actions";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { roleLabelMap } from "@/lib/roles";

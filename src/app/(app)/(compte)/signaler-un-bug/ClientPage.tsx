@@ -7,6 +7,7 @@ import { Button, Card, CardBody, Chip, Divider } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
 import { BUG_REPORT_EMAIL } from "@/config/navigation";
+import { PageEntete, PageEnveloppe } from "@/components/ui";
 
 const ETAPES = [
   {
@@ -89,7 +90,7 @@ export default function ClientPage({ user }: { user: SessionUser }) {
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-3xl w-full pt-4 md:pt-6">
+    <PageEnveloppe gabarit="compte">
       <div className="flex flex-col gap-2">
         <Chip
           className="bg-[#E06511]/10 text-[#E06511]"
@@ -98,15 +99,20 @@ export default function ClientPage({ user }: { user: SessionUser }) {
         >
           Version bêta
         </Chip>
-        <h1 className="text-3xl font-extrabold">Remonter un bug</h1>
-        <p className="text-default-500">
-          L&apos;application est en cours de test : si quelque chose ne
-          fonctionne pas comme prévu, envoyez-moi un mail à{" "}
-          <span className="font-medium text-foreground">
-            {BUG_REPORT_EMAIL}
-          </span>
-          . Plus votre description est précise, plus le correctif arrive vite.
-        </p>
+        <PageEntete
+          description={
+            <>
+              L&apos;application est en cours de test : si quelque chose ne
+              fonctionne pas comme prévu, envoyez-moi un mail à{" "}
+              <span className="font-medium text-foreground">
+                {BUG_REPORT_EMAIL}
+              </span>
+              . Plus votre description est précise, plus le correctif arrive
+              vite.
+            </>
+          }
+          titre="Remonter un bug"
+        />
       </div>
 
       <Card className="bg-dashboard-card shadow-none border border-dashboard-border">
@@ -192,6 +198,6 @@ export default function ClientPage({ user }: { user: SessionUser }) {
           </div>
         </CardBody>
       </Card>
-    </div>
+    </PageEnveloppe>
   );
 }

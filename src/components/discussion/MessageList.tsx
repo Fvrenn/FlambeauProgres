@@ -7,6 +7,8 @@ import { Spinner } from "@heroui/react";
 
 import MessageBubble from "./MessageBubble";
 
+import { EtatVide } from "@/components/ui";
+
 interface MessageListProps {
   messages: UiMessage[];
   viewerId: string | undefined;
@@ -56,11 +58,7 @@ export default function MessageList({
   }
 
   if (messages.length === 0) {
-    return (
-      <div className="flex h-full items-center justify-center text-default-500">
-        <p className="text-sm">Aucun message pour le moment.</p>
-      </div>
-    );
+    return <EtatVide message="Aucun message pour le moment." />;
   }
 
   let lastDay = "";

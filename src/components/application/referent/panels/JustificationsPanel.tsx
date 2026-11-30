@@ -11,7 +11,7 @@ import { suiviReferent, type SuiviReferent } from "@/lib/justification";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
 import { BoutonOuvrirLigne } from "@/components/admin/BoutonOuvrirLigne";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
-import { Avatar, Card, CardBody } from "@/components/ui";
+import { Avatar, Card, CardBody, EtatVide } from "@/components/ui";
 
 type ListeJustifications = "a-valider" | "attente-du-chef";
 
@@ -75,11 +75,7 @@ export default function JustificationsPanel({
   const { libelleDate, messageVide, formaterDate } = LISTES[liste];
 
   if (justifications.length === 0) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <p className="text-default-500 text-sm">{messageVide}</p>
-      </div>
-    );
+    return <EtatVide message={messageVide} />;
   }
 
   const columns: Column[] = [

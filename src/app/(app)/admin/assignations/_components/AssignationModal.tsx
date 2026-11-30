@@ -17,8 +17,7 @@ import {
 import {
   assignReferentToEtape,
   removeReferentFromEtape,
-} from "../../_actions/assignation.actions";
-
+} from "@/app/(app)/admin/_actions/assignation.actions";
 import { clickable } from "@/lib/a11y";
 import { Button } from "@/components/ui";
 
@@ -39,17 +38,7 @@ export default function AssignationModal({
   const [pendingIds, setPendingIds] = React.useState<Set<string>>(new Set());
   const [optimisticAssignments, setOptimisticAssignments] = React.useState<
     Set<string>
-  >(new Set());
-
-  React.useEffect(() => {
-    if (etape) {
-      const assignedIds = new Set<string>(
-        etape.referents.map((r) => r.referentId),
-      );
-
-      setOptimisticAssignments(assignedIds);
-    }
-  }, [etape]);
+  >(() => new Set(etape.referents.map((r) => r.referentId)));
 
   const isAssigned = (referentId: string) => {
     return optimisticAssignments.has(referentId);
@@ -103,7 +92,7 @@ export default function AssignationModal({
         {(onClose) => (
           <>
             <ModalHeader className="flex flex-col gap-1">
-              Gérer les Référents - {etape?.name}
+              Gérer les Référents - {etape.name}
             </ModalHeader>
             <ModalBody>
               <p className="text-small text-default-500 mb-2">

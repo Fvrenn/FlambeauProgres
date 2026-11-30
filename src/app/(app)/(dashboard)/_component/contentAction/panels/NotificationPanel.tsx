@@ -10,6 +10,7 @@ import {
   markNotificationAsRead,
 } from "@/actions/notification/notification.actions";
 import { clickable } from "@/lib/a11y";
+import { EtatVide } from "@/components/ui";
 
 type NotificationPanelProps = {
   notifications: Notification[];
@@ -97,11 +98,11 @@ export default function NotificationPanel({
       </div>
 
       {notifications.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center text-default-500">
-          <Icon className="text-6xl mb-4" icon="solar:bell-off-linear" />
-          <p className="font-semibold">Aucune notification</p>
-          <p className="text-sm">Les nouvelles importantes apparaîtront ici.</p>
-        </div>
+        <EtatVide
+          detail="Les nouvelles importantes apparaîtront ici."
+          icone="solar:bell-off-linear"
+          message="Aucune notification"
+        />
       ) : (
         <ul className="space-y-3">
           {notifications.map((notif) => {

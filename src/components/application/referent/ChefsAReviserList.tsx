@@ -12,7 +12,7 @@ import { lienDossier } from "@/lib/espaces-suivi";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
 import { BoutonOuvrirLigne } from "@/components/admin/BoutonOuvrirLigne";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
-import { Avatar, Card, CardBody } from "@/components/ui";
+import { Avatar, Card, CardBody, EtatVide } from "@/components/ui";
 
 type ChefsAReviserListProps = {
   chefs: ChefAReviser[];
@@ -34,16 +34,10 @@ export default function ChefsAReviserList({
 
   if (chefs.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-8">
-        <div className="text-center space-y-3">
-          <div className="w-12 h-12 bg-dashboard-card rounded-full flex items-center justify-center mx-auto text-nav-active">
-            <Icon className="text-2xl" icon="solar:verified-check-linear" />
-          </div>
-          <p className="text-default-500 text-sm">
-            Aucun dossier complet en attente de révision finale.
-          </p>
-        </div>
-      </div>
+      <EtatVide
+        icone="solar:verified-check-linear"
+        message="Aucun dossier complet en attente de révision finale."
+      />
     );
   }
 

@@ -11,7 +11,16 @@ import UserModal from "./_components/UserModal";
 import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
-import { Badge, Avatar, Card, CardBody, Button } from "@/components/ui";
+import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import {
+  Badge,
+  Avatar,
+  Card,
+  CardBody,
+  Button,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 import { roleColorMap, roleLabelMap } from "@/lib/roles";
 import { cleGroupe, compterParGroupe } from "@/lib/groupes";
 
@@ -31,9 +40,7 @@ function estModifiable(user: UserAdminAvecRoles): boolean {
 }
 
 export default function UsersClientPage({ users }: UsersClientPageProps) {
-  const [selectedUser, setSelectedUser] =
-    React.useState<UserAdminAvecRoles | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const modale = useOuvertureModal<UserAdminAvecRoles>();
   const [groupeFiltre, setGroupeFiltre] = React.useState<string | null>(null);
 
   const effectifs = React.useMemo(() => compterParGroupe(users), [users]);
@@ -50,58 +57,52 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
       return;
     }
 
-    setSelectedUser(user);
-    setIsModalOpen(true);
+    modale.modifier(user);
   };
 
-  const renderCell = React.useCallback(
-    (user: UserAdminAvecRoles, columnKey: React.Key) => {
-      const cellValue = user[columnKey as keyof UserAdminAvecRoles];
+  const renderCell = (user: UserAdminAvecRoles, columnKey: React.Key) => {
+    const cellValue = user[columnKey as keyof UserAdminAvecRoles];
 
-      switch (columnKey) {
-        case "user":
-          return <CelluleUtilisateur utilisateur={user} />;
-        case "groupe":
-          return user.groupe ? (
-            <span className="text-small">{user.groupe}</span>
-          ) : (
-            <span className="text-small text-default-400">Sans groupe</span>
-          );
-        case "role":
-          return (
-            <Badge color={roleColorMap[user.role as UserRole]}>
-              {roleLabelMap[user.role as UserRole]}
-            </Badge>
-          );
-        case "actions":
-          return (
-            <div className="flex items-center justify-end w-full pr-8">
-              {estModifiable(user) && (
-                <Tooltip content="Modifier l'utilisateur">
-                  <Button
-                    isIconOnly
-                    color="default"
-                    size="sm"
-                    startIcon="solar:pen-linear"
-                    variant="ghost"
-                    onClick={() => handleEdit(user)}
-                  />
-                </Tooltip>
-              )}
-            </div>
-          );
-        default:
-          return cellValue as React.ReactNode;
-      }
-    },
-    [],
-  );
+    switch (columnKey) {
+      case "user":
+        return <CelluleUtilisateur utilisateur={user} />;
+      case "groupe":
+        return user.groupe ? (
+          <span className="text-small">{user.groupe}</span>
+        ) : (
+          <span className="text-small text-default-400">Sans groupe</span>
+        );
+      case "role":
+        return (
+          <Badge color={roleColorMap[user.role as UserRole]}>
+            {roleLabelMap[user.role as UserRole]}
+          </Badge>
+        );
+      case "actions":
+        return (
+          <div className="flex items-center justify-end w-full pr-8">
+            {estModifiable(user) && (
+              <Tooltip content="Modifier l'utilisateur">
+                <Button
+                  isIconOnly
+                  color="default"
+                  size="sm"
+                  startIcon="solar:pen-linear"
+                  variant="ghost"
+                  onClick={() => handleEdit(user)}
+                />
+              </Tooltip>
+            )}
+          </div>
+        );
+      default:
+        return cellValue as React.ReactNode;
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-extrabold">Gestion des Utilisateurs</h1>
-      </div>
+    <PageEnveloppe>
+      <PageEntete titre="Gestion des Utilisateurs" />
 
       <Select
         aria-label="Filtrer par groupe"
@@ -184,16 +185,14 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
         ))}
       </div>
 
-      {selectedUser && (
+      {modale.cible && (
         <UserModal
-          isOpen={isModalOpen}
-          user={selectedUser}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedUser(null);
-          }}
+          key={modale.cle}
+          isOpen={modale.estOuverte}
+          user={modale.cible}
+          onClose={modale.fermer}
         />
       )}
-    </div>
+    </PageEnveloppe>
   );
 }

@@ -9,3 +9,11 @@ export { StatCard } from "./stat-card";
 export { StatusChip } from "./status-chip";
 export { CLASSES_TABLEAU } from "./table-classes";
 export { FiltreSegmente } from "./filtre-segmente";
+export { PageEnveloppe } from "./page-enveloppe";
+export {
+  PageEntete,
+  CLASSES_MASQUE_SUR_MOBILE,
+  CLASSES_TITRE_PAGE,
+} from "./page-entete";
+export { EtatVide } from "./etat-vide";
+export { ErreurPage } from "./erreur-page";

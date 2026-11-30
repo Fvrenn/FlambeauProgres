@@ -8,7 +8,8 @@ import Image from "next/image";
 import AssignationModal from "./_components/AssignationModal";
 
 import { Icon } from "@/lib/icons";
-import { Avatar } from "@/components/ui";
+import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import { Avatar, PageEntete, PageEnveloppe } from "@/components/ui";
 
 type AssignationsClientPageProps = {
   etapes: AdminEtapeWithReferents[];
@@ -19,24 +20,14 @@ export default function AssignationsClientPage({
   etapes,
   allReferents,
 }: AssignationsClientPageProps) {
-  const [selectedEtape, setSelectedEtape] =
-    React.useState<AdminEtapeWithReferents | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
-
-  const handleManage = (etape: AdminEtapeWithReferents) => {
-    setSelectedEtape(etape);
-    setIsModalOpen(true);
-  };
+  const modale = useOuvertureModal<AdminEtapeWithReferents>();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-extrabold">Assignation des Référents</h1>
-        <p className="text-default-500">
-          Gérez quels référents sont responsables de la validation de chaque
-          spécialité.
-        </p>
-      </div>
+    <PageEnveloppe>
+      <PageEntete
+        description="Gérez quels référents sont responsables de la validation de chaque spécialité."
+        titre="Assignation des Référents"
+      />
 
       <div className="flex items-start gap-3 rounded-[16px] border border-dashboard-border bg-dashboard-panel px-4 py-3 text-sm text-default-600">
         <Icon
@@ -121,7 +112,7 @@ export default function AssignationsClientPage({
               <button
                 className="w-full rounded-[12px] py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
                 style={{ backgroundColor: "#2f4a35" }}
-                onClick={() => handleManage(etape)}
+                onClick={() => modale.modifier(etape)}
                 onMouseEnter={(e) =>
                   (e.currentTarget.style.backgroundColor = "#4d634f")
                 }
@@ -136,17 +127,15 @@ export default function AssignationsClientPage({
         ))}
       </div>
 
-      {selectedEtape && (
+      {modale.cible && (
         <AssignationModal
+          key={modale.cle}
           allReferents={allReferents}
-          etape={selectedEtape}
-          isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedEtape(null);
-          }}
+          etape={modale.cible}
+          isOpen={modale.estOuverte}
+          onClose={modale.fermer}
         />
       )}
-    </div>
+    </PageEnveloppe>
   );
 }

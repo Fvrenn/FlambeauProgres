@@ -12,7 +12,7 @@ import {
 } from "../../DashboardClient";
 
 import ObjectifLigne from "./ObjectifLigne";
-import ObjectifModal from "./ObjectifModal";
+import JustificationModal from "./JustificationModal";
 
 import { Icon } from "@/lib/icons";
 import { DEFAULT_ETAPE_COLOR, getReadableTextColor } from "@/lib/color";
@@ -136,7 +136,7 @@ export default function ObjectifPanel({
         </Tabs>
       </div>
 
-      <ObjectifModal
+      <JustificationModal
         etapeValidee={Boolean(selectedEtape.isValidated)}
         isOpen={isOpen}
         niveauEtape={selectedEtape.niveau}

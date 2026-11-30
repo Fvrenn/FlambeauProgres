@@ -13,7 +13,11 @@ import ReferentTabs, { type OngletReferent } from "./ReferentTabs";
 import JustificationsPanel from "./panels/JustificationsPanel";
 import RevisionPanel from "./panels/RevisionPanel";
 
-import { StatCard } from "@/components/ui";
+import {
+  CLASSES_MASQUE_SUR_MOBILE,
+  PageEntete,
+  StatCard,
+} from "@/components/ui";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
 
 interface ReferentDashboardClientProps {
@@ -107,9 +111,12 @@ export default function ReferentDashboardClient({
 
   return (
     <div className="h-full flex flex-col w-full md:pb-0 pb-20">
-      <div className="flex-shrink-0 hidden md:flex flex-col gap-1 mb-6">
-        <h1 className="text-2xl font-extrabold">{titre}</h1>
-        <p className="text-default-500">{description}</p>
+      <div className="flex-shrink-0 md:mb-6">
+        <PageEntete
+          className={CLASSES_MASQUE_SUR_MOBILE}
+          description={description}
+          titre={titre}
+        />
       </div>
 
       <div className="flex-shrink-0 grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">

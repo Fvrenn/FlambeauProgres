@@ -30,7 +30,7 @@ import { annulerJustification } from "@/actions/dashboard/justification.actions"
 import { markNotificationsAsReadForJustification } from "@/actions/notification/notification.actions";
 import { competenceSoumiseAEvaluation, estNiveauEtape3 } from "@/lib/roles";
 
-interface ObjectifModalProps {
+interface JustificationModalProps {
   isOpen: boolean;
   onOpenChange: () => void;
   objectif: ObjectifAvecJustification | null;
@@ -43,7 +43,7 @@ interface ObjectifModalProps {
   ) => void;
 }
 
-export default function ObjectifModal({
+export default function JustificationModal({
   isOpen,
   onOpenChange,
   objectif,
@@ -51,7 +51,7 @@ export default function ObjectifModal({
   etapeValidee,
   viewer,
   onUpdateJustification,
-}: ObjectifModalProps) {
+}: JustificationModalProps) {
   const router = useRouter();
   const [contenu, setContenu] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

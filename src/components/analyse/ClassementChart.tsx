@@ -5,9 +5,8 @@ import type { StatComptee } from "@/lib/analytics";
 
 import React from "react";
 
-import { EmptyChart } from "./EmptyChart";
-
 import ApexChart, { buildBaseOptions } from "@/components/charts/ApexChart";
+import { EtatVide } from "@/components/ui";
 import { BRAND_GREEN, CHART_FONT, CHART_INK } from "@/lib/chart-theme";
 
 export function ClassementChart({
@@ -15,7 +14,7 @@ export function ClassementChart({
   messageVide,
 }: {
   data: StatComptee[];
-  messageVide?: string;
+  messageVide: string;
 }) {
   const max = React.useMemo(
     () => Math.max(1, ...data.map((stat) => stat.total)),
@@ -76,7 +75,7 @@ export function ClassementChart({
   );
 
   if (data.length === 0) {
-    return <EmptyChart message={messageVide} />;
+    return <EtatVide message={messageVide} variante="cadre" />;
   }
 
   return (

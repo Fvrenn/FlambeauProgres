@@ -17,7 +17,13 @@ import { lienDiscussion, lienRetourDossier } from "@/lib/espaces-suivi";
 import ValidationFinaleButton, {
   type ValiderEtapeAction,
 } from "@/components/application/referent/ValidationFinaleButton";
-import { Avatar, Card, CardBody, StatusChip } from "@/components/ui";
+import {
+  Avatar,
+  CLASSES_TITRE_PAGE,
+  Card,
+  CardBody,
+  StatusChip,
+} from "@/components/ui";
 
 type ObjectifAvecJustification = Objectif & {
   justifications: Justification[];
@@ -72,7 +78,7 @@ export default function RevisionClient({
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-extrabold">
+              <h1 className={CLASSES_TITRE_PAGE}>
                 {estComplet ? "Revue finale" : "Progression du chef"}
               </h1>
               {estComplet && (

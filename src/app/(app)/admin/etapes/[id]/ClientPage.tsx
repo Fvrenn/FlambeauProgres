@@ -7,12 +7,19 @@ import React from "react";
 import { Chip, Tooltip, Breadcrumbs, BreadcrumbItem } from "@heroui/react";
 
 import ObjectifModal from "../_components/ObjectifModal";
-import { updateEtapeEcusson } from "../../_actions/etape.actions";
-import { deleteObjectif } from "../../_actions/objectif.actions";
 
+import { updateEtapeEcusson } from "@/app/(app)/admin/_actions/etape.actions";
+import { deleteObjectif } from "@/app/(app)/admin/_actions/objectif.actions";
 import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
-import { ConfirmPopover, FileDropzone, Input } from "@/components/ui";
+import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import {
+  ConfirmPopover,
+  FileDropzone,
+  Input,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 import { REGLES_ICONE_ETAPE } from "@/lib/fichiers";
 import { DEFAULT_ETAPE_COLOR } from "@/lib/color";
 
@@ -32,25 +39,13 @@ const columns: Column[] = [
 export default function EtapeDetailClientPage({
   etape,
 }: EtapeDetailClientPageProps) {
-  const [selectedObjectif, setSelectedObjectif] =
-    React.useState<Objectif | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const modale = useOuvertureModal<Objectif>();
   const [icone, setIcone] = React.useState<File | null>(null);
   const [couleur, setCouleur] = React.useState(
     etape.couleur || DEFAULT_ETAPE_COLOR,
   );
   const [isSavingEcusson, setIsSavingEcusson] = React.useState(false);
   const [erreurEcusson, setErreurEcusson] = React.useState<string | null>(null);
-
-  const handleEdit = (objectif: Objectif) => {
-    setSelectedObjectif(objectif);
-    setIsModalOpen(true);
-  };
-
-  const handleCreate = () => {
-    setSelectedObjectif(null);
-    setIsModalOpen(true);
-  };
 
   const handleSaveEcusson = async () => {
     setIsSavingEcusson(true);
@@ -114,7 +109,7 @@ export default function EtapeDetailClientPage({
               <button
                 className="text-lg text-default-400 cursor-pointer active:opacity-50"
                 type="button"
-                onClick={() => handleEdit(objectif)}
+                onClick={() => modale.modifier(objectif)}
               >
                 <Icon icon="solar:pen-linear" />
               </button>
@@ -141,11 +136,13 @@ export default function EtapeDetailClientPage({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <PageEnveloppe>
       <Breadcrumbs>
         <BreadcrumbItem href="/admin/etapes">Étapes</BreadcrumbItem>
         <BreadcrumbItem>{etape.name}</BreadcrumbItem>
       </Breadcrumbs>
+
+      <PageEntete titre={etape.name} />
 
       <div className="flex flex-col md:flex-row gap-6 items-start">
         <div className="w-full md:w-1/3 flex flex-col gap-4 p-6 rounded-[22px] bg-[#FAF6EB]">
@@ -202,7 +199,7 @@ export default function EtapeDetailClientPage({
             <button
               className="flex items-center gap-1.5 rounded-[12px] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
               style={{ backgroundColor: "#2f4a35" }}
-              onClick={handleCreate}
+              onClick={modale.creer}
               onMouseEnter={(e) =>
                 (e.currentTarget.style.backgroundColor = "#4d634f")
               }
@@ -226,11 +223,12 @@ export default function EtapeDetailClientPage({
       </div>
 
       <ObjectifModal
+        key={modale.cle}
         etapeId={etape.id}
-        isOpen={isModalOpen}
-        objectif={selectedObjectif}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={modale.estOuverte}
+        objectif={modale.cible}
+        onClose={modale.fermer}
       />
-    </div>
+    </PageEnveloppe>
   );
 }

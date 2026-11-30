@@ -9,6 +9,7 @@ import { NotificationService } from "@/services/notification.service";
 import { getWpProfile } from "@/lib/wordpress-profile";
 import { AccueilService } from "@/services/accueil.service";
 import { AccueilPremiereConnexion } from "@/components/application/accueil/AccueilPremiereConnexion";
+import { CLASSES_MASQUE_SUR_MOBILE, PageEntete } from "@/components/ui";
 
 export default async function Home() {
   const user = await getUser();
@@ -35,9 +36,10 @@ export default async function Home() {
       <RafraichissementSurNotification signature={signature} />
       {accueil && <AccueilPremiereConnexion etat={accueil} />}
       <div className="h-full flex flex-col overflow-hidden">
-        <h4 className="hidden md:block text-3xl font-extrabold flex-shrink-0">
-          Tableau de bord
-        </h4>
+        <PageEntete
+          className={`flex-shrink-0 ${CLASSES_MASQUE_SUR_MOBILE}`}
+          titre="Tableau de bord"
+        />
         <DashboardClient
           branche={wp?.branche ?? null}
           etapes={etapes}

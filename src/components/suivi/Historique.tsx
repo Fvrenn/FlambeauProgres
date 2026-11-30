@@ -12,7 +12,7 @@ import {
 } from "@/actions/suivi/remise.actions";
 import { Icon } from "@/lib/icons";
 import { parGroupe } from "@/lib/suivi";
-import { ConfirmPopover } from "@/components/ui";
+import { ConfirmPopover, EtatVide } from "@/components/ui";
 
 export type RemisePassee = {
   id: string;
@@ -63,9 +63,10 @@ export function Historique({
         </div>
 
         {remises.length === 0 ? (
-          <div className="rounded-[22px] bg-dashboard-panel p-8 text-center text-sm text-default-500">
-            Aucune remise enregistrée pour l&apos;instant.
-          </div>
+          <EtatVide
+            message="Aucune remise enregistrée pour l'instant."
+            variante="cadre"
+          />
         ) : (
           <Accordion
             className="px-0"

@@ -14,7 +14,7 @@ import { useSearchParams } from "next/navigation";
 
 import ContentChemise from "./contentChemise/contentChemise";
 import ContentAction from "./contentAction/contentAction";
-import ObjectifModal from "./contentAction/panels/ObjectifModal";
+import JustificationModal from "./contentAction/panels/JustificationModal";
 
 import { markNotificationAsRead } from "@/actions/notification/notification.actions";
 import { estJalonBloquant } from "@/lib/parcours";
@@ -208,7 +208,7 @@ export default function DashboardClient({
         />
       </div>
 
-      <ObjectifModal
+      <JustificationModal
         etapeValidee={Boolean(
           etapes.find((etape) => etape.id === deepLinkObjectif?.etapeId)
             ?.isValidated,

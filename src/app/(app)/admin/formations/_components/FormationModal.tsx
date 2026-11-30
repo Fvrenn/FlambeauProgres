@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Image } from "@heroui/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,8 +9,7 @@ import { type FormationCard } from "@prisma/client";
 import {
   createFormation,
   updateFormation,
-} from "../../_actions/formation.actions";
-
+} from "@/app/(app)/admin/_actions/formation.actions";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { Input } from "@/components/ui";
@@ -35,30 +33,21 @@ export default function FormationModal({
   onClose,
   formation,
 }: FormationModalProps) {
-  const { isPending, erreur, setErreur, soumettre } =
-    useSoumissionModal(onClose);
+  const { isPending, erreur, soumettre } = useSoumissionModal(onClose);
 
   const {
     register,
     handleSubmit,
     watch,
-    reset,
     formState: { errors },
   } = useForm<FormationFormData>({
     resolver: zodResolver(formationSchema),
-    defaultValues: { titre: "", imageUrl: "", lien: "" },
+    defaultValues: {
+      titre: formation?.titre ?? "",
+      imageUrl: formation?.imageUrl ?? "",
+      lien: formation?.lien ?? "",
+    },
   });
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setErreur(null);
-      reset({
-        titre: formation?.titre ?? "",
-        imageUrl: formation?.imageUrl ?? "",
-        lien: formation?.lien ?? "",
-      });
-    }
-  }, [isOpen, formation, reset, setErreur]);
 
   const imageUrl = watch("imageUrl");
 

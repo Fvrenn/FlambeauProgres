@@ -207,7 +207,7 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | **1** | **Droits et session** : ADR-0001 (prédicat unique + 20 tests) et ADR-0003, carte F, `chargerDossier`, garde de rôle des 4 layouts, type `SessionUser` | 0 | Moyenne |
 | **2** | **Socle UI** : enveloppe de page, titres, états vides, `error.tsx` de segment, enveloppe des listes d'admin, `key` de `FormModal` | 0 | Moyenne |
 | **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, alerte de l'ADR-0004, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
-| **4** | **Parcours, dossiers et suivi** : cartes C, D, H (+ bug du `flatMap`), statut optimiste d'`ObjectifModal` | 0, 1, 3 | Grande |
+| **4** | **Parcours, dossiers et suivi** : cartes C, D, H (+ bug du `flatMap`), statut optimiste de `JustificationModal` | 0, 1, 3 | Grande |
 | **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
 | **7** | **Finitions** : gros fichiers et longues fonctions restants, `select` Prisma ciblés, code mort Knip, `BUG_REPORT_EMAIL`, §1/§3.2/§6 du guide | toutes | Moyenne |
@@ -681,7 +681,7 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
 
       **Décisions qui s'appliquent aux zones suivantes.**
       - Les droits se lisent sur le **type** de l'étape ; `estNiveauEtape3` reste pour ce qui n'est pas
-        un droit (liens, routage du suivi, formulation des notifications, `ObjectifModal`,
+        un droit (liens, routage du suivi, formulation des notifications, `JustificationModal`,
         `competenceSoumiseAEvaluation`) : deux sens du mot « Étape 3 » subsistent hors des droits, à
         traiter en zones 3 et 4. Un Jalon de niveau 3 (Servir) n'a plus de dossier ouvrable.
       - `type Acteur = Pick<SessionUser, "id" | "role">` (`types/index.ts`) est la forme à passer aux
@@ -902,8 +902,130 @@ explicite »), §5.2 (erreur affichée dans la modale via `FormModal`), §6 « �
 Les deux `ObjectifModal.tsx` homonymes (admin / dashboard) sont **renommés** ici pour lever la
 confusion (audit §4.6) : ce ne sont pas des doublons, seulement des noms trompeurs.
 
-- [ ] Zone 2 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [x] Zone 2 terminée — code et tests faits le 30/11/2026 ; **passe manuelle à faire** (règle 9 :
+      les cases « Modales d'admin », « Titres de page » et « Page en erreur » de
+      `docs/fonctionnalites.md` §6, plus §1.7, §5.2 à 5.6 et « Mobile »).
+
+      ✅ Fait — **Quoi.** Toutes les pages partagent le même socle : un titre, une enveloppe, un état
+      vide, une page d'erreur ; les modales d'admin n'ont plus d'effet qui recopie des props dans le
+      state ; l'`ObjectifModal` du chef n'a plus de homonyme.
+
+      **Où.**
+      - `components/ui/` (nouveau, exportés par `index.ts`) : `page-enveloppe.tsx` (`PageEnveloppe`, gabarits
+        `standard` / `compte`), `page-entete.tsx` (`PageEntete`, un seul `<h1>` en `text-3xl
+        font-extrabold` ; `CLASSES_TITRE_PAGE`, `CLASSES_MASQUE_SUR_MOBILE`) + `page-entete.test.ts`,
+        `etat-vide.tsx` (`EtatVide`, variantes `centre` / `cadre`), `erreur-page.tsx` (`ErreurPage`).
+      - `lib/ouverture-modal.ts` (+ test) : l'état d'une modale (`cible`, `estOuverte`, `cle`) en
+        fonctions pures ; `components/admin/useOuvertureModal.ts` : le hook qui les branche.
+      - Les 5 `ClientPage` d'admin (`users`, `etapes`, `etapes/[id]`, `assignations`, `formations`)
+        utilisent le hook et posent `key={modale.cle}` ; les 4 modales à effet (`FormationModal`,
+        `EtapeModal`, `ObjectifModal` admin, `AssignationModal`) reçoivent leurs valeurs par
+        `useForm({ defaultValues })` ou un initialiseur de `useState` ; `UserModal` n'avait pas d'effet.
+      - Titres : `(dashboard)/page.tsx`, `progression`, `formation`, `profil`, `signaler-un-bug`, les
+        4 listes d'admin, la fiche d'étape, `admin/dashboard`, `SuiviValidations`,
+        `ReferentDashboardClient` ; `RevisionClient` garde son en-tête de fiche (retour + puce + carte
+        du chef) mais prend `CLASSES_TITRE_PAGE`.
+      - États vides (`EtatVide`) : `formation/ClientPage` (chef), `admin/formations`, les deux messages
+        de `referent/dashboard/page.tsx`, `JustificationsPanel`, `ChefsAReviserList`, `MessageList`,
+        `NotificationPanel`, `ClassementChart` (`EmptyChart.tsx` supprimé : `messageVide` devient
+        obligatoire), `Historique`, « Aucun objectif ajouté » d'`EtapeModal`.
+      - `app/(app)/error.tsx` (nouveau) et `app/error.tsx`, tous deux sur `ErreurPage`.
+      - `(dashboard)/…/panels/ObjectifModal.tsx` → `JustificationModal.tsx` ; imports des actions
+        d'admin en `@/app/(app)/admin/_actions/…` (7 fichiers) ; `next.config.ts` (guillemets).
+
+      **Écarts au plan, avec leur raison.**
+      - **Pas de `ListeAdmin`.** Le plan disait que les 4 listes répètent « titre + Nouveau +
+        `AdminDataTable` + modale » : faux, seule `etapes` a cette forme (`users` n'a pas de « Nouveau »,
+        `assignations` et `formations` n'ont pas de tableau). Ce qui se répète vraiment, c'est l'état de la
+        modale (cible, ouverte, remise à zéro du formulaire) : c'est `useOuvertureModal`, utilisé 5 fois
+        (§2 « deux usages réels »).
+      - **Un seul `app/(app)/error.tsx` au lieu de cinq.** Il couvre aussi `(compte)`, que la liste des
+        cinq oubliait, avec un fichier de moins ; la barre latérale reste affichée.
+      - **`PageEnveloppe` n'est pas un `<main>`** (le plan le disait) : `AppClientLayout` en a déjà un,
+        on aurait imbriqué deux `<main>`. C'est un `div` (largeur et espacement).
+      - **`EtatVide` n'a pas d'emplacement « action »** : aucun des états vides n'en porte.
+      - **Seul l'`ObjectifModal` du chef est renommé** (`JustificationModal`) : celui de l'admin suit le
+        nommage de ses quatre voisines (`EtapeModal`, `FormationModal`, `UserModal`, `AssignationModal`),
+        et un seul renommage lève l'homonymie. Les docs historiques (`audit-qualite.md`,
+        `retours-utilisateurs.md`, `refacto-code-propre.md`, `nettoyage-code.md`) gardent l'ancien nom.
+      - Pas de `loading.tsx` ajouté aux segments `admin`, `commission` et `coordination` : cela change la
+        navigation, et le plan ne demandait que `error.tsx`. Les deux `loading.tsx` existants restent
+        identiques entre eux.
+      - **`retry` au lieu de `reset`** dans les deux `error.tsx` : la doc de Next 16.3
+        (`error.md`) recommande `retry()`, qui re-récupère les données du serveur, alors que `reset()`
+        ne fait que re-rendre. Avec `reset`, « Réessayer » ne pouvait pas réparer une erreur de
+        chargement côté serveur.
+
+      **Le bug de la zone (règle 2), et pourquoi il n'a pas de test qui échoue.** Aucun composant ne
+      peut être rendu dans un test (règle 9), donc « ouvrir A, fermer, ouvrir B » ne peut pas être
+      rejoué. Ce qui a été fait à la place : (1) le signal qui échouait avant — les deux erreurs
+      `react-hooks/set-state-in-effect` d'`AssignationModal` (l. 50) et d'`EtapeModal` (l. 106) —
+      disparaît (ESLint 19 → 17 erreurs) ; (2) la règle qui garantit la correction est extraite en
+      fonctions pures et testée (`lib/ouverture-modal.test.ts` : une clé neuve à chaque ouverture, y
+      compris sur la même ligne ; A puis B change la clé ; fermer garde la cible et la clé, donc le titre
+      ne passe pas de « Modifier » à « Créer » pendant l'animation de sortie) ; (3) la passe manuelle
+      (cases « Modales d'admin », `fonctionnalites.md` §6). Les trois autres modales (`FormationModal`,
+      `ObjectifModal`, `UserModal`) n'étaient pas signalées par ESLint (un `reset()` d'react-hook-form
+      n'est pas vu comme un `setState`) mais avaient le même schéma : un effet remet le formulaire à l'état
+      voulu **après** le rendu. Le formulaire est maintenant juste dès le premier rendu (non vérifié dans
+      un navigateur : c'est ce que la passe manuelle regarde).
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - Une nouvelle page s'écrit `PageEnveloppe` + `PageEntete` (+ `EtatVide` pour la liste vide). La
+        taille des titres se change à un seul endroit : `CLASSES_TITRE_PAGE`.
+      - Un titre masqué sur téléphone prend `CLASSES_MASQUE_SUR_MOBILE` (`sr-only md:not-sr-only`) : il
+        reste lu par les lecteurs d'écran. **Ne jamais poser de marge sur cet élément** :
+        `md:not-sr-only` fait `margin: 0` et écrase `mb-6` (trouvé par la relecture) ; la marge va sur un
+        conteneur (`md:mb-6`).
+      - Une modale de formulaire s'ouvre par `useOuvertureModal`, reçoit `key={modale.cle}`, tire ses
+        valeurs de `useForm({ defaultValues })` ou d'un initialiseur de `useState` (jamais d'un `reset`
+        dans un effet), et fermer ne vide pas la cible. **Zone 4** : `JustificationModal` (chef) a
+        encore son `set-state-in-effect` (l. 65) : même remède.
+      - Un composant d'affichage se teste en environnement `node` par `renderToStaticMarkup` +
+        `createElement` dans un `.test.ts` (modèle : `page-entete.test.ts`).
+      - `ErreurPage` garde un `useEffect` qui journalise l'erreur, sans cleanup : c'est la reprise de
+        l'existant et le motif de la doc de Next, à ajouter aux exceptions du guide si on le garde.
+      - Triage des « Aucun… » : seuls les états vides de page ou de section passent à `EtatVide`. Restent
+        tels quels les `emptyContent` des tableaux HeroUI (`AdminDataTable`, `ARemettre`, `JournalTable`) et
+        les replis de champ (« Aucun groupe renseigné », « Aucun contenu textuel. », « Aucune image »,
+        « Aucun référent assigné »).
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE ; trois MOYEN corrigés.** (1) `mb-6` écrasé sur les
+      dashboards référent, commission et coordination (voir ci-dessus). (2) La case de test d'`error.tsx`
+      disait d'arrêter la base : le layout lit la session, donc l'erreur tombe sur `app/error.tsx` en plein
+      écran ; la case décrit maintenant un `throw` dans une page. (3) La fiche d'étape
+      (`admin/etapes/[id]`) n'avait aucun `<h1>` : `PageEntete titre={nom de l'étape}` au-dessus des
+      blocs, le fil d'Ariane reste. MINEUR corrigés : `useCallback` retiré de `users/ClientPage` (nouvel
+      avertissement `exhaustive-deps`) ; la classe de masquage mobile est une constante nommée, testée.
+      **Laissés, avec leur raison :** `valeursDe()` dans `EtapeModal` contre un ternaire en ligne dans
+      `ObjectifModal` (deux formes pour la même chose, mais `EtapeModal` a deux jeux de valeurs et il est
+      en zone 7) ; la variable `modale` (français) à côté de `ouvrirModal` / `FormModal` : le mot « Modal »
+      est celui des noms de composants existants.
+
+      **Changements visibles voulus, à vérifier à la main** (règle 1 : ce sont les conséquences de
+      l'unification, pas des bugs) : tous les titres passent en `text-3xl font-extrabold` (les pages d'admin,
+      de suivi et des dashboards encadrants grandissent, celles du chef ne bougent pas) ; `profil` passe de
+      `max-w-2xl` à `max-w-3xl` ; les pages d'admin passent de `gap-4` à `gap-6` ; sur `/admin/formations`,
+      « Nouvelle formation » passe de sous le titre à sa droite, comme « Nouvelle Étape » ; la fiche d'une
+      étape gagne un titre (le nom de l'étape) ;
+      l'état vide du graphique n'a plus de hauteur fixe (`h-40`) et se dessine en cadre pointillé ; le
+      panneau plein d'`Historique` vide devient un cadre pointillé ; l'icône de « Aucune notification »
+      passe de `text-6xl` à `text-3xl` ; les messages vides du référent passent de `text-lg` à `text-sm` ;
+      les modales d'utilisateur et d'assignation s'animent maintenant à la fermeture (elles étaient
+      démontées sur le coup) ; « Réessayer » recharge réellement la page ; une erreur de page garde la
+      barre latérale.
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **17 erreurs**
+      (19 au départ : les deux `set-state-in-effect` de modales ont disparu ; les 17 restantes relèvent des
+      zones 4, 5 et 7) et 89 avertissements (90 au départ) ; Knip 7 (inchangé) ; Vitest 732 tests verts
+      (+ 10 : `ouverture-modal`, `page-entete`) ; `next build` OK.
+
+      **Proposition pour `GUIDE-CODE-PROPRE.md` (non appliquée, zone 7)** : au §1, ajouter en modèles
+      `components/ui/{page-enveloppe, page-entete, etat-vide}.tsx` (toute page) et
+      `components/admin/useOuvertureModal.ts` + `FormationModal.tsx` (modale de formulaire sans effet) ;
+      au §5 « Effets », citer ce dernier comme exemple de la `key` ; au §5 « Tests », ajouter le test d'un
+      composant d'affichage par `renderToStaticMarkup` ; au §6 « Exceptions déclarées », le `useEffect` de
+      journalisation d'`ErreurPage` s'il est conservé.
 
 ---
 
@@ -1055,14 +1177,14 @@ règles)** et **4b (carte H, le suivi)** si nécessaire.
   `lib/wordpress-progression-client.ts:8`, `services/accueil.service.ts:27`,
   `services/wp-progression.service.ts:288`. La composition descend derrière l'interface du suivi
   (`suivi(espace, perimetre)`, 4 appels de `SuiviService`), `estJalonBloquant` sort des pages.
-- Statut optimiste : `(dashboard)/_component/contentAction/panels/ObjectifModal.tsx:118-123` recalcule
+- Statut optimiste : `(dashboard)/_component/contentAction/panels/JustificationModal.tsx:118-123` recalcule
   côté client `AUTO_VALIDEE` vs `SOUMISE`, `valideeAt`, `soumiseAt` — la règle est écrite deux fois
   (audit §4.4). À extraire en fonction pure partagée dans `lib/` (le composant réutilise déjà
   `competenceSoumiseAEvaluation`, donc seule la construction du statut est à factoriser).
 - Code mort Knip de cette zone : `EcussonARemettreLigne` (ex-`BadgeARemettreLigne`) (`components/suivi/ARemettre.tsx:29`),
   `LigneAttenteDatee` (`components/suivi/EnAttente.tsx:33`), `RemisePassee`
   (`components/suivi/Historique.tsx:17`).
-- `set-state-in-effect` de cette zone : `ObjectifModal.tsx:65`, `ObjectifPanel.tsx:44`,
+- `set-state-in-effect` de cette zone : `JustificationModal.tsx:65`, `ObjectifPanel.tsx:44`,
   `contentChemise.tsx:133`, `EnAttente.tsx:110`, `DashboardClient.tsx:77/102/113`.
 - `react-hooks/use-memo` : `chemiseModel.tsx:302` (premier argument de `useMemo` non inline).
 - **`select` de cette zone** (règle 10) : `etape.service.ts:124` et `:154` (qui ramène la ligne `User`
@@ -1247,7 +1369,7 @@ de `name` par le repli email), il est noté ici puis corrigé.
 ### Fichiers concernés
 
 - **Gros fichiers restants** (seuil `max-lines` 250) : `services/discussion.service.ts` (430),
-  `admin/etapes/_components/EtapeModal.tsx` (380), `(dashboard)/…/panels/ObjectifModal.tsx` (371),
+  `admin/etapes/_components/EtapeModal.tsx` (367), `(dashboard)/…/panels/JustificationModal.tsx` (371),
   `components/application/sidebar/ContextSwitcher.tsx` (370),
   `components/application/accueil/AccueilModal.tsx` (353),
   `(dashboard)/…/contentChemise/chemiseModel.tsx` (352), `services/wp-progression.service.ts` (343),
@@ -1271,6 +1393,14 @@ de `name` par le repli email), il est noté ici puis corrigé.
   **si la donnée part vers un composant client** — c'est à vérifier cas par cas, pas à supposer.
 - **Code mort Knip restant** : `LIBELLE_SANS_GROUPE` et `libelleGroupe` (`lib/groupes.ts:3` et `:11`),
   `GroupePlateforme` (`services/accueil.service.ts:14`).
+- **Restes de la zone 2** (relevés par la relecture, hors de son périmètre) : deux `<main>` imbriqués
+  (`app/layout.tsx:43` et `AppClientLayout.tsx:132`) ; `not-found.tsx`, `non-membre/page.tsx` et
+  `ErreurPage` répètent les mêmes classes d'écran plein, trois fois (§5 « répété trois fois → un
+  composant ») ; pas de `global-error.tsx` ; les cartes mobiles de `admin/users` et `admin/etapes` et
+  la grille d'`admin/assignations` n'affichent rien quand la liste est vide ; les boutons « Nouveau » de
+  `admin/formations`, `admin/etapes` et `admin/etapes/[id]` ont trois styles différents ; `referent/dashboard`
+  n'a pas de `<h1>` quand il affiche seulement un message ; `ReferentDashboardClient.tsx:70`
+  (`set-state-in-effect`) et `MessageList.tsx:75` (`immutability`) restent des erreurs ESLint.
 - **`BUG_REPORT_EMAIL = "timothehege@gmail.com"` en dur** dans `config/navigation.ts:13` (audit §5.2
   point 4) : une adresse personnelle dans le dépôt → variable d'environnement, `.env.example` et
   `scripts/check-env.mjs`.

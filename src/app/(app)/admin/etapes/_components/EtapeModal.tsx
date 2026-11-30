@@ -19,12 +19,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { TypeObjectif } from "@prisma/client";
 
-import { createEtape, updateEtape } from "../../_actions/etape.actions";
-
+import {
+  createEtape,
+  updateEtape,
+} from "@/app/(app)/admin/_actions/etape.actions";
 import { Icon } from "@/lib/icons";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
-import { FileDropzone, Input } from "@/components/ui";
+import { EtatVide, FileDropzone, Input } from "@/components/ui";
 import { REGLES_ICONE_ETAPE } from "@/lib/fichiers";
 
 const etapeSchema = z.object({
@@ -62,6 +64,34 @@ const MESSAGE_ONGLET: Record<Onglet, string> = {
     "Chaque objectif doit avoir un code et une description : complétez-les dans l’onglet « Objectifs », ou supprimez ceux qui ne servent pas.",
 };
 
+const VALEURS_NOUVELLE_ETAPE: EtapeFormData = {
+  number: "",
+  name: "",
+  description: "",
+  ordre: 1,
+  wpValue: "",
+  objectifs: [
+    {
+      code: "",
+      description: "",
+      type: TypeObjectif.COMPETENCE,
+      fichiersRequis: false,
+      texteRequis: true,
+    },
+  ],
+};
+
+function valeursDe(etape: AdminEtapeListItem): EtapeFormData {
+  return {
+    number: etape.number,
+    name: etape.name,
+    description: etape.description,
+    ordre: etape.ordre,
+    wpValue: etape.wpValue ?? "",
+    objectifs: [],
+  };
+}
+
 type EtapeModalProps = {
   isOpen: boolean;
   onClose: () => void;
@@ -82,60 +112,16 @@ export default function EtapeModal({
     register,
     control,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<EtapeFormData>({
     resolver: zodResolver(etapeSchema),
-    defaultValues: {
-      number: "",
-      name: "",
-      description: "",
-      ordre: 1,
-      wpValue: "",
-      objectifs: [],
-    },
+    defaultValues: etape ? valeursDe(etape) : VALEURS_NOUVELLE_ETAPE,
   });
 
   const { fields, append, remove } = useFieldArray({
     control,
     name: "objectifs",
   });
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setIcone(null);
-      setErreur(null);
-      setOnglet("infos");
-
-      if (etape) {
-        reset({
-          number: etape.number,
-          name: etape.name,
-          description: etape.description,
-          ordre: etape.ordre,
-          wpValue: etape.wpValue ?? "",
-          objectifs: [],
-        });
-      } else {
-        reset({
-          number: "",
-          name: "",
-          description: "",
-          ordre: 1,
-          wpValue: "",
-          objectifs: [
-            {
-              code: "",
-              description: "",
-              type: TypeObjectif.COMPETENCE,
-              fichiersRequis: false,
-              texteRequis: true,
-            },
-          ],
-        });
-      }
-    }
-  }, [isOpen, etape, reset, setErreur]);
 
   const onSubmit = (data: EtapeFormData) => {
     soumettre(() =>
@@ -346,10 +332,11 @@ export default function EtapeModal({
                   </Card>
                 ))}
                 {fields.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-8 text-default-400 gap-2 border border-dashed border-dashboard-border rounded-medium">
-                    <Icon icon="solar:target-linear" width={32} />
-                    <p className="text-small">Aucun objectif ajouté</p>
-                  </div>
+                  <EtatVide
+                    icone="solar:target-linear"
+                    message="Aucun objectif ajouté"
+                    variante="cadre"
+                  />
                 )}
                 <Button
                   fullWidth

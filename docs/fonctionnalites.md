@@ -70,7 +70,7 @@ Ne s'affiche que si `accueilTermineAt` est vide.
       (`RafraichissementSurNotification`).
 - [ ] L'animation de célébration se joue quand une barette est obtenue (`CelebrationBarette`).
 
-### 1.3 Soumettre une compétence ou une réalisation (`ObjectifModal`)
+### 1.3 Soumettre une compétence ou une réalisation (`JustificationModal`)
 
 - [ ] Ouvrir un objectif de type **compétence** permet de saisir un texte et de l'envoyer
       (`submitCompetence`).
@@ -374,7 +374,34 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       une page blanche ni une erreur seulement dans la console.
 - [ ] **Confirmations** : toute suppression passe par `ConfirmPopover`, jamais par une boîte de
       dialogue du navigateur.
+- [ ] **Modales d'admin** (zone 2 ; utilisateurs, étapes, formations, objectifs, assignations) :
+  - [ ] ouvrir la ligne A, fermer, ouvrir la ligne B : le formulaire montre les valeurs de B, jamais
+        celles de A ;
+  - [ ] ouvrir A, modifier un champ, « Annuler », rouvrir A : les valeurs d'origine de A reviennent,
+        pas ce qui avait été tapé ;
+  - [ ] après une modification, « Nouvelle formation » / « Nouvelle Étape » / « Ajouter un objectif »
+        ouvre un formulaire **vide** (la création d'étape propose une ligne d'objectif vide) ;
+  - [ ] un message d'erreur affiché dans la modale ne réapparaît pas à la réouverture ;
+  - [ ] la modale s'anime à l'ouverture **et** à la fermeture, et son titre reste « Modifier… » pendant
+        l'animation de fermeture (il ne passe pas à « Créer… ») ;
+  - [ ] étape : l'onglet « Informations » est sélectionné à chaque ouverture et l'icône choisie
+        auparavant n'est pas conservée ;
+  - [ ] assignations : cocher un référent, fermer, rouvrir la même étape : les cases reflètent
+        l'état enregistré.
 - [ ] **États vides** : chaque liste vide affiche un texte explicite.
+- [ ] **Titres de page** (zone 2) : chaque page a un titre de même taille et de même style (tableau de
+      bord du chef, progression, formation, profil, remonter un bug, suivi, dashboards référent /
+      commission / coordination, les quatre listes, la fiche d'une étape et le tableau de bord de
+      `/admin`). Sur téléphone,
+      le titre du tableau de bord du chef et celui des dashboards référent restent masqués à l'écran
+      (un lecteur d'écran les lit encore).
+- [ ] **Page en erreur** (zone 2) : une erreur levée par le chargement d'**une page** affiche « Une
+      erreur est survenue » **dans la zone de contenu, barre latérale conservée**, et « Réessayer »
+      recharge la page. Pour la provoquer : ajouter `throw new Error("test")` au début d'une page
+      (par exemple `progression/page.tsx`), l'ouvrir, puis retirer la ligne et cliquer sur
+      « Réessayer ». **Arrêter la base de données ne teste pas ce cas** : la session est lue par le
+      layout, donc l'erreur s'affiche alors en plein écran, sans barre latérale (comportement
+      attendu, `src/app/error.tsx`).
 - [ ] **Mobile** : les pages principales (tableau de bord, progression, suivi, discussion) sont
       utilisables sur téléphone.
 - [ ] **Notifications** : chaque validation, refus et demande de précision produit la notification

@@ -8,7 +8,7 @@ import { redirectToLogin } from "@/lib/auth-redirect";
 import { DEFAULT_ETAPE_COLOR } from "@/lib/color";
 import { estEtapeAObtenir, estJalonBloquant } from "@/lib/parcours";
 import { EtapeService } from "@/services/etape.service";
-import { Card, CardBody } from "@/components/ui";
+import { Card, CardBody, PageEntete, PageEnveloppe } from "@/components/ui";
 
 export default async function ProgressionPage() {
   const user = await getUser();
@@ -28,8 +28,8 @@ export default async function ProgressionPage() {
   return (
     <>
       <RafraichissementArrierePlan />
-      <div className="flex flex-col gap-6">
-        <h4 className="text-3xl font-extrabold">Progression</h4>
+      <PageEnveloppe>
+        <PageEntete titre="Progression" />
 
         {jalonsAValider.length > 0 ? (
           <Card className="bg-dashboard-panel">
@@ -67,7 +67,7 @@ export default async function ProgressionPage() {
             ))}
           </div>
         )}
-      </div>
+      </PageEnveloppe>
     </>
   );
 }

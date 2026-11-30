@@ -9,7 +9,14 @@ import {
   ROLES_ADMIN,
   roleColorMap,
 } from "@/lib/roles";
-import { Badge, Card, CardBody, StatCard } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  CardBody,
+  PageEntete,
+  PageEnveloppe,
+  StatCard,
+} from "@/components/ui";
 
 const quickLinks = [
   {
@@ -48,13 +55,11 @@ export default async function AdminDashboardPage() {
   return (
     <>
       <RafraichissementArrierePlan />
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Tableau de bord admin</h1>
-          <p className="text-default-500">
-            Vue d&apos;ensemble de la plateforme Flambeaux Progrès.
-          </p>
-        </div>
+      <PageEnveloppe>
+        <PageEntete
+          description="Vue d'ensemble de la plateforme Flambeaux Progrès."
+          titre="Tableau de bord admin"
+        />
 
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
           <Card className="bg-dashboard-panel">
@@ -140,7 +145,7 @@ export default async function AdminDashboardPage() {
             </div>
           </div>
         )}
-      </div>
+      </PageEnveloppe>
     </>
   );
 }

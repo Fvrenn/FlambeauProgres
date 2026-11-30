@@ -9,6 +9,7 @@ import { Historique } from "./Historique";
 import { SuiviOnglets } from "./SuiviOnglets";
 
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
+import { PageEntete, PageEnveloppe } from "@/components/ui";
 import { joursDepuis, lignesEnAttente, syntheseParEtape } from "@/lib/suivi";
 import { SuiviService } from "@/services/suivi.service";
 
@@ -42,11 +43,8 @@ export async function SuiviValidations({
   return (
     <>
       <RafraichissementArrierePlan />
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Suivi</h1>
-          <p className="text-default-500">{description}</p>
-        </div>
+      <PageEnveloppe>
+        <PageEntete description={description} titre="Suivi" />
 
         <SuiviOnglets
           aRemettre={
@@ -76,7 +74,7 @@ export async function SuiviValidations({
             />
           }
         />
-      </div>
+      </PageEnveloppe>
     </>
   );
 }

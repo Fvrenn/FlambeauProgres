@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Select, SelectItem, Textarea, Switch } from "@heroui/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,8 +9,7 @@ import { TypeObjectif, type Objectif } from "@prisma/client";
 import {
   createObjectif,
   updateObjectif,
-} from "../../_actions/objectif.actions";
-
+} from "@/app/(app)/admin/_actions/objectif.actions";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { Input } from "@/components/ui";
@@ -47,37 +45,26 @@ export default function ObjectifModal({
   objectif,
   etapeId,
 }: ObjectifModalProps) {
-  const { isPending, erreur, setErreur, soumettre } =
-    useSoumissionModal(onClose);
+  const { isPending, erreur, soumettre } = useSoumissionModal(onClose);
 
   const {
     register,
     handleSubmit,
     setValue,
     watch,
-    reset,
     formState: { errors },
   } = useForm<ObjectifFormData>({
     resolver: zodResolver(objectifSchema),
-    defaultValues: VALEURS_PAR_DEFAUT,
+    defaultValues: objectif
+      ? {
+          code: objectif.code,
+          description: objectif.description,
+          type: objectif.type,
+          fichiersRequis: objectif.fichiersRequis,
+          texteRequis: objectif.texteRequis,
+        }
+      : VALEURS_PAR_DEFAUT,
   });
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setErreur(null);
-      reset(
-        objectif
-          ? {
-              code: objectif.code,
-              description: objectif.description,
-              type: objectif.type,
-              fichiersRequis: objectif.fichiersRequis,
-              texteRequis: objectif.texteRequis,
-            }
-          : VALEURS_PAR_DEFAUT,
-      );
-    }
-  }, [isOpen, objectif, reset, setErreur]);
 
   const onSubmit = (data: ObjectifFormData) => {
     soumettre(() =>

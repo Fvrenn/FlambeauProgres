@@ -4,6 +4,7 @@ import { RafraichissementArrierePlan } from "@/components/application/rafraichis
 import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { FormationService } from "@/services/formation.service";
+import { PageEntete, PageEnveloppe } from "@/components/ui";
 
 export default async function FormationPage() {
   const user = await getUser();
@@ -19,10 +20,10 @@ export default async function FormationPage() {
   return (
     <>
       <RafraichissementArrierePlan />
-      <div className="h-full flex flex-col gap-6">
-        <h4 className="text-3xl font-extrabold flex-shrink-0">Formation</h4>
+      <PageEnveloppe>
+        <PageEntete titre="Formation" />
         <FormationClientPage formations={formations} />
-      </div>
+      </PageEnveloppe>
     </>
   );
 }

@@ -5,6 +5,7 @@ import type { FormationCard } from "@prisma/client";
 import { Image as HeroImage } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
+import { EtatVide } from "@/components/ui";
 
 type FormationClientPageProps = {
   formations: FormationCard[];
@@ -15,10 +16,11 @@ export default function FormationClientPage({
 }: FormationClientPageProps) {
   if (formations.length === 0) {
     return (
-      <div className="flex flex-col items-center py-10 gap-2 text-default-500 text-sm">
-        <Icon className="text-4xl" icon="solar:book-bookmark-linear" />
-        <p>Aucune ressource de formation pour le moment.</p>
-      </div>
+      <EtatVide
+        icone="solar:book-bookmark-linear"
+        message="Aucune ressource de formation pour le moment."
+        variante="cadre"
+      />
     );
   }
 
