@@ -10,25 +10,35 @@ import { authorizeRole } from "@/lib/auth-guards";
 import { ROLES_ADMIN } from "@/lib/roles";
 import { UserService } from "@/services/user.service";
 
+const updateRoleSchema = z.object({
+  userId: idSchema,
+  role: z.nativeEnum(UserRole),
+});
+
 export async function updateUserRole(userId: string, role: UserRole) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
+  const user = await authorizeRole(...ROLES_ADMIN);
+
+  if (!user) {
     return { success: false, error: "Non autorisé" };
   }
 
-  const parsed = z
-    .object({ userId: idSchema, role: z.nativeEnum(UserRole) })
-    .safeParse({ userId, role });
+  const parsed = updateRoleSchema.safeParse({ userId, role });
 
   if (!parsed.success) {
     return { success: false, error: "Données invalides" };
   }
 
   try {
-    await UserService.updateRole(parsed.data.userId, parsed.data.role);
+    const result = await UserService.updateRole({
+      acteur: user,
+      ...parsed.data,
+    });
 
-    revalidatePath("/admin/users");
+    if (result.success) {
+      revalidatePath("/admin/users");
+    }
 
-    return { success: true };
+    return result;
   } catch (error) {
     console.error("Error updating user role:", error);
 

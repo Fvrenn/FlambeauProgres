@@ -110,7 +110,8 @@ export default function ReferentValidationModal({
             peutEcrire={peutEvaluer}
             peutValider={
               peutEvaluer &&
-              (!estSonPropreTravail || Boolean(viewer?.peutValiderSonTravail))
+              (!estSonPropreTravail ||
+                Boolean(viewer?.peutTraiterSonPropreDossier))
             }
             viewer={viewer}
           />

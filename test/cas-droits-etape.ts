@@ -1,6 +1,6 @@
 import type { TypeEtape, UserRole } from "@prisma/client";
 
-export type CasDroits = {
+type CasDroits = {
   libelle: string;
   role: UserRole;
   type: TypeEtape;
@@ -42,7 +42,7 @@ const casJalon = ROLES.flatMap((role) =>
   ),
 );
 
-export const CAS_DROITS_ADR_0001: CasDroits[] = [
+const LIGNES_ADR_0001: CasDroits[] = [
   {
     libelle: "ligne 1 : un chef sur une Étape 2",
     role: "CHEF",
@@ -154,3 +154,7 @@ export const CAS_DROITS_ADR_0001: CasDroits[] = [
   },
   ...casJalon,
 ];
+
+export const CAS_DROITS_ADR_0001 = LIGNES_ADR_0001.map(
+  (cas) => [cas.libelle, cas] as const,
+);

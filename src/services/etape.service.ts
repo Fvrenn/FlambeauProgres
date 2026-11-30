@@ -23,7 +23,7 @@ import { prisma } from "@/lib/prisma";
 import {
   type DroitsSurEtape,
   messageRefusValidation,
-  peutValiderDossierDe,
+  peutTraiterDossierDe,
   type TypeEtapeAObtenir,
 } from "@/lib/roles";
 import { droitsSurEtape } from "@/services/acces.service";
@@ -278,7 +278,7 @@ function refusDeValidation(input: {
     return messageRefusValidation(type);
   }
 
-  return peutValiderDossierDe(valideur.role, valideur.id, chefId)
+  return peutTraiterDossierDe(valideur.role, valideur.id, chefId)
     ? null
     : MESSAGE_AUTO_VALIDATION;
 }

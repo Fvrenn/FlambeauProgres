@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Acteur } from "@/types";
+import type { Acteur, EtapeReferent } from "@/types";
 import type { TypeEtape } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -8,8 +8,16 @@ import {
   AUCUN_DROIT,
   droitsSelonRole,
   type DroitsSurEtape,
+  estReferentDOffice,
   type TypeEtapeAObtenir,
 } from "@/lib/roles";
+import { FILTRE_ETAPES_PAR_ASSIGNATION } from "@/services/etape-filtres.service";
+
+const ETAPE_SUIVIE_SELECT = {
+  id: true,
+  name: true,
+  image_src: true,
+} as const;
 
 type DroitsEtapeAvecType = DroitsSurEtape & { type: TypeEtape | null };
 
@@ -50,6 +58,24 @@ export async function droitsSurEtapeDeType(
   const droits = await droitsSurEtape(acteur, etapeId);
 
   return droits.type === type ? droits : { type: droits.type, ...AUCUN_DROIT };
+}
+
+export async function etapesSuivies(acteur: Acteur): Promise<EtapeReferent[]> {
+  if (estReferentDOffice(acteur.role)) {
+    return prisma.etape.findMany({
+      where: FILTRE_ETAPES_PAR_ASSIGNATION,
+      select: ETAPE_SUIVIE_SELECT,
+      orderBy: { ordre: "asc" },
+    });
+  }
+
+  const assignations = await prisma.etapeReferent.findMany({
+    where: { referentId: acteur.id, etape: FILTRE_ETAPES_PAR_ASSIGNATION },
+    select: { etape: { select: ETAPE_SUIVIE_SELECT } },
+    orderBy: { etape: { ordre: "asc" } },
+  });
+
+  return assignations.map((assignation) => assignation.etape);
 }
 
 export async function peutOuvrirJustification(

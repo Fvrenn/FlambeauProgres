@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 describe("destinataires d'une justification soumise (ADR-0001, lignes 18 à 20)", () => {
-  it("ne prévient pas un admin sans assignation sur une Étape 2 : ni cloche, ni email", async () => {
+  it("ligne 18 : ne prévient pas un admin sans assignation sur une Étape 2 : ni cloche, ni email", async () => {
     etapeEnBase(2);
 
     await NotificationService.notifyReferentsOfNewJustification(
@@ -56,7 +56,7 @@ describe("destinataires d'une justification soumise (ADR-0001, lignes 18 à 20)"
     expect(email.sendNewRealisation).not.toHaveBeenCalled();
   });
 
-  it("prévient un admin qui a une assignation réelle sur cette Étape 2, comme un référent", async () => {
+  it("ligne 19 : prévient un admin qui a une assignation réelle sur cette Étape 2, comme un référent", async () => {
     etapeEnBase(2);
     db.etapeReferent.findMany.mockResolvedValue([
       { referent: { id: "admin1", name: "Admin", email: "admin@x.fr" } },
@@ -79,7 +79,7 @@ describe("destinataires d'une justification soumise (ADR-0001, lignes 18 à 20)"
     );
   });
 
-  it("prévient la Commission sans assignation sur une Étape 3 : cloche et email", async () => {
+  it("ligne 20 : prévient la Commission sans assignation sur une Étape 3 : cloche et email", async () => {
     etapeEnBase(3);
     db.user.findMany.mockResolvedValue([
       { id: "cf1", name: "Commission", email: "cf@x.fr" },

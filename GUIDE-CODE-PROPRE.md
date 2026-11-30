@@ -31,6 +31,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 |---|---|---|
 | « barette » employé pour trois objets différents, alors que le mot est **passant** (de progression, de fonction, de branche — voir `GLOSSARY.md`) : `evaluerAvancementBarettes`, `BarettesApercu`, `getBaretteVisibility`, et les symboles ajoutés par la branche (`CelebrationBarette`, `celebration-barettes.ts`, `EclatBarette`, `FremissementBarette`, `useCelebrationBarette`) | `lib/chemise-parts.ts`, `lib/apercu-chemise.ts`, `contentChemise/*` | la branche `feature/chemise-3d`, qui modifie déjà ces fichiers (décision de la séance de questions du 29/11/2026, `docs/refacto-qualite.md`) |
 | « badge » resté dans des noms qui ne désignent ni un type d'étape ni l'objet remis : `JalonBadge.tsx` (la carte d'un Jalon), `selectedBadge`, `badgeActive` et `badgeInactive` de `chemiseModel.tsx` (liés aux nœuds Blender `badge_*`), `BADGE_HALF_WIDTH` de `ProgressBar.tsx` (une pastille d'interface) | `(dashboard)/_component/`, `(dashboard)/progression/_components/` | `JalonBadge` et `BADGE_HALF_WIDTH` : la zone 7 du refacto qualité ; `chemiseModel.tsx` : la branche `feature/chemise-3d` |
+| Un composant client lit le rôle ou recopie une règle de droit : `ContextSwitcher.tsx` (`estAdmin`, `estEncadrant`, `accedeEspaceCommission`, `accedeEspaceCoordination`) et `lib/vue.ts` choisissent les espaces proposés à partir du rôle ; `ReferentValidationModal.tsx` compare `justification.chefId` à `viewer.id` avant de combiner avec `viewer.peutTraiterSonPropreDossier` (calculé côté serveur, mais la comparaison ligne par ligne reste dans le navigateur). C'est de l'affichage, le serveur garde le dernier mot (`exigerRole`, `peutTraiterDossierDe`), mais la règle « un composant client ne décide pas d'un droit » (§3.4) n'y est pas encore tenue | `components/application/sidebar/`, `components/application/referent/ReferentValidationModal.tsx`, `lib/vue.ts` | la zone 7 (finitions) : calculer le droit par ligne côté serveur |
 
 ⚠️ Les chaînes `"Etape 1"`, `"Etape 2"` et le préfixe `"badge_"` de `lib/chemise-parts.ts` sont des **noms de nœuds de la scène Blender** du `chemise.glb`, pas du vocabulaire métier : les renommer casse l'affichage de la chemise sans qu'aucun test ne le signale.
 
@@ -96,7 +97,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
   | Préfixe / suffixe | Sens | Exemple |
   |---|---|---|
   | `get…` | renvoie une valeur, **sans effet de bord** | `getUser`, `getProgressForChef` |
-  | `est… / a… / peut…` (ou `is… / has… / can…` dans un fichier anglais) | booléen, formulé **au positif** | `estEncadrant`, `peutValiderDossierDe`, `aChange`, `isPending` |
+  | `est… / a… / peut…` (ou `is… / has… / can…` dans un fichier anglais) | booléen, formulé **au positif** | `estEncadrant`, `peutTraiterDossierDe`, `aChange`, `isPending` |
   | `handle…` | gestionnaire d'événement défini dans un composant | `handleCreate`, `handleDelete` |
   | `on…` | prop qui reçoit un gestionnaire | `onClose`, `onValidate` |
   | `to… / build…` | convertit / construit une forme (fonction pure) | `buildWpLoginUrl` |
@@ -130,6 +131,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 - **Signaux d'alerte** (warnings ESLint, §6) : fichier > 250 lignes, fonction > 30 lignes, > 3 paramètres, composant > ~150 lignes, plus de ~5 `useState` dans un composant. Invitation à découper.
 - **Exposer le minimum** : n'exporter que ce qui est utilisé ailleurs ; les sous-composants propres à un fichier restent non exportés (`ProfilIdentity` dans `ProfilForm.tsx`). Knip signale les exports inutilisés (§6).
 - **Ne parler qu'à ses voisins** : un composant client appelle une Server Action, jamais un service ni `prisma` (bloqué au build par `server-only`, §6) ; un composant parle à un autre par ses props.
+- **Un composant client ne décide jamais d'un droit** : il reçoit un booléen calculé côté serveur (`peutValider`, `peutEvaluer`, `peutTraiterSonPropreDossier`), jamais un rôle à interpréter. Ni `estEncadrant(role)`, ni `role === "ADMIN"`, ni une règle métier recopiée (« pas son propre dossier ») dans un `.tsx` : une règle copiée dans le navigateur finit par diverger du serveur (le bouton caché à l'admin alors que le service l'accepte). Le serveur a de toute façon le dernier mot (§5, « Server Actions »).
 - **Pas de code mort** : fonction jamais appelée, page jamais atteinte, variable inutilisée, `console.log` de test → supprimé.
 
 ### 3.5 Erreurs
@@ -162,6 +164,8 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Pas de `useEffect` pour une valeur dérivée, pour réagir à un clic ou pour charger des données.
 - [ ] Pas de valeur magique, pas de code mort, pas de `console.log`, pas de `any`.
 - [ ] Les fonctions pures et les services ajoutés ont leur `.test.ts`.
+- [ ] Un test de refus vérifie le **motif** (le message ou le code renvoyé, comparé à une constante nommée), pas seulement `success === false`.
+- [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur.
 - [ ] Le code ressemble aux fichiers de référence (§1) et aux pages voisines.
 - [ ] `npm run check` passe.
 
@@ -244,7 +248,7 @@ Règles associées :
 - **Textes** : en français, en dur dans les composants ; métadonnées de page via `export const metadata`.
 - **Accessibilité** : un bouton est un `<button>` (ou `Button` HeroUI), un lien un `Link` ; jamais de `div` cliquable ; chaque champ a un label.
 - **Fichiers** : composants React en `PascalCase.tsx` ; `lib/`, `services/`, `actions/` en `kebab-case` avec suffixe de rôle (`.service.ts`, `.actions.ts`) ; fichiers de routes selon les conventions Next (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `route.ts`) ; dossiers privés préfixés `_` (`_components`, `_actions`).
-- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). `server-only` est neutralisé dans la config Vitest (§6).
+- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). `server-only` est neutralisé dans la config Vitest (§6). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve.
 
 ---
 

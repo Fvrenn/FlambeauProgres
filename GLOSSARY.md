@@ -57,6 +57,11 @@ Coordinateur National, admin. Jamais un chef.
 Le lien entre un encadrant et une étape, qui lui donne ses droits dessus. L'admin est référent de
 toutes les étapes sans assignation.
 
+**Étapes suivies** :
+La liste des Étapes 2 qu'un encadrant suit : celles où il est assigné, et toutes pour l'admin. Elle
+alimente le menu qui s'ouvre au clic sur son nom et le périmètre de son Suivi. C'est un affichage,
+pas une liste de destinataires : l'admin suit tout mais n'est prévenu de rien sans assignation.
+
 ## Le travail et sa vérification
 
 **Objectif** :
@@ -74,8 +79,9 @@ _Éviter_ : révision, revue
 Se prononcer sur une justification : la valider ou demander une précision.
 
 **Valider** :
-Prononcer l'obtention de l'étape entière, une fois le dossier complet. Personne ne valide son
-propre dossier.
+Prononcer l'obtention de l'étape entière, une fois le dossier complet. Personne n'évalue ni ne valide
+son propre dossier (valider une réalisation, annuler cette validation, valider l'étape), sauf
+l'admin, qui doit pouvoir essayer l'app de bout en bout.
 
 ## Ce qu'on reçoit
 

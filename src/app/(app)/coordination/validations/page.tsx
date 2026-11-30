@@ -3,7 +3,7 @@ import { RafraichissementArrierePlan } from "@/components/application/rafraichis
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { exigerRole } from "@/lib/auth-guards";
 import {
-  peutValiderSonPropreTravail,
+  peutTraiterSonPropreDossier,
   ROLES_ESPACE_COORDINATION,
 } from "@/lib/roles";
 import { NotificationService } from "@/services/notification.service";
@@ -42,7 +42,7 @@ export default async function ValidationsPage({
           id: user.id,
           name: user.name,
           image: user.image ?? null,
-          peutValiderSonTravail: peutValiderSonPropreTravail(user.role),
+          peutTraiterSonPropreDossier: peutTraiterSonPropreDossier(user.role),
         }}
       />
     </>

@@ -4,9 +4,9 @@ import { CAS_DROITS_ADR_0001 } from "../../test/cas-droits-etape";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    etape: { findUnique: vi.fn() },
+    etape: { findUnique: vi.fn(), findMany: vi.fn() },
     justification: { findUnique: vi.fn() },
-    etapeReferent: { findFirst: vi.fn() },
+    etapeReferent: { findFirst: vi.fn(), findMany: vi.fn() },
   },
 }));
 
@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import {
   droitsSurEtape,
   droitsSurEtapeDeType,
+  etapesSuivies,
   peutOuvrirJustification,
 } from "@/services/acces.service";
 
@@ -25,15 +26,11 @@ beforeEach(() => {
 
 describe("droitsSurEtape (ADR-0001)", () => {
   it.each(CAS_DROITS_ADR_0001)(
-    "$libelle",
-    async ({
-      role,
-      type,
-      estAssigne,
-      peutOuvrir,
-      peutEvaluer,
-      peutValider,
-    }) => {
+    "%s",
+    async (
+      _libelle,
+      { role, type, estAssigne, peutOuvrir, peutEvaluer, peutValider },
+    ) => {
       db.etape.findUnique.mockResolvedValue({ type } as never);
       db.etapeReferent.findFirst.mockResolvedValue(
         (estAssigne ? { id: "a1" } : null) as never,
@@ -197,5 +194,55 @@ describe("peutOuvrirJustification", () => {
     expect(
       await peutOuvrirJustification({ id: "ref1", role: "REFERENT" }, "j1"),
     ).toBe(false);
+  });
+});
+
+describe("etapesSuivies (ADR-0001, lignes 21 à 23)", () => {
+  const etape2 = { id: "e1", name: "Pionnier", image_src: null };
+  const autreEtape2 = { id: "e2", name: "Cuisinier", image_src: null };
+  const SELECT_ETAPE = { id: true, name: true, image_src: true };
+
+  it("ligne 21 : donne à l'admin toutes les Étapes 2, sans lire d'assignation", async () => {
+    db.etape.findMany.mockResolvedValue([etape2, autreEtape2] as never);
+
+    const suivies = await etapesSuivies({ id: "admin1", role: "ADMIN" });
+
+    expect(suivies).toEqual([etape2, autreEtape2]);
+    expect(db.etape.findMany).toHaveBeenCalledWith({
+      where: { type: "ETAPE2" },
+      select: SELECT_ETAPE,
+      orderBy: { ordre: "asc" },
+    });
+    expect(db.etapeReferent.findMany).not.toHaveBeenCalled();
+  });
+
+  it("ligne 22 : donne au référent les seules étapes qui lui sont assignées", async () => {
+    db.etapeReferent.findMany.mockResolvedValue([{ etape: etape2 }] as never);
+
+    const suivies = await etapesSuivies({ id: "ref1", role: "REFERENT" });
+
+    expect(suivies).toEqual([etape2]);
+    expect(db.etape.findMany).not.toHaveBeenCalled();
+  });
+
+  it("ligne 22 : ne retient, parmi ses assignations, que des Étapes 2 dans l'ordre du parcours", async () => {
+    db.etapeReferent.findMany.mockResolvedValue([] as never);
+
+    await etapesSuivies({ id: "ref1", role: "REFERENT" });
+
+    expect(db.etapeReferent.findMany).toHaveBeenCalledWith({
+      where: { referentId: "ref1", etape: { type: "ETAPE2" } },
+      select: { etape: { select: SELECT_ETAPE } },
+      orderBy: { etape: { ordre: "asc" } },
+    });
+  });
+
+  it("ligne 23 : ne donne rien à la commission sans assignation", async () => {
+    db.etapeReferent.findMany.mockResolvedValue([] as never);
+
+    expect(
+      await etapesSuivies({ id: "cf1", role: "COMMISSION_FORMATION" }),
+    ).toEqual([]);
+    expect(db.etape.findMany).not.toHaveBeenCalled();
   });
 });

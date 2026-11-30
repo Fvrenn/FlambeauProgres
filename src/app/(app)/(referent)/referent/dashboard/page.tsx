@@ -2,7 +2,7 @@ import ReferentDashboardClient from "@/components/application/referent/ReferentD
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { exigerRole } from "@/lib/auth-guards";
-import { peutValiderSonPropreTravail, ROLES_ENCADRANT } from "@/lib/roles";
+import { peutTraiterSonPropreDossier, ROLES_ENCADRANT } from "@/lib/roles";
 import { droitsSurEtapeDeType } from "@/services/acces.service";
 import { NotificationService } from "@/services/notification.service";
 import { ReferentService } from "@/services/referent.service";
@@ -73,7 +73,7 @@ export default async function ReferentDashboardPage({
           id: user.id,
           name: user.name,
           image: user.image ?? null,
-          peutValiderSonTravail: peutValiderSonPropreTravail(user.role),
+          peutTraiterSonPropreDossier: peutTraiterSonPropreDossier(user.role),
         }}
       />
     </>

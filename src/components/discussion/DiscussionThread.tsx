@@ -17,7 +17,7 @@ export type DiscussionViewer = {
   id: string;
   name: string;
   image: string | null;
-  peutValiderSonTravail: boolean;
+  peutTraiterSonPropreDossier?: boolean;
 } | null;
 
 type ResultatAction = { success: boolean; error?: string };

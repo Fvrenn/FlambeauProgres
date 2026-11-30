@@ -264,14 +264,20 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 - [ ] `/admin` redirige vers `/admin/dashboard`.
 - [ ] Un `REFERENT` ou un `CHEF` qui demande `/admin/...` est renvoyé vers `/`.
-- [ ] Sans aucune assignation, l'admin ouvre le tableau de bord référent d'une étape 2
-      (`/referent/dashboard?etapeId=<id>`), évalue une justification et valide l'étape d'un chef
-      (ADR-0001). Il ne figure pas pour autant dans le menu des étapes suivies.
+- [ ] Sans aucune assignation, l'admin voit **toutes les étapes 2** dans la liste « Étapes suivies »
+      (clic sur son nom) et dans le périmètre de `/referent/suivi`, ouvre le tableau de bord d'une
+      étape 2, évalue une justification et valide l'étape d'un chef (ADR-0001). Aucune étape 3 ni
+      aucun jalon dans cette liste.
+- [ ] Cet admin sans assignation ne reçoit **aucune notification** quand un chef soumet une
+      justification (ADR-0001, ligne 18).
+- [ ] Un admin peut changer le rôle de n'importe qui, y compris vers `ADMIN` (ADR-0005).
 - [ ] L'admin évalue une réalisation de l'étape 3 dans `/commission/evaluations` (la fenêtre n'est
       plus en lecture seule) et valide une étape 3 dans `/coordination/dossier`.
 - [ ] Les compteurs « Évaluations » et « Validations » de la barre latérale de l'admin affichent le
       nombre réel.
-- [ ] L'admin peut valider sa propre réalisation et sa propre étape.
+- [ ] L'admin peut valider sa propre réalisation, annuler cette validation et valider sa propre
+      étape ; un référent, la commission ou le coordinateur ne peut faire aucune de ces trois actions
+      sur son propre dossier.
 
 ### 5.1 Tableau de bord admin (`/admin/dashboard`)
 
@@ -280,6 +286,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ### 5.2 Utilisateurs (`/admin/users`)
 
+- [ ] Connecté en commission : nommer un chef référent et retirer le rôle de référent fonctionnent ;
+      nommer un administrateur, un membre de la commission ou un coordinateur est refusé avec un
+      message ; modifier son propre rôle est refusé (ADR-0005).
+- [ ] Connecté en coordinateur : tout changement de rôle est refusé avec un message (ADR-0005).
 - [ ] Le tableau liste les utilisateurs avec nom, email, groupe et rôle.
 - [ ] Le filtre par groupe restreint la liste, et « Tous les groupes » la rétablit.
 - [ ] Ouvrir une ligne ouvre la fiche de l'utilisateur.
@@ -311,6 +321,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ### 5.5 Assignations (`/admin/assignations`)
 
+- [ ] La commission peut assigner et retirer un référent sur une étape 2 ; le coordinateur, lui,
+      reçoit un message de refus et rien ne change (ADR-0005).
 - [ ] Le tableau liste les étapes et les référents qui les suivent.
 - [ ] Assigner un référent à une étape fonctionne (`assignReferentToEtape`).
 - [ ] Retirer un référent d'une étape fonctionne (`removeReferentFromEtape`).

@@ -21,9 +21,15 @@ vi.mock("@/services/etape.service", () => ({
 
 import { prisma } from "@/lib/prisma";
 import { EtapeService } from "@/services/etape.service";
+import {
+  MESSAGE_AUTO_VALIDATION,
+  MESSAGE_DOSSIER_INCOMPLET,
+} from "@/lib/justification";
+import { messageRefusValidation } from "@/lib/roles";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 import {
   JUSTIFICATION_SUIVIE_INCLUDE,
+  MESSAGE_ETAPE_VALIDEE,
   ReferentService,
 } from "@/services/referent.service";
 
@@ -108,8 +114,8 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
   });
 
   it.each(CAS_DROITS_ADR_0001)(
-    "$libelle",
-    async ({ role, type, estAssigne, peutOuvrir, peutValider }) => {
+    "%s",
+    async (_libelle, { role, type, estAssigne, peutOuvrir, peutValider }) => {
       etapeEnBase(type, estAssigne);
 
       const dossier = await ReferentService.chargerDossier({
@@ -263,12 +269,24 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     const dossier = await ReferentService.chargerDossier(demande);
 
     expect(dossier.success && dossier.data.peutValider).toBe(false);
-    expect(dossier.success && dossier.data.refusValidation).toContain(
-      "doivent être validées",
+    expect(dossier.success && dossier.data.refusValidation).toBe(
+      MESSAGE_DOSSIER_INCOMPLET,
     );
   });
 
-  it("bloque la validation de son propre dossier", async () => {
+  it("ligne 15 : un référent assigné ouvre son propre dossier, selon les lignes 1 à 14", async () => {
+    etapeService.estDossierComplet.mockResolvedValue(true);
+    db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
+
+    const dossier = await ReferentService.chargerDossier({
+      ...demande,
+      chefId: "ref1",
+    });
+
+    expect(dossier.success).toBe(true);
+  });
+
+  it("ligne 15 : bloque la validation de son propre dossier", async () => {
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
 
@@ -278,12 +296,12 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     });
 
     expect(dossier.success && dossier.data.peutValider).toBe(false);
-    expect(dossier.success && dossier.data.refusValidation).toContain(
-      "propre étape",
+    expect(dossier.success && dossier.data.refusValidation).toBe(
+      MESSAGE_AUTO_VALIDATION,
     );
   });
 
-  it("laisse un admin valider son propre dossier", async () => {
+  it("ligne 16 : laisse un admin valider son propre dossier", async () => {
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
 
@@ -296,7 +314,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     expect(dossier.success && dossier.data.peutValider).toBe(true);
   });
 
-  it("laisse un admin valider son propre dossier d'Étape 3", async () => {
+  it("ligne 16 : laisse un admin valider son propre dossier d'Étape 3", async () => {
     etapeEnBase("ETAPE3");
     etapeService.estDossierComplet.mockResolvedValue(true);
     db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
@@ -318,8 +336,8 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     const dossier = await ReferentService.chargerDossier(demande);
 
     expect(dossier.success && dossier.data.peutValider).toBe(false);
-    expect(dossier.success && dossier.data.refusValidation).toContain(
-      "déjà validée",
+    expect(dossier.success && dossier.data.refusValidation).toBe(
+      MESSAGE_ETAPE_VALIDEE,
     );
   });
 
@@ -334,8 +352,8 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     });
 
     expect(dossier.success && dossier.data.peutValider).toBe(false);
-    expect(dossier.success && dossier.data.refusValidation).toContain(
-      "Coordinateur National",
+    expect(dossier.success && dossier.data.refusValidation).toBe(
+      messageRefusValidation("ETAPE3"),
     );
   });
 });

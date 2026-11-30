@@ -10,6 +10,12 @@ export const MESSAGE_DOSSIER_INCOMPLET =
 export const MESSAGE_AUTO_VALIDATION =
   "Vous ne pouvez pas valider votre propre étape";
 
+export const MESSAGE_AUTO_EVALUATION_VALIDER =
+  "Vous ne pouvez pas valider votre propre travail";
+
+export const MESSAGE_AUTO_EVALUATION_ANNULER =
+  "Vous ne pouvez pas annuler la validation de votre propre travail";
+
 export const MESSAGE_ETAPE_DEJA_VALIDEE =
   "L'étape est déjà validée, on ne peut plus revenir en arrière";
 

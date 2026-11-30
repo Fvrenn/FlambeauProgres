@@ -20,8 +20,8 @@ L'onglet Analyse ne montre que l'historique des validations (indicateurs, classe
   - **À remettre** : écussons dont l'étape est validée dans l'app et pas encore remis, par groupe, avec export ;
   - **Historique** : les remises passées, puis les statistiques actuelles de l'Analyse.
 - **Visibilité** : Commission, Coordinateur et Admin voient tout (espaces Commission et
-  Coordination). Chaque **référent** a son Suivi, limité aux étapes qui lui sont assignées (vue
-  Référent).
+  Coordination). Chaque **référent** a son Suivi, limité aux étapes qu'il suit : celles qui lui sont assignées,
+  toutes les Étapes 2 pour l'admin (vue Référent).
 - **Marquer une remise** : Coordinateur National et Admin, pour tous les écussons. Les autres rôles
   voient les listes en lecture seule.
 - **Une remise est un événement** (nom + date, ex. « AG 2026 ») auquel on rattache les écussons

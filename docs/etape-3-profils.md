@@ -192,12 +192,13 @@ Le livret confie l'**évaluation à la commission Formation** puis la **validati
 National** (« La commission formation transmet au Coordinateur National pour validation »). Deux
 rôles `UserRole` traduisent ce circuit :
 
-| Rôle                    | Droits Admin | En plus                                    |
-| ----------------------- | ------------ | ------------------------------------------ |
-| `COMMISSION_FORMATION`  | oui          | évalue les réalisations de l'Étape 3       |
-| `COORDINATEUR_NATIONAL` | oui          | valide les étapes de l'Étape 3             |
+| Rôle                    | Droits Admin                                 | En plus                                    |
+| ----------------------- | -------------------------------------------- | ------------------------------------------ |
+| `COMMISSION_FORMATION`  | accès à `/admin`, sauf : ne nomme que des référents (ADR-0005) | évalue les réalisations de l'Étape 3       |
+| `COORDINATEUR_NATIONAL` | accès à `/admin`, sauf : aucun rôle, aucune assignation (ADR-0005) | valide les étapes de l'Étape 3             |
 
-Tout ce que fait `ADMIN`, ces deux rôles le font : `ROLES_ADMIN` et `ROLES_ENCADRANT`
+Tout ce que fait `ADMIN`, ces deux rôles le font — **sauf changer les rôles et assigner des référents**,
+que l'[ADR-0005](./adr/0005-qui-change-les-roles-et-les-assignations.md) restreint : `ROLES_ADMIN` et `ROLES_ENCADRANT`
 (`src/lib/roles.ts`) remplacent partout les comparaisons littérales `=== "ADMIN"`, y compris les
 gardes des actions admin (`admin/_actions/*.actions.ts`), les pages et layouts `/admin` et
 `(referent)`, la sidebar et le `ContextSwitcher`.

@@ -18,29 +18,24 @@ export async function assignReferentToEtape(
   referentId: string,
   etapeId: string,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
-    return { success: false, error: "Non autorisé" };
-  }
+  const demande = await autoriserDemande(referentId, etapeId);
 
-  const parsed = assignationSchema.safeParse({ referentId, etapeId });
-
-  if (!parsed.success) {
-    return { success: false, error: "Données invalides" };
+  if (!demande.success) {
+    return demande;
   }
 
   try {
     const result = await AssignationService.assign(
-      parsed.data.referentId,
-      parsed.data.etapeId,
+      demande.user,
+      demande.referentId,
+      demande.etapeId,
     );
 
-    if (!result.success) {
-      return result;
+    if (result.success) {
+      revalidatePath("/admin/assignations");
     }
 
-    revalidatePath("/admin/assignations");
-
-    return { success: true };
+    return result;
   } catch (error) {
     console.error("Error assigning referent:", error);
 
@@ -52,28 +47,43 @@ export async function removeReferentFromEtape(
   referentId: string,
   etapeId: string,
 ) {
-  if (!(await authorizeRole(...ROLES_ADMIN))) {
-    return { success: false, error: "Non autorisé" };
-  }
+  const demande = await autoriserDemande(referentId, etapeId);
 
-  const parsed = assignationSchema.safeParse({ referentId, etapeId });
-
-  if (!parsed.success) {
-    return { success: false, error: "Données invalides" };
+  if (!demande.success) {
+    return demande;
   }
 
   try {
-    await AssignationService.remove(
-      parsed.data.referentId,
-      parsed.data.etapeId,
+    const result = await AssignationService.remove(
+      demande.user,
+      demande.referentId,
+      demande.etapeId,
     );
 
-    revalidatePath("/admin/assignations");
+    if (result.success) {
+      revalidatePath("/admin/assignations");
+    }
 
-    return { success: true };
+    return result;
   } catch (error) {
     console.error("Error removing referent:", error);
 
     return { success: false, error: "Échec du retrait du référent" };
   }
+}
+
+async function autoriserDemande(referentId: string, etapeId: string) {
+  const user = await authorizeRole(...ROLES_ADMIN);
+
+  if (!user) {
+    return { success: false as const, error: "Non autorisé" };
+  }
+
+  const parsed = assignationSchema.safeParse({ referentId, etapeId });
+
+  if (!parsed.success) {
+    return { success: false as const, error: "Données invalides" };
+  }
+
+  return { success: true as const, user, ...parsed.data };
 }

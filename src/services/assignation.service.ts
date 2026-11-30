@@ -1,11 +1,18 @@
 import "server-only";
 
-import type { ServiceResult } from "@/types";
+import type { Acteur, ServiceResult } from "@/types";
 
 import { prisma } from "@/lib/prisma";
-import { etapeSeGereParAssignation } from "@/lib/roles";
+import {
+  etapeSeGereParAssignation,
+  MESSAGE_REFUS_ASSIGNATION,
+  peutGererAssignations,
+} from "@/lib/roles";
 import { FILTRE_ETAPES_PAR_ASSIGNATION } from "@/services/etape-filtres.service";
 import { USER_RESUME_SELECT } from "@/services/user.service";
+
+export const MESSAGE_ETAPE_SANS_ASSIGNATION =
+  "Cette étape ne se gère pas par assignation : l'étape 3 relève de la commission Formation et du Coordinateur National, les jalons se valident seuls";
 
 export class AssignationService {
   static async listEtapesAvecReferents() {
@@ -19,9 +26,14 @@ export class AssignationService {
   }
 
   static async assign(
+    acteur: Acteur,
     referentId: string,
     etapeId: string,
   ): Promise<ServiceResult> {
+    if (!peutGererAssignations(acteur.role)) {
+      return { success: false, error: MESSAGE_REFUS_ASSIGNATION };
+    }
+
     const etape = await prisma.etape.findUnique({
       where: { id: etapeId },
       select: { type: true },
@@ -30,8 +42,7 @@ export class AssignationService {
     if (!etape || !etapeSeGereParAssignation(etape)) {
       return {
         success: false,
-        error:
-          "Cette étape ne se gère pas par assignation : l'étape 3 relève de la commission Formation et du Coordinateur National, les jalons se valident seuls",
+        error: MESSAGE_ETAPE_SANS_ASSIGNATION,
       };
     }
 
@@ -40,9 +51,19 @@ export class AssignationService {
     return { success: true };
   }
 
-  static async remove(referentId: string, etapeId: string) {
-    return prisma.etapeReferent.delete({
+  static async remove(
+    acteur: Acteur,
+    referentId: string,
+    etapeId: string,
+  ): Promise<ServiceResult> {
+    if (!peutGererAssignations(acteur.role)) {
+      return { success: false, error: MESSAGE_REFUS_ASSIGNATION };
+    }
+
+    await prisma.etapeReferent.delete({
       where: { referentId_etapeId: { referentId, etapeId } },
     });
+
+    return { success: true };
   }
 }

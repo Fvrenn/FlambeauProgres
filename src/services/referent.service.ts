@@ -14,7 +14,7 @@ import { prisma } from "@/lib/prisma";
 import {
   type DroitsSurEtape,
   messageRefusValidation,
-  peutValiderDossierDe,
+  peutTraiterDossierDe,
   type TypeEtapeAObtenir,
 } from "@/lib/roles";
 import { droitsSurEtapeDeType } from "@/services/acces.service";
@@ -35,7 +35,8 @@ export type Dossier = {
   refusValidation: string;
 };
 
-const MESSAGE_ETAPE_VALIDEE = "Cette étape est déjà validée pour ce chef";
+export const MESSAGE_ETAPE_VALIDEE =
+  "Cette étape est déjà validée pour ce chef";
 const MESSAGE_DOSSIER_INACCESSIBLE = "Dossier introuvable ou accès refusé";
 
 export const JUSTIFICATION_SUIVIE_INCLUDE = {
@@ -131,7 +132,7 @@ function conditionsDeValidation(input: {
 }) {
   const { acteur, chefId, type, droits, contenu } = input;
   const { estComplet, estValidee } = contenu;
-  const peutValiderCeChef = peutValiderDossierDe(
+  const peutValiderCeChef = peutTraiterDossierDe(
     acteur.role,
     acteur.id,
     chefId,

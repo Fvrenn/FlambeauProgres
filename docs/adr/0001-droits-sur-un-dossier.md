@@ -31,10 +31,12 @@ n'est pas un droit d'exception éparpillé dans le code, c'est le premier terme 
 
 Deux règles transversales, qui ne dépendent pas du niveau de l'étape :
 
-- **Personne ne valide son propre dossier** (`user.id === chefId` ⇒ validation refusée), **sauf un
+- **Personne n'évalue ni ne valide son propre dossier** (`user.id === chefId` ⇒ évaluation et
+  validation refusées : valider ou annuler la validation d'une réalisation, valider l'étape), **sauf un
   admin** : il doit pouvoir essayer une fonctionnalité de bout en bout — déposer, évaluer, valider —
-  sans ouvrir un deuxième compte. La validation finale exige en plus un dossier complet et non déjà
-  validé.
+  sans ouvrir un deuxième compte. **Ouvrir** son propre dossier reste soumis aux lignes 1 à 14. La
+  validation finale exige en plus un dossier complet et non déjà validé. Le prédicat est unique :
+  `peutTraiterDossierDe` (`lib/roles.ts`).
 - **Un Jalon n'a pas de dossier** : ni ouverture, ni évaluation, ni validation. Allume-feu,
   Découvrir et Servir sont des Jalons.
 
@@ -44,7 +46,8 @@ n'importe quel chef sur cette étape.
 
 ## Droits et destinataires sont deux questions séparées
 
-Les droits de l'admin sont universels, **sa boîte de réception n'existe pas**. La liste des
+Les droits de l'admin sont universels, **sa boîte de réception n'existe pas** — même s'il *suit* toutes
+les Étapes 2 (voir « Étapes suivies » plus bas). La liste des
 destinataires d'une notification se construit depuis les **assignations réelles** (plus la
 Commission Formation sur l'Étape 3), jamais depuis le rôle : c'est la ligne `EtapeReferent` qui
 fait le destinataire. Un admin sans assignation ne reçoit donc **ni cloche ni mail**, même s'il
@@ -54,6 +57,18 @@ comme n'importe qui.
 Aujourd'hui `NotificationService.getEvaluateursEtape` construit une seule liste qui alimente à la
 fois `notification.createMany` et l'envoi d'email : la séparation ci-dessus doit survivre au
 découpage de ce module.
+
+## Étapes suivies
+
+« Étapes suivies » est la liste qui s'ouvre quand on clique sur son nom dans la barre latérale
+(`ContextSwitcher`), et le périmètre de `/referent/suivi`. Elle se lit sur l'assignation, sauf pour
+l'admin : référent de toutes les étapes d'office, il suit **toutes les Étapes 2**, sans assignation.
+Elle ne contient jamais l'Étape 3 (ligne 10 : l'espace Référent ne l'ouvre pas ; elle se suit dans
+`/commission` et `/coordination`) ni un Jalon.
+
+C'est une liste d'**affichage**, pas de destinataires : l'admin suit toutes les étapes mais ne reçoit
+toujours ni cloche ni mail sans assignation réelle (ligne 18). Une seule fonction la calcule,
+`etapesSuivies(acteur)` (`services/acces.service.ts`), que `getUser()` appelle.
 
 ## Conséquence assumée
 
@@ -69,7 +84,7 @@ ni évaluer ni valider l'Étape 3) » de `docs/espaces-commission-coordination.m
 ## Cas à tester
 
 Un test par ligne. Les lignes 1 à 17 portent sur les droits, les lignes 18 à 20 sur les
-destinataires.
+destinataires, les lignes 21 à 23 sur les étapes suivies.
 
 | # | Rôle | Étape | Assigné | Ouvrir | Évaluer | Valider |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -87,7 +102,7 @@ destinataires.
 | 12 | `COMMISSION_FORMATION` | Étape 3 | — | **oui** | **oui** | non |
 | 13 | `COORDINATEUR_NATIONAL` | Étape 3 | — | **oui** | non | **oui** |
 | 14 | `ADMIN` | Étape 3 | — | **oui** | **oui** | **oui** |
-| 15 | tout rôle **sauf `ADMIN`**, **son propre** dossier | Étape 2 et Étape 3 | — | selon lignes 1-14 | selon lignes 1-14 | **non** |
+| 15 | tout rôle **sauf `ADMIN`**, **son propre** dossier | Étape 2 et Étape 3 | — | selon lignes 1-14 | **non** | **non** |
 | 16 | `ADMIN`, **son propre** dossier | Étape 2 et Étape 3 | — | **oui** | **oui** | **oui** |
 | 17 | tout rôle | Jalon | — | non | non | non |
 
@@ -96,6 +111,15 @@ destinataires.
 | 18 | `ADMIN` sans assignation, justification soumise sur une Étape 2 | ni notification ni email |
 | 19 | `ADMIN` avec une assignation réelle sur cette Étape 2 | notification **et** email, comme un référent |
 | 20 | `COMMISSION_FORMATION` sans assignation, justification soumise sur une Étape 3 | notification **et** email |
+
+| # | Cas d'« Étapes suivies » | Attendu |
+| --- | --- | --- |
+| 21 | `ADMIN` sans aucune assignation | toutes les Étapes 2, dans l'ordre du parcours, sans assignation lue ; ni Étape 3 ni Jalon |
+| 22 | `REFERENT` assigné à une seule Étape 2 | cette seule étape ; une ligne d'assignation sur une autre étape que l'Étape 2 est ignorée (la requête filtre le type), dans l'ordre du parcours |
+| 23 | `COMMISSION_FORMATION` sans assignation | liste vide (aucune étape par le rôle) |
+
+La ligne 21 vaut aussi pour le périmètre de `/referent/suivi`, qui lit la même liste ; ce branchement
+de page n'est pas testable automatiquement (pas de rendu de page en test) et reste à vérifier à la main.
 
 Deux cas de robustesse à couvrir au passage, aujourd'hui non testés : une étape inexistante et un
 chef inexistant doivent être refusés, pas produire une erreur serveur.

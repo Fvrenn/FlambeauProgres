@@ -12,9 +12,11 @@ import {
 import { prisma } from "@/lib/prisma";
 import { REGLES_JUSTIFICATION } from "@/lib/fichiers";
 import { StorageService } from "@/services/storage.service";
-import { messageRefusEvaluation, peutValiderDossierDe } from "@/lib/roles";
+import { messageRefusEvaluation, peutTraiterDossierDe } from "@/lib/roles";
 import {
   LIBELLE_TYPE_OBJECTIF,
+  MESSAGE_AUTO_EVALUATION_ANNULER,
+  MESSAGE_AUTO_EVALUATION_VALIDER,
   MESSAGE_ETAPE_DEJA_VALIDEE,
   TITRE_VALIDATION,
   estJustificationValidee,
@@ -287,10 +289,10 @@ export class DiscussionService {
       };
     }
 
-    if (!peutValiderDossierDe(referentRole, referentId, justification.chefId)) {
+    if (!peutTraiterDossierDe(referentRole, referentId, justification.chefId)) {
       return {
         success: false,
-        error: "Vous ne pouvez pas valider votre propre travail",
+        error: MESSAGE_AUTO_EVALUATION_VALIDER,
       };
     }
 
@@ -362,6 +364,10 @@ export class DiscussionService {
         success: false,
         error: messageRefusEvaluation(justification.etape.type),
       };
+    }
+
+    if (!peutTraiterDossierDe(referentRole, referentId, justification.chefId)) {
+      return { success: false, error: MESSAGE_AUTO_EVALUATION_ANNULER };
     }
 
     if (justification.statut !== "VALIDEE") {

@@ -12,7 +12,8 @@ terminée **et validée** on coche la phase et on écrit sa note « ✅ Fait ».
   29/11/2026 résumé au §1 ci-dessous (interfaces et *seams*), `docs/adr/0001-droits-sur-un-dossier.md`,
   `docs/adr/0002-vocabulaire-etape2-etape3-ecusson.md`, `GLOSSARY.md`, `docs/fonctionnalites.md`.
   La séance de questions métier du 29/11/2026 (zone 1 et plan) a ajouté
-  `docs/adr/0003-proprietaire-du-role.md` et `docs/adr/0004-etape-sans-destinataire.md`.
+  `docs/adr/0003-proprietaire-du-role.md` et `docs/adr/0004-etape-sans-destinataire.md` ; la relecture de la
+  zone 1 (30/11/2026) a ajouté `docs/adr/0005-qui-change-les-roles-et-les-assignations.md`.
 
 ## Règles qui s'appliquent à toutes les zones
 
@@ -550,7 +551,7 @@ passer à `false`.
 
 §0 (accès et redirections), §2.1 (« Vous ne suivez pas cette étape »), §2.2 (référent non assigné,
 référent sur Étape 3), §2.3 (validation de sa propre étape), §3 et §4 (accès croisé Commission /
-Coordination), §5 (`/admin` interdit aux autres rôles), **§6 « Droits par rôle » en entier**.
+Coordination), §5 (`/admin` interdit aux autres rôles ; **§5.2 et §5.5** : rôles et assignations, ADR-0005 ; accès de l’admin aux Étapes 2), **§6 « Droits par rôle » en entier**.
 
 ### Bugs à corriger dans cette zone
 
@@ -570,7 +571,7 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
 
       **Où.**
       - `lib/roles.ts` : `droitsSelonRole({ role, type, estAssigne })` (pur, le tableau de l'ADR),
-        `peutValiderDossierDe` et `peutValiderSonPropreTravail` (personne ne valide son propre dossier,
+        `peutTraiterDossierDe` et `peutTraiterSonPropreDossier` (personne ne valide son propre dossier,
         sauf `ADMIN`), `TypeEtapeAObtenir`,
         `peutEvaluerEtape3` / `peutValiderEtape3`, messages de refus par **type** ;
         `estReferent` / `ROLES_REFERENT` deviennent `estEncadrant` / `ROLES_ENCADRANT` (même
@@ -594,6 +595,10 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
         `(app)/layout.tsx`, `(dashboard)/page.tsx` et `api/files/[id]/route.ts` n'écrivent plus
         `"role" in user`.
       - `FILTRE_ETAPES_PAR_ASSIGNATION` sort de `lib/` vers `services/etape-filtres.service.ts`.
+      - Décisions du 30/11/2026 (voir plus bas) : `lib/roles.ts` gagne `refusChangementRole`,
+        `peutGererAssignations`, `estReferentDOffice` ; `services/user.service.ts` (`updateRole`) et
+        `services/assignation.service.ts` (`assign`, `remove`) prennent l’acteur et refusent avec un motif ;
+        `services/acces.service.ts` gagne `etapesSuivies`, appelée par `lib/auth-server.ts`.
       - Tests : `test/cas-droits-etape.ts` porte les lignes 1 à 14 et 17 de l'ADR **une seule fois** ;
         `lib/roles.test.ts`, `services/acces.service.test.ts` et `referent.service.test.ts`
         (`chargerDossier`) les rejouent à leur niveau ; étape inexistante et chef inexistant refusés ;
@@ -616,9 +621,9 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
       **Relecture (`relecteur-qualite`) : un GRAVE, quatre MOYEN, tous corrigés.**
       - GRAVE : `ReferentValidationModal` recopiait côté client « pas son propre travail » sans
         l'exception admin, donc le bouton « Valider » restait caché à l'admin alors que le service
-        l'accepte. Le droit vient maintenant du serveur : `peutValiderSonPropreTravail(role)`
-        (`lib/roles.ts`, que `peutValiderDossierDe` appelle aussi) est calculé par les 4 pages et
-        descend dans `DiscussionViewer.peutValiderSonTravail`, qui remplace `DiscussionViewer.role`.
+        l'accepte. Le droit vient maintenant du serveur : `peutTraiterSonPropreDossier(role)`
+        (`lib/roles.ts`, que `peutTraiterDossierDe` appelle aussi) est calculé par les 4 pages et
+        descend dans `DiscussionViewer.peutTraiterSonPropreDossier`, qui remplace `DiscussionViewer.role`.
       - MOYEN : `DiscussionThread` ne décide plus d'un droit par le rôle (`peutValider` obligatoire,
         repli sur `estEncadrant` supprimé) ; `discussion.service` n'envoie plus au navigateur la ligne
         `User` complète des auteurs ni la ligne `Fichier` complète (`MESSAGE_FIL_INCLUDE`, règle 10) ;
@@ -658,20 +663,69 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
         complet (hors périmètre de la zone) ; `SessionUser.etapesReferent` reste facultatif.
 
       **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint 19 erreurs
-      (les mêmes, zones 2, 3, 4 et 7) et 92 avertissements (96 au départ) ; Knip 7 (inchangé) ; Vitest
-      384 → 491 tests verts ; `next build` OK.
+      (les mêmes, zones 2, 3, 4 et 7) et 91 avertissements (96 au départ) ; Knip 7 (inchangé) ; Vitest
+      384 → 552 tests verts ; `next build` OK.
 
-      **Questions ouvertes pour la personne qui valide la zone.**
-      1. **`ROLES_ADMIN` contient `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`** : ces deux rôles
-         ouvrent `/admin/*` et ses actions (changer un rôle, créer des étapes, assigner). C'est documenté
-         (`etape-3-profils.md`) et non modifié ici, mais l'ADR-0001 parle de `ADMIN` seul. À confirmer.
-      2. L'admin sans assignation ouvre une Étape 2 **par URL** (`?etapeId=`), mais n'apparaît pas dans le
-         menu « Étapes suivies » (alimenté par les assignations réelles) : voulu ?
-      3. Ligne 15 de l'ADR : un référent assigné **évalue** son propre dossier « selon lignes 1-14 »,
-         alors que le code refuse (« Vous ne pouvez pas valider votre propre travail »). Le refus est
-         conservé pour tout non-admin (aucun changement visible).
-      4. `referent/suivi` reste borné aux assignations réelles : l'admin sans assignation y voit un
-         périmètre vide.
+      **Décisions du 30/11/2026, prises après la relecture et appliquées dans la zone.**
+      1. **Rôles et assignations** → [ADR-0005](./adr/0005-qui-change-les-roles-et-les-assignations.md).
+         Seul `ADMIN` change un rôle sans restriction ; `COMMISSION_FORMATION` ne fait que `CHEF` ↔
+         `REFERENT` (jamais `ADMIN`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, jamais son propre
+         rôle) et assigne / retire des référents ; `COORDINATEUR_NATIONAL` ne change aucun rôle et
+         n'assigne pas. Appliqué côté serveur : `refusChangementRole` et `peutGererAssignations`
+         (`lib/roles.ts`), `UserService.updateRole({ acteur, userId, role })` (relit la cible en base),
+         `AssignationService.assign / remove(acteur, …)`. Le garde d'accès à `/admin` reste
+         `ROLES_ADMIN` : **les autres écrans de `/admin` encore ouverts à ces deux rôles attendent une
+         décision page par page** (liste en annexe de l'ADR-0005).
+      2. **Étapes suivies** → ADR-0001, lignes 21 à 23. `etapesSuivies(acteur)`
+         (`services/acces.service.ts`, appelée par `getUser()`) donne à l'admin **toutes les Étapes 2**
+         (liste du menu et périmètre de `/referent/suivi`) ; il ne reçoit toujours aucune notification
+         (ligne 18, test existant). Jamais d'Étape 3 ni de Jalon dans cette liste : l'espace Référent ne
+         les ouvre pas.
+      3. **Personne n'évalue ni ne valide son propre dossier, sauf l'admin** → ADR-0001, ligne 15
+         corrigée. Le prédicat `peutValiderDossierDe` devient `peutTraiterDossierDe` (il couvre aussi
+         l'évaluation) et s'applique maintenant aussi à `annulerValidation` : un non-admin ne peut plus
+         annuler la validation de son propre travail (nouveau refus, `MESSAGE_AUTO_EVALUATION_ANNULER`).
+      4. **Guide** : deux règles ajoutées (§3.4, §5 et checklist §3.8) — un composant client ne décide
+         jamais d'un droit ; un test de refus vérifie le motif. Écart connu consigné au §1 : le
+         `ContextSwitcher` et `lib/vue.ts` lisent encore le rôle pour proposer les espaces (zone 7).
+
+      **Seconde relecture (30/11/2026, après ces décisions) : aucun GRAVE ; MOYEN corrigés.**
+      - `etapesSuivies` ne filtrait le type que pour l'admin : une ligne `EtapeReferent` sur l'Étape 3
+        (l'ADR-0001 ligne 10 la prévoit) apparaissait dans le menu et dans `/referent/suivi`. La requête
+        filtre maintenant `FILTRE_ETAPES_PAR_ASSIGNATION` et ordonne par étape ; un test verrouille le
+        `where`. **À vérifier en base de production avant le déploiement** :
+        `SELECT er.referentId, e.type, e.name FROM etape_referents er JOIN etapes e ON e.id = er.etapeId
+        WHERE e.type <> 'ETAPE2';` (ces lignes n'ont plus d'effet dans les menus ; elles comptent encore
+        comme destinataires, voir plus bas).
+      - Tests : titres préfixés « ligne N : » pour les lignes 15, 16, 21 à 23 de l'ADR-0001 et toutes
+        celles de l'ADR-0005, motifs comparés à des constantes (`MESSAGE_UTILISATEUR_INTROUVABLE`,
+        `MESSAGE_ETAPE_SANS_ASSIGNATION`, `MESSAGE_ETAPE_VALIDEE`, `MESSAGE_AUTO_VALIDATION`…), cas ajoutés :
+        un service-niveau pour les lignes 11, 13, 14 (tout acteur) et 18 (retirer), l'annulation de sa
+        propre validation par la commission sur l'Étape 3, l'ouverture de son propre dossier par un
+        référent, et `lib/auth-server.test.ts` (`getUser` appelle `etapesSuivies`).
+      - `refusDeValidation` redevient une fonction pure (le contrôle du dossier complet est revenu dans
+        `verifierValidation`) ; l'action d'assignation nomme son aide `autoriserDemande` et renvoie
+        `{ success, error }` comme le reste du projet ; le champ du viewer s'appelle comme le prédicat,
+        `peutTraiterSonPropreDossier`, et n'est plus calculé pour le chef, qui ne le lit pas.
+      - `test/cas-droits-etape.ts` expose des **paires `[libellé, cas]`** : avec `"$libelle"`, Vitest
+        tronque le titre à 40 caractères et plusieurs lignes de l'ADR portaient le même titre ; avec
+        `"%s"`, chaque test a le titre exact de sa ligne.
+      - **Laissés** : `ReferentValidationModal` compare encore `justification.chefId` à `viewer.id` dans
+        le navigateur (consigné au §1 du guide, zone 7 : le droit par ligne doit être calculé côté
+        serveur) ; les messages disent tantôt « travail », tantôt « étape », là où le glossaire dit
+        « dossier » ; `SessionUser.etapesReferent` garde son nom alors qu'il contient les « Étapes suivies »
+        (renommage à faire en zone 7, vocabulaire).
+      - **Règles à ajouter au guide (proposition, non appliquée)** : un invariant d'ADR (« jamais l'Étape
+        3 ») se pose dans la requête et dans un test, pas dans le fait que les écritures le respectent ;
+        un droit qui dépend de la ligne se calcule côté serveur, ligne par ligne ; une Server Action qui
+        extrait `authorizeRole` + `safeParse` dans une aide la nomme pour ce qu'elle fait.
+
+      **Restent ouverts.** (a) Les écrans de `/admin` pour la Commission et le Coordinateur (ADR-0005,
+      annexe). (b) L'admin peut modifier son propre rôle, y compris retirer le dernier `ADMIN` : à
+      décider. (c) Retirer le rôle de référent ne supprime pas ses assignations, et
+      `getEvaluateursEtape` les compte encore comme destinataires : à traiter en zone 3. (d) Le menu de
+      rôle de `/admin/users` propose encore tous les rôles à la Commission ; le serveur refuse et affiche
+      le motif, mais l'écran pourrait ne proposer que les rôles permis (calculés côté serveur).
 
 ---
 

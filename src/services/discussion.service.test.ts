@@ -32,6 +32,10 @@ vi.mock("@/services/storage.service", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
+import {
+  MESSAGE_AUTO_EVALUATION_ANNULER,
+  MESSAGE_AUTO_EVALUATION_VALIDER,
+} from "@/lib/justification";
 import { peutOuvrirJustification } from "@/services/acces.service";
 import {
   DiscussionService,
@@ -423,7 +427,7 @@ describe("DiscussionService.validateRealisation - dossier", () => {
     chef: { name: "Chef", email: "chef@x.fr" },
   };
 
-  it("refuse de valider son propre travail", async () => {
+  it("ligne 15 : refuse à la commission de valider son propre travail (étape 3)", async () => {
     justificationEnBase({
       ...justificationEtape3,
       chefId: "cf1",
@@ -437,7 +441,10 @@ describe("DiscussionService.validateRealisation - dossier", () => {
       justificationId: "j1",
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_AUTO_EVALUATION_VALIDER,
+    });
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
@@ -861,7 +868,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(result.success).toBe(true);
   });
 
-  it("laisse un admin valider sa propre réalisation, pour essayer l'app de bout en bout", async () => {
+  it("ligne 16 : laisse un admin valider sa propre réalisation, pour essayer l'app de bout en bout", async () => {
     justificationEnBase({ ...justificationEtape2, chefId: admin.id } as never);
 
     const result = await DiscussionService.validateRealisation({
@@ -874,7 +881,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(result.success).toBe(true);
   });
 
-  it("refuse à un référent assigné de valider sa propre réalisation", async () => {
+  it("ligne 15 : refuse à un référent assigné de valider sa propre réalisation", async () => {
     justificationEnBase({ ...justificationEtape2, chefId: "ref1" } as never);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
@@ -885,7 +892,67 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
       justificationId: "j1",
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_AUTO_EVALUATION_VALIDER,
+    });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("ligne 15 : refuse à un référent assigné d'annuler la validation de son propre travail", async () => {
+    justificationEnBase({
+      ...justificationEtape2,
+      chefId: "ref1",
+      statut: "VALIDEE",
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.annulerValidation({
+      referentId: "ref1",
+      referentRole: "REFERENT",
+      justificationId: "j1",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_AUTO_EVALUATION_ANNULER,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("ligne 15 : refuse à la commission d'annuler la validation de son propre travail (étape 3)", async () => {
+    justificationEnBase({
+      ...justificationEtape3,
+      chefId: "cf1",
+      statut: "VALIDEE",
+    } as never);
+
+    const result = await DiscussionService.annulerValidation({
+      referentId: "cf1",
+      referentRole: "COMMISSION_FORMATION",
+      justificationId: "j1",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_AUTO_EVALUATION_ANNULER,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("ligne 16 : laisse un admin annuler la validation de son propre travail", async () => {
+    justificationEnBase({
+      ...justificationEtape2,
+      chefId: admin.id,
+      statut: "VALIDEE",
+    } as never);
+
+    const result = await DiscussionService.annulerValidation({
+      referentId: admin.id,
+      referentRole: admin.role,
+      justificationId: "j1",
+    });
+
+    expect(result.success).toBe(true);
   });
 });

@@ -2,7 +2,6 @@ import { RafraichissementArrierePlan } from "@/components/application/rafraichis
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import DashboardClient from "@/app/(app)/(dashboard)/_component/DashboardClient";
 import { getUser } from "@/lib/auth-server";
-import { peutValiderSonPropreTravail } from "@/lib/roles";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { getMyNotifications } from "@/actions/notification/notification.actions";
 import { EtapeService } from "@/services/etape.service";
@@ -47,7 +46,6 @@ export default async function Home() {
             id: user.id,
             name: user.name,
             image: user.image ?? null,
-            peutValiderSonTravail: peutValiderSonPropreTravail(user.role),
           }}
         />
       </div>

@@ -302,7 +302,7 @@ describe("validation d'une étape", () => {
       );
     });
 
-    it("refuse de valider sa propre étape", async () => {
+    it("ligne 15 : refuse de valider sa propre étape", async () => {
       const result = await EtapeService.validerEtape3({
         ...validation,
         chefId: "cn1",
@@ -315,7 +315,7 @@ describe("validation d'une étape", () => {
       expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
     });
 
-    it("laisse un admin valider sa propre étape, pour essayer l'app de bout en bout", async () => {
+    it("ligne 16 : laisse un admin valider sa propre étape, pour essayer l'app de bout en bout", async () => {
       db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
       db.justification.findMany.mockResolvedValue([
         { chefId: "admin1", objectif: { type: "REALISATION" } },
@@ -440,7 +440,7 @@ describe("validation d'une étape", () => {
       expect(result.success).toBe(false);
     });
 
-    it("refuse de valider sa propre étape", async () => {
+    it("ligne 15 : refuse de valider sa propre étape", async () => {
       const result = await EtapeService.validerEtape2({
         ...validation,
         chefId: "ref1",
@@ -453,7 +453,7 @@ describe("validation d'une étape", () => {
       expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
     });
 
-    it("laisse un admin valider sa propre étape 2", async () => {
+    it("ligne 16 : laisse un admin valider sa propre étape 2", async () => {
       etapeEnBase("ETAPE2", false);
       db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
 
