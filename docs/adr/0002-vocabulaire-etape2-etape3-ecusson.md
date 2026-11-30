@@ -40,10 +40,12 @@ mot employé).
 
 ## Ce que le renommage touche
 
-342 occurrences dans 74 fichiers. **Cinq fichiers sont à laisser tels quels** : ils emploient le
+342 occurrences dans 74 fichiers. **Quatre fichiers sont à laisser tels quels** : ils emploient le
 composant d'interface `Badge` de HeroUI, qui n'est pas du vocabulaire métier
-(`NotificationDrawer.tsx`, `GrilleBadges.tsx`, `admin/dashboard/page.tsx`,
-`admin/users/ClientPage.tsx`, `JournalTable.tsx`).
+(`NotificationDrawer.tsx`, `admin/dashboard/page.tsx`, `admin/users/ClientPage.tsx`,
+`JournalTable.tsx`). `GrilleBadges.tsx` figurait à tort dans cette liste (il n'importe que `Tooltip`
+de HeroUI) : son « badge » est l'écusson d'une étape, tout le fichier est renommé
+`GrilleEcussons.tsx`.
 
 Renommages principaux : `RemiseBadges` → `RemiseEcussons`, `marquerBadgesRemis` →
 `marquerEcussonsRemis`, `retirerBadgeDeRemise` → `retirerEcussonDeRemise`, `GrilleBadges` →

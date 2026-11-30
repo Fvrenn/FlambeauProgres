@@ -277,10 +277,10 @@ vérifier sur la production avant le déploiement** (voir la note de mise en lig
   ligne dans l'index « Documentation » du `README.md`. Les autres docs qui disent « badge » au sens
   métier sont corrigées au passage (`docs/fonctionnalites.md` §2.4, §3.3, §4.3, §5.4 notamment).
 
-**Cinq fichiers à laisser tels quels** (composant d'interface `Badge` de HeroUI, pas du vocabulaire
-métier, ADR-0002) : `NotificationDrawer.tsx`, `GrilleBadges.tsx` (son `Badge` HeroUI ; le fichier est
-renommé, pas ses imports HeroUI), `admin/dashboard/page.tsx`, `admin/users/ClientPage.tsx`,
-`JournalTable.tsx`. `src/components/ui/badge.tsx` ne bouge pas non plus.
+**Quatre fichiers à laisser tels quels** (composant d'interface `Badge` de HeroUI, pas du vocabulaire
+métier, ADR-0002) : `NotificationDrawer.tsx`, `admin/dashboard/page.tsx`, `admin/users/ClientPage.tsx`,
+`JournalTable.tsx`. `GrilleBadges.tsx` ne figure pas dans cette liste : il n'importe que `Tooltip` de
+HeroUI, tout le fichier est renommé en `GrilleEcussons.tsx`. `src/components/ui/badge.tsx` ne bouge pas non plus.
 
 ### ⛔ Ce que la zone 0 ne touche pas, dans la chemise 3D
 
@@ -403,8 +403,8 @@ noter ici et à traiter dans sa zone.
         « Réviser le dossier », « Valider le badge complet » → « Valider l'étape ». Écrans de remise :
         « écusson(s) ».
       - **`GrilleBadges.tsx` n'importait pas le `Badge` de HeroUI** (seulement `Tooltip`), contrairement
-        à ce que disaient l'ADR-0002 et le plan : tout le fichier est renommé `GrilleEcussons.tsx`. Les
-        quatre autres fichiers de la liste, eux, l'importent bien.
+        à ce que disaient l'ADR-0002 et le plan (corrigés le 30/11/2026, la liste compte quatre
+        fichiers) : tout le fichier est renommé `GrilleEcussons.tsx`. Les quatre autres l'importent bien.
 
       **Relecture (`relecteur-qualite`) : aucun GRAVE.** Corrigés : « Étape complète » → « Étape
       validée » dans le journal (« complet » est réservé au dossier), formatage du schéma
