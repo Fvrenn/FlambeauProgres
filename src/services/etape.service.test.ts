@@ -538,6 +538,20 @@ describe("validation d'une étape", () => {
       expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
     });
 
+    it("ADR-0005 ligne 44 : assignée à l'étape, la commission ne valide pas son propre dossier", async () => {
+      const result = await EtapeService.validerEtape2({
+        chefId: "cf1",
+        etapeId: "e1",
+        valideur: { id: "cf1", role: "COMMISSION_FORMATION" },
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: MESSAGE_AUTO_VALIDATION,
+      });
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
     it("refuse un chef inexistant", async () => {
       db.user.findUnique.mockResolvedValue(null as never);
 

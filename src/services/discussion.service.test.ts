@@ -956,3 +956,51 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
     expect(result.success).toBe(true);
   });
 });
+
+describe("DiscussionService — la Commission assignée à une Étape 2 (ADR-0005, ligne 44)", () => {
+  const commission = { id: "cf1", role: "COMMISSION_FORMATION" as const };
+  const reussite = {
+    id: "j1",
+    chefId: "c1",
+    etapeId: "e1",
+    statut: "SOUMISE",
+    objectif: { code: "G8", description: "desc", type: "REALISATION" },
+    etape: { name: "E", niveau: 2, type: "ETAPE2" },
+    chef: { name: "Chef", email: "chef@x.fr" },
+  };
+
+  beforeEach(() => {
+    canAccess.mockResolvedValue(true);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+  });
+
+  it("ADR-0005 ligne 44 : assignée, elle évalue le travail des autres chefs", async () => {
+    justificationEnBase(reussite as never);
+
+    const result = await DiscussionService.validateRealisation({
+      referentId: commission.id,
+      referentName: "Commission",
+      referentRole: commission.role,
+      justificationId: "j1",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("ADR-0005 ligne 44 : assignée, elle n'évalue pas son propre travail", async () => {
+    justificationEnBase({ ...reussite, chefId: commission.id } as never);
+
+    const result = await DiscussionService.validateRealisation({
+      referentId: commission.id,
+      referentName: "Commission",
+      referentRole: commission.role,
+      justificationId: "j1",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_AUTO_EVALUATION_VALIDER,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+});

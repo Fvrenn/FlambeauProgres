@@ -343,6 +343,9 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 - [ ] Le tableau liste les étapes et les référents qui les suivent.
 - [ ] La liste des personnes proposées à l'assignation ne contient que des encadrants ; un chef ne peut
       pas être assigné (ADR-0005, ligne 39).
+- [ ] Connecté en commission : s'assigner soi-même à une étape 2 fonctionne ; on évalue alors les
+      justifications des chefs de cette étape, mais on ne peut ni évaluer ni valider son propre dossier
+      (ADR-0005, lignes 43 et 44).
 - [ ] Assigner un référent à une étape fonctionne (`assignReferentToEtape`).
 - [ ] Retirer un référent d'une étape fonctionne (`removeReferentFromEtape`).
 - [ ] Après assignation, le référent voit l'étape dans son menu et peut évaluer ses justifications.

@@ -23,26 +23,45 @@ class Annulation extends Error {
   }
 }
 
-let baseUtilisable = false;
+let raisonDuSaut: string | null = null;
 
-function estBaseLocale(): boolean {
+function raisonSiBaseNonLocale(): string | null {
   const url = process.env.DATABASE_URL;
 
-  return Boolean(url) && HOTES_LOCAUX.includes(new URL(url as string).hostname);
-}
-
-beforeAll(async () => {
-  if (!estBaseLocale()) {
-    return;
+  if (!url) {
+    return "DATABASE_URL n'est pas défini";
   }
 
   try {
-    await prisma.$queryRaw`SELECT 1`;
-    baseUtilisable = true;
-  } catch (erreur) {
-    if (!(erreur instanceof Prisma.PrismaClientInitializationError)) {
-      throw erreur;
+    const hote = new URL(url).hostname;
+
+    return HOTES_LOCAUX.includes(hote)
+      ? null
+      : `la base "${hote}" n'est pas locale (seuls ${HOTES_LOCAUX.join(" et ")} sont acceptés)`;
+  } catch {
+    return "DATABASE_URL n'est pas une URL lisible";
+  }
+}
+
+beforeAll(async () => {
+  raisonDuSaut = raisonSiBaseNonLocale();
+
+  if (!raisonDuSaut) {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch (erreur) {
+      if (!(erreur instanceof Prisma.PrismaClientInitializationError)) {
+        throw erreur;
+      }
+
+      raisonDuSaut = "la base locale est injoignable (démarrer MySQL)";
     }
+  }
+
+  if (raisonDuSaut) {
+    console.warn(
+      `[test d'intégration] IGNORÉ : ${raisonDuSaut}. Les contraintes du schéma ne sont PAS vérifiées.`,
+    );
   }
 });
 
@@ -115,8 +134,8 @@ describe("contraintes du schéma sur les justifications (ADR-0005, ligne 42)", (
   it(
     "ADR-0005 ligne 42 : la base refuse de supprimer un objectif qui a une justification",
     async (contexte) => {
-      if (!baseUtilisable) {
-        contexte.skip();
+      if (raisonDuSaut) {
+        contexte.skip(raisonDuSaut);
       }
 
       const observations = await essayerDeSupprimer("objectif");
@@ -132,8 +151,8 @@ describe("contraintes du schéma sur les justifications (ADR-0005, ligne 42)", (
   it(
     "ADR-0005 ligne 42 : la base refuse aussi de supprimer l'étape qui porte un objectif avec une justification",
     async (contexte) => {
-      if (!baseUtilisable) {
-        contexte.skip();
+      if (raisonDuSaut) {
+        contexte.skip(raisonDuSaut);
       }
 
       const observations = await essayerDeSupprimer("etape");

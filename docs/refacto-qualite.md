@@ -822,15 +822,22 @@ de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
       et crée l'assignation dans une transaction `Serializable`, et son ordre de refus (droit, étape,
       personne) est testé. La note de mise en ligne gagne les points 7 à 9.
 
+      **Décisions du 30/11/2026, quatrième série.** La Commission **peut être référente d'une Étape 2, y
+      compris en s'assignant elle-même** (ADR-0005, lignes 43 et 44, avec leurs tests) ; elle ne peut
+      toujours ni évaluer ni valider son propre dossier (ADR-0001, ligne 15). `CLAUDE.md`, section
+      « Commandes », dit que `npm test` et `npm run check` écrivent dans la base locale (transaction
+      annulée) et que les tests d'intégration ne tournent que si elle est démarrée. **Un saut du test
+      d'intégration est toujours affiché avec sa raison** (`IGNORÉ : …`, sans identifiant de connexion) :
+      `vitest.config.ts` fixe `reporters: ["default"]`, parce que le reporter automatique des environnements
+      d'agent n'imprime pas les messages des tests ignorés (vérifié : sans cela le saut était silencieux).
+      La CI est inscrite en zone 7.
+
       **Restent ouverts.** (a) Les assignations déjà en base d'un non-référent ou sur une autre étape qu'une
       Étape 2 sont à nettoyer à la main (requêtes de la note de mise en ligne). (b) Le compteur « Admins »
       du tableau de bord compte encore `ADMIN`, `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`
       (`ROLES_ADMIN`) : libellé trompeur, à revoir en zone 7. (c) Le test d'intégration ne tourne qu'au `npm run check` d'un poste de développement qui a une base
       locale : la CI (`.github/workflows/docker.yml`) ne lance aucun test, donc la contrainte n'y est pas
-      vérifiée ; il écrit dans la base locale (rien n'y reste, tout est annulé). (d) Le guide n'a pas de
-      règle sur ce genre de test au-delà de l'exception du §5 ; `CLAUDE.md` (section « Commandes »)
-      pourrait en dire un mot : à décider. (e) L'auto-assignation de la Commission à une Étape 2 n'est ni
-      interdite ni testée (ADR-0005, « ne tranche pas »).
+      vérifiée ; la CI est reportée en **zone 7**, à coordonner avec la personne qui gère le déploiement.
 
 ---
 
@@ -1272,6 +1279,15 @@ de `name` par le repli email), il est noté ici puis corrigé.
   / `"SOUMISE"` dans une douzaine de `where`. **Tranché** : TypeScript les vérifie contre l'enum, donc
   on ne crée une constante nommée que là où le même **ensemble** de statuts est répété (comme
   `STATUTS_VALIDES` de `lib/justification.ts`), pas pour une valeur unique dans un `where`.
+- **CI (`.github/workflows/docker.yml`)** : elle construit et pousse l'image mais ne lance **aucun
+  test**. Une fois `npm run check` vert (donc après les zones 2 à 6 : il reste aujourd'hui 19 erreurs
+  ESLint), la faire lancer `npm run check` **avec un service MySQL**, pour que les tests d'intégration
+  (`lib/contraintes-schema.integration.test.ts`) ne soient plus ignorés : sans base, ils sautent et la
+  contrainte `ON DELETE RESTRICT` n'est vérifiée nulle part en CI. Le workflow n'est pas un fichier du
+  refacto : **à coordonner avec la personne qui gère le déploiement** avant de le modifier (le job
+  de construction pousse sur `ghcr.io` ; ajouter un job de test qui précède la construction est la forme
+  la moins risquée). `DATABASE_URL` du service doit désigner `localhost` ou `127.0.0.1` (le test refuse
+  tout autre hôte).
 - **Guide** : §1 (tableau des fichiers de référence, à mettre à jour avec les modules créés : socle
   UI, `acces.service`, `dossier.service`, *seam* d'envoi, module de revalidation), §3.2 (ajouter le
   renvoi à `GLOSSARY.md` comme source du vocabulaire métier), §6 (tableau de l'outillage et

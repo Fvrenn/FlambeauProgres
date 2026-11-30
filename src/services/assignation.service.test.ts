@@ -241,3 +241,36 @@ describe("AssignationService.assign — qui peut être assigné (ADR-0005)", () 
     });
   });
 });
+
+describe("AssignationService.assign — la Commission peut être référente (ADR-0005)", () => {
+  beforeEach(() => {
+    tx.etape.findUnique.mockResolvedValue({ type: "ETAPE2" } as never);
+    tx.user.findUnique.mockResolvedValue({
+      role: "COMMISSION_FORMATION",
+    } as never);
+  });
+
+  it("ADR-0005 ligne 43 : un membre de la commission peut s'assigner lui-même à une Étape 2", async () => {
+    expect(
+      await AssignationService.assign(commission, commission.id, "e1"),
+    ).toEqual({ success: true });
+    expect(tx.etapeReferent.create).toHaveBeenCalledWith({
+      data: { referentId: commission.id, etapeId: "e1" },
+    });
+  });
+
+  it("ADR-0005 ligne 43 : l'admin peut aussi assigner un membre de la commission", async () => {
+    expect(await AssignationService.assign(admin, commission.id, "e1")).toEqual(
+      { success: true },
+    );
+  });
+
+  it("ADR-0005 ligne 43 : l'auto-assignation ne contourne pas les autres refus (Étape 3)", async () => {
+    tx.etape.findUnique.mockResolvedValue({ type: "ETAPE3" } as never);
+
+    expect(
+      await AssignationService.assign(commission, commission.id, "e3"),
+    ).toEqual({ success: false, error: MESSAGE_ETAPE_SANS_ASSIGNATION });
+    expect(tx.etapeReferent.create).not.toHaveBeenCalled();
+  });
+});

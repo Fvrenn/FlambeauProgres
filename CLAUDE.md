@@ -9,7 +9,7 @@ Pas de compte propre à l'app. La session vient du WordPress de la plateforme (c
 - Dev : `npm run dev`
 - Vérification complète : `npm run check` (typecheck + lint + knip + tests + build). **Doit passer avant de conclure une tâche.**
 - Lint d'un fichier : `npx eslint <fichiers>` ; `npm run lint` corrige automatiquement.
-- Tests : `npm test` (Vitest)
+- Tests : `npm test` (Vitest). **`npm test` et `npm run check` écrivent dans la base locale** (`DATABASE_URL`), dans une transaction toujours annulée : rien n'y reste. Les tests d'intégration (`*.integration.test.ts`) ne tournent que si la base locale est démarrée et que `DATABASE_URL` désigne `localhost` ou `127.0.0.1` ; sinon ils sont ignorés, avec la raison affichée dans la sortie (`IGNORÉ : …`).
 - DB (Prisma Migrate) : `npx prisma migrate dev --name <nom>` applique le schéma et relance le seed.
 
 ⚠️ Le seed vide toute la base avant de la remplir : sur une base qui contient des données, préférer une migration écrite à la main (`prisma/migrations/<horodatage>_<nom>/migration.sql`), appliquée avec `npx prisma migrate deploy` puis `npx prisma generate`. Vérifier l'absence d'écart avec `npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --script` (doit répondre « empty migration »).

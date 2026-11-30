@@ -58,6 +58,15 @@ cible : la liste est calculée côté serveur (`rolesDonnables`, jointe à chaqu
 `UserService.listForAdmin`) ; un utilisateur dont rien ne peut changer n'a pas de bouton « modifier ».
 Le serveur refuse de toute façon un rôle qui ne figurerait pas dans la liste.
 
+## La Commission peut être référente (décision du 30/11/2026)
+
+**Un membre de la Commission peut être assigné à une Étape 2, y compris par lui-même** : être
+référent d'une étape n'est pas réservé au rôle `REFERENT` (ADR-0001, lignes 4 et 5). Une fois assignée,
+elle ouvre, évalue et valide les dossiers des chefs de cette étape comme un référent. Elle ne
+**peut toujours pas évaluer ni valider son propre dossier** (ADR-0001, ligne 15) : la règle « personne
+n'évalue ni ne valide son propre dossier, sauf l'admin » ne dépend pas de la façon dont on est devenu
+référent. Un test garde chacune de ces deux moitiés.
+
 ## Garde-fou : aucune donnée de chef n'est effacée par la gestion du référentiel
 
 **Supprimer un objectif qui a déjà des justifications est refusé, pour tous les rôles**, administrateur
@@ -150,16 +159,16 @@ par « ADR-0005 ligne N : » (l'ADR-0001 a lui aussi des lignes numérotées).
 | 40 | `ADMIN` | assigner une personne inconnue | refusé, `MESSAGE_UTILISATEUR_INTROUVABLE`, rien n'est écrit |
 | 41 | `ADMIN` | assigner un `REFERENT`, un membre de la Commission, un Coordinateur ou un `ADMIN` | autorisé |
 | 42 | la base elle-même | supprimer un objectif, ou l'étape qui le porte, quand une justification en dépend, sans passer par l'application | refusé par la base (erreur de clé étrangère, `P2003`), rien n'est perdu ; test d'intégration annulé par rollback, **ignoré** si la base n'est pas locale ou injoignable |
+| 43 | `COMMISSION_FORMATION` | s'assigner elle-même à une Étape 2 (ou être assignée par l'admin) | autorisé ; une Étape 3 reste refusée (`MESSAGE_ETAPE_SANS_ASSIGNATION`) |
+| 44 | `COMMISSION_FORMATION` assignée à une Étape 2 | évaluer et valider le dossier **d'un autre chef** ; évaluer ou valider **son propre** dossier | autorisé pour le dossier d'un autre ; refusé pour le sien (`MESSAGE_AUTO_EVALUATION_VALIDER`, `MESSAGE_AUTO_VALIDATION`) |
 
 Les lignes 25 et 26 sont des tests de `lib/vue.test.ts` ; les lignes 27 à 34 et 38 sont dans
-`admin/droits.pages.test.ts`, la ligne 35 dans `admin/_actions/droits.actions.test.ts`, les lignes 39 à 41
-dans `services/assignation.service.test.ts` et la ligne 42 dans `lib/contraintes-schema.integration.test.ts`.
+`admin/droits.pages.test.ts`, la ligne 35 dans `admin/_actions/droits.actions.test.ts`, les lignes 39 à 41 et 43
+dans `services/assignation.service.test.ts`, la ligne 44 dans `services/discussion.service.test.ts` et
+`services/etape.service.test.ts` et la ligne 42 dans `lib/contraintes-schema.integration.test.ts`.
 
 ## Ce que cet ADR ne tranche pas
 
-- **L'auto-assignation de la Commission.** Un membre de la Commission peut s'assigner à une Étape 2
-  (c'est un encadrant) et obtient alors, par l'assignation, le droit d'ouvrir, d'évaluer et de valider
-  cette étape (ADR-0001, lignes 4 et 5). La règle ne l'interdit pas ; à décider.
 
 - **Les assignations déjà en base** d'un utilisateur qui n'est plus référent, et celles qui portent sur
   une étape qui n'est pas une Étape 2 : l'app ne les supprime pas, elles sont à lister avant la mise en
