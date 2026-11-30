@@ -1,9 +1,9 @@
 import { SuiviValidations } from "@/components/suivi/SuiviValidations";
 import { exigerRole } from "@/lib/auth-guards";
-import { peutGererRemises, ROLES_REFERENT } from "@/lib/roles";
+import { peutGererRemises, ROLES_ENCADRANT } from "@/lib/roles";
 
 export default async function SuiviReferentPage() {
-  const user = await exigerRole(...ROLES_REFERENT);
+  const user = await exigerRole(...ROLES_ENCADRANT);
 
   return (
     <SuiviValidations

@@ -1,8 +1,9 @@
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
-import { exigerRole, suitEtape } from "@/lib/auth-guards";
-import { ROLES_REFERENT } from "@/lib/roles";
+import { exigerRole } from "@/lib/auth-guards";
+import { peutValiderSonPropreTravail, ROLES_ENCADRANT } from "@/lib/roles";
+import { droitsSurEtapeDeType } from "@/services/acces.service";
 import { NotificationService } from "@/services/notification.service";
 import { ReferentService } from "@/services/referent.service";
 
@@ -16,7 +17,7 @@ type ReferentDashboardPageProps = {
 export default async function ReferentDashboardPage({
   searchParams,
 }: ReferentDashboardPageProps) {
-  const user = await exigerRole(...ROLES_REFERENT);
+  const user = await exigerRole(...ROLES_ENCADRANT);
   const params = await searchParams;
   const etapeId = params.etapeId;
   const targetJustificationId = params.justification;
@@ -31,7 +32,9 @@ export default async function ReferentDashboardPage({
     );
   }
 
-  if (!(await suitEtape(user.id, user.role, etapeId))) {
+  const droits = await droitsSurEtapeDeType(user, etapeId, "ETAPE2");
+
+  if (!droits.peutOuvrir) {
     return (
       <div className="flex h-full items-center justify-center">
         <p className="text-lg text-default-500">
@@ -42,16 +45,11 @@ export default async function ReferentDashboardPage({
   }
 
   const [
-    {
-      chefsAReviser,
-      justificationsAValider,
-      justificationsEnAttente,
-      peutEvaluer,
-    },
+    { chefsAReviser, justificationsAValider, justificationsEnAttente },
     signature,
     justificationCiblee,
   ] = await Promise.all([
-    ReferentService.getDashboard(etapeId, user),
+    ReferentService.getDashboard(etapeId),
     NotificationService.getSignature(user.id),
     targetJustificationId
       ? ReferentService.getJustificationSuivie(targetJustificationId, etapeId)
@@ -69,13 +67,13 @@ export default async function ReferentDashboardPage({
         justificationCiblee={justificationCiblee}
         justificationsAValider={justificationsAValider}
         justificationsEnAttente={justificationsEnAttente}
-        peutEvaluer={peutEvaluer}
+        peutEvaluer={droits.peutEvaluer}
         titre="Dashboard Référent"
         viewer={{
           id: user.id,
           name: user.name,
           image: user.image ?? null,
-          role: user.role,
+          peutValiderSonTravail: peutValiderSonPropreTravail(user.role),
         }}
       />
     </>

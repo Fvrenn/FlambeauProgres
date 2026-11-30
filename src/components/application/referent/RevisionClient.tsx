@@ -14,7 +14,9 @@ import Link from "next/link";
 
 import { Icon } from "@/lib/icons";
 import { lienDiscussion, lienRetourDossier } from "@/lib/espaces-suivi";
-import ValidationFinaleButton from "@/components/application/referent/ValidationFinaleButton";
+import ValidationFinaleButton, {
+  type ValiderEtapeAction,
+} from "@/components/application/referent/ValidationFinaleButton";
 import { Avatar, Card, CardBody, StatusChip } from "@/components/ui";
 
 type ObjectifAvecJustification = Objectif & {
@@ -28,12 +30,13 @@ const SECTIONS: { type: TypeObjectif; titre: string }[] = [
 
 type RevisionClientProps = {
   chef: UserResume;
-  etape: Etape;
+  etape: Pick<Etape, "id" | "name">;
   objectifs: ObjectifAvecJustification[];
   estComplet: boolean;
   peutValider: boolean;
   refusValidation: string;
   espace: EspaceSuivi;
+  validerEtape: ValiderEtapeAction;
 };
 
 export default function RevisionClient({
@@ -44,6 +47,7 @@ export default function RevisionClient({
   peutValider,
   refusValidation,
   espace,
+  validerEtape,
 }: RevisionClientProps) {
   return (
     <div className="h-full max-h-screen flex flex-col md:overflow-hidden bg-dashboard">
@@ -181,7 +185,11 @@ export default function RevisionClient({
           </div>
           <div className="w-full md:w-auto">
             {peutValider ? (
-              <ValidationFinaleButton chefId={chef.id} etapeId={etape.id} />
+              <ValidationFinaleButton
+                chefId={chef.id}
+                etapeId={etape.id}
+                validerEtape={validerEtape}
+              />
             ) : (
               <span className="text-xs text-default-500 md:hidden">
                 {refusValidation}

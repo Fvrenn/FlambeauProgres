@@ -1,8 +1,11 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { FILTRE_ETAPES_PAR_ASSIGNATION, ROLES_ADMIN } from "@/lib/roles";
-import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
+import { ROLES_ADMIN } from "@/lib/roles";
+import {
+  FILTRE_ETAPES_A_OBTENIR,
+  FILTRE_ETAPES_PAR_ASSIGNATION,
+} from "@/services/etape-filtres.service";
 
 type AdminDashboardStats = {
   chefs: number;

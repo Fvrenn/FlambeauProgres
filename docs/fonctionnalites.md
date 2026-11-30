@@ -8,8 +8,8 @@ Inventaire de tout ce qu'un utilisateur peut faire dans l'app, page par page et 
 rôle**. Une case cochée = « je l'ai fait dans l'app et le résultat est celui attendu ».
 
 Les rôles sont ceux de `src/lib/roles.ts` : `CHEF`, `REFERENT`, `ADMIN`,
-`COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`. Attention : `ROLES_REFERENT` contient `REFERENT`
-**et** les trois rôles d'encadrement, et `ROLES_ADMIN` contient `ADMIN`,
+`COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`. Attention : `ROLES_ENCADRANT` contient `REFERENT`
+**et** les trois autres rôles d'encadrement, et `ROLES_ADMIN` contient `ADMIN`,
 `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`. Un `ADMIN` voit donc tout.
 
 ---
@@ -175,9 +175,9 @@ assignées. Il garde tout le §1.
 - [ ] La page liste tous les objectifs du chef pour l'étape, avec leur statut.
 - [ ] Le bouton de validation finale n'est actif que si le dossier est complet
       (`ValidationFinaleButton`).
-- [ ] Valider l'étape (`validateEtape`) marque l'étape comme obtenue, et le chef reçoit une notification.
+- [ ] Valider l'étape (`validerEtape2`) marque l'étape comme obtenue, et le chef reçoit une notification.
 - [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
-      votre propre étape »).
+      votre propre étape »), alors qu'un `ADMIN` le peut (il essaie l'app de bout en bout).
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
 - [ ] Une étape de niveau 3 n'est pas validable par un référent simple.
 
@@ -210,7 +210,10 @@ Accès : `COMMISSION_FORMATION` et `ADMIN` (`ROLES_ESPACE_COMMISSION`).
 ### 3.2 Dossier d'un chef (`/commission/dossier`)
 
 - [ ] Le dossier Étape 3 d'un chef s'ouvre et affiche tous ses objectifs avec leur statut.
-- [ ] La commission **ne peut pas** valider l'étape elle-même (c'est la coordination).
+- [ ] La commission **ne peut pas** valider l'étape elle-même (c'est la coordination), alors qu'un
+      `ADMIN` le peut (ADR-0001).
+- [ ] Un membre de la commission qui demande le dossier d'une étape 2 (`?etapeId=` d'une
+      spécialité) est renvoyé vers `/commission/evaluations`, sans rien voir.
 
 ### 3.3 Suivi (`/commission/suivi`)
 
@@ -261,6 +264,14 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 - [ ] `/admin` redirige vers `/admin/dashboard`.
 - [ ] Un `REFERENT` ou un `CHEF` qui demande `/admin/...` est renvoyé vers `/`.
+- [ ] Sans aucune assignation, l'admin ouvre le tableau de bord référent d'une étape 2
+      (`/referent/dashboard?etapeId=<id>`), évalue une justification et valide l'étape d'un chef
+      (ADR-0001). Il ne figure pas pour autant dans le menu des étapes suivies.
+- [ ] L'admin évalue une réalisation de l'étape 3 dans `/commission/evaluations` (la fenêtre n'est
+      plus en lecture seule) et valide une étape 3 dans `/coordination/dossier`.
+- [ ] Les compteurs « Évaluations » et « Validations » de la barre latérale de l'admin affichent le
+      nombre réel.
+- [ ] L'admin peut valider sa propre réalisation et sa propre étape.
 
 ### 5.1 Tableau de bord admin (`/admin/dashboard`)
 

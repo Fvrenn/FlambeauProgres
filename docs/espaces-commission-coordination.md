@@ -8,8 +8,7 @@ rôles sur toute l'Étape 3 (Experts, Formateur, Leader) :
 - la **Commission Formation évalue** les compétences et les réalisations (fiches de synthèse) ;
 - le **Coordinateur National valide** le profil, à partir de cette évaluation, et remet l'étoile.
 
-Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape`,
-`src/lib/roles.ts`), mais pas l'affichage :
+Les droits d'action le respectent déjà (`droitsSelonRole`, `src/lib/roles.ts`), mais pas l'affichage :
 
 - les deux rôles suivent toute l'Étape 3 dans la **vue Référent** (« Étapes suivies » pour
   Formateur et Leader, onglet « Experts » pour les Experts) et y voient les **mêmes trois listes**
@@ -27,8 +26,8 @@ Les droits d'action le respectent déjà (`peutEvaluerEtape` / `peutValiderEtape
 - **Commission Formation** (`/commission`) : onglets « Évaluations » et « Analyse ».
 - **Coordination nationale** (`/coordination`) : onglets « Validations » et « Analyse ».
 - **Analyse** : Commission, Coordinateur et Admin (présente dans les deux espaces).
-- **Admins** : accès aux deux espaces **en lecture seule** (ils ne peuvent ni évaluer ni valider
-  l'Étape 3, règle inchangée).
+- **Admins** : accès aux deux espaces **avec tous les droits** (ADR-0001) : ils évaluent et
+  valident l'Étape 3, et peuvent valider leur propre dossier.
 - **Coordinateur** : consulte le dossier évalué (objectifs, fiches, échanges avec la Commission) en
   lecture, sans pouvoir évaluer.
 - La **vue Référent** ne garde que les assignations réelles (niveaux 1 et 2) : plus d'Étape 3 dans

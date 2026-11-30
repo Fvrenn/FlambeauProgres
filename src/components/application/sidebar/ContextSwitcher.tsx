@@ -22,7 +22,7 @@ import {
   accedeEspaceCommission,
   accedeEspaceCoordination,
   estAdmin,
-  estReferent,
+  estEncadrant,
 } from "@/lib/roles";
 import { Avatar } from "@/components/ui";
 import { ROUTE_DECONNEXION } from "@/config/navigation";
@@ -153,7 +153,7 @@ export default function ContextSwitcher({
   const iconClasses = "text-xl text-default-500 pointer-events-none shrink-0";
 
   const etapesSuivies = (
-    estReferent(user.role) ? (user.etapesReferent ?? []) : []
+    estEncadrant(user.role) ? (user.etapesReferent ?? []) : []
   ).filter((etape) => etape.id !== currentEtapeId);
 
   const renderEtape = (etape: EtapeReferent) => (

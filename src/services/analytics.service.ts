@@ -17,7 +17,7 @@ import {
   agregerValidationsParGroupe,
 } from "@/lib/groupes";
 import { prisma } from "@/lib/prisma";
-import { ROLES_REFERENT } from "@/lib/roles";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 
 export type AnalyticsFiltres = {
   periode: AnalyticsPeriode;
@@ -81,7 +81,7 @@ export class AnalyticsService {
         select: { id: true, name: true },
       }),
       prisma.user.findMany({
-        where: { role: { in: ROLES_REFERENT } },
+        where: { role: { in: ROLES_ENCADRANT } },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
       }),

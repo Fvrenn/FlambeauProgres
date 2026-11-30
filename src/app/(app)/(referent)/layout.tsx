@@ -1,19 +1,14 @@
 import React from "react";
-import { redirect } from "next/navigation";
 
-import { getUser } from "@/lib/auth-server";
-import { estReferent } from "@/lib/roles";
+import { exigerRole } from "@/lib/auth-guards";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 
 export default async function ReferentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getUser();
-
-  if (!user || !("role" in user) || !estReferent(user.role)) {
-    redirect("/");
-  }
+  await exigerRole(...ROLES_ENCADRANT);
 
   return <>{children}</>;
 }

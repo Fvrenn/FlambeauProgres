@@ -61,14 +61,18 @@ describe("SuiviEtape3Service.getEvaluations", () => {
     });
   });
 
-  it("ne laisse évaluer que la commission, l'admin reste en lecture", async () => {
+  it("laisse évaluer la commission et l'admin (ADR-0001), pas le coordinateur", async () => {
     const commission = await SuiviEtape3Service.getEvaluations(
       "COMMISSION_FORMATION",
     );
     const admin = await SuiviEtape3Service.getEvaluations("ADMIN");
+    const coordinateur = await SuiviEtape3Service.getEvaluations(
+      "COORDINATEUR_NATIONAL",
+    );
 
     expect(commission.peutEvaluer).toBe(true);
-    expect(admin.peutEvaluer).toBe(false);
+    expect(admin.peutEvaluer).toBe(true);
+    expect(coordinateur.peutEvaluer).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma, UserRole } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { ROLES_REFERENT } from "@/lib/roles";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 
 export const USER_RESUME_SELECT = {
   id: true,
@@ -28,7 +28,7 @@ export class UserService {
 
   static async listReferents() {
     return prisma.user.findMany({
-      where: { role: { in: ROLES_REFERENT } },
+      where: { role: { in: ROLES_ENCADRANT } },
       select: USER_RESUME_SELECT,
       orderBy: { name: "asc" },
     });

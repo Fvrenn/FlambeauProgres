@@ -12,7 +12,7 @@ import {
   accedeEspaceCommission,
   accedeEspaceCoordination,
   estAdmin,
-  estReferent,
+  estEncadrant,
 } from "@/lib/roles";
 
 export type Vue = "chef" | "referent" | "commission" | "coordination" | "admin";
@@ -67,7 +67,7 @@ export function sidebarItemsPourVue(
     return coordinationSidebarItems(compteurs.validations);
   }
 
-  if (vue === "referent" && estReferent(user.role)) {
+  if (vue === "referent" && estEncadrant(user.role)) {
     return referentSidebarItems(user);
   }
 

@@ -1,19 +1,25 @@
 import { describe, it, expect } from "vitest";
 
+import { CAS_DROITS_ADR_0001 } from "../../test/cas-droits-etape";
+
 import {
   accedeEspaceCommission,
   accedeEspaceCoordination,
-  estAdmin,
-  estReferent,
-  peutEvaluerEtape,
-  peutValiderEtape,
-  consulteEtape3,
-  peutGererRemises,
   competenceSoumiseAEvaluation,
+  droitsSelonRole,
+  estAdmin,
+  estEncadrant,
   etapeSeGereParAssignation,
+  messageRefusEvaluation,
+  messageRefusValidation,
+  peutEvaluerEtape3,
+  peutGererRemises,
+  peutValiderDossierDe,
+  peutValiderEtape3,
+  peutValiderSonPropreTravail,
 } from "@/lib/roles";
 
-describe("estAdmin / estReferent", () => {
+describe("estAdmin / estEncadrant", () => {
   it("donne les droits admin à la commission et au coordinateur", () => {
     expect(estAdmin("ADMIN")).toBe(true);
     expect(estAdmin("COMMISSION_FORMATION")).toBe(true);
@@ -23,11 +29,13 @@ describe("estAdmin / estReferent", () => {
     expect(estAdmin(undefined)).toBe(false);
   });
 
-  it("englobe les rôles référent", () => {
-    expect(estReferent("REFERENT")).toBe(true);
-    expect(estReferent("COMMISSION_FORMATION")).toBe(true);
-    expect(estReferent("COORDINATEUR_NATIONAL")).toBe(true);
-    expect(estReferent("CHEF")).toBe(false);
+  it("englobe le référent, la commission, le coordinateur et l'admin", () => {
+    expect(estEncadrant("REFERENT")).toBe(true);
+    expect(estEncadrant("COMMISSION_FORMATION")).toBe(true);
+    expect(estEncadrant("COORDINATEUR_NATIONAL")).toBe(true);
+    expect(estEncadrant("ADMIN")).toBe(true);
+    expect(estEncadrant("CHEF")).toBe(false);
+    expect(estEncadrant(undefined)).toBe(false);
   });
 });
 
@@ -66,42 +74,105 @@ describe("peutGererRemises", () => {
   });
 });
 
-describe("peutEvaluerEtape", () => {
-  it("réserve l'évaluation de l'étape 3 à la commission Formation", () => {
-    expect(peutEvaluerEtape("COMMISSION_FORMATION", 3, false)).toBe(true);
-    expect(peutEvaluerEtape("COORDINATEUR_NATIONAL", 3, true)).toBe(false);
-    expect(peutEvaluerEtape("ADMIN", 3, true)).toBe(false);
-    expect(peutEvaluerEtape("REFERENT", 3, true)).toBe(false);
-  });
+describe("droitsSelonRole (ADR-0001)", () => {
+  it.each(CAS_DROITS_ADR_0001)(
+    "$libelle",
+    ({ role, type, estAssigne, peutOuvrir, peutEvaluer, peutValider }) => {
+      expect(droitsSelonRole({ role, type, estAssigne })).toEqual({
+        peutOuvrir,
+        peutEvaluer,
+        peutValider,
+      });
+    },
+  );
 
-  it("garde l'assignation comme règle sous l'étape 3", () => {
-    expect(peutEvaluerEtape("REFERENT", 2, true)).toBe(true);
-    expect(peutEvaluerEtape("REFERENT", 2, false)).toBe(false);
-    expect(peutEvaluerEtape("COMMISSION_FORMATION", 2, false)).toBe(false);
-    expect(peutEvaluerEtape("CHEF", 2, true)).toBe(false);
-  });
-});
-
-describe("peutValiderEtape", () => {
-  it("réserve la validation de l'étape 3 au Coordinateur National", () => {
-    expect(peutValiderEtape("COORDINATEUR_NATIONAL", 3, false)).toBe(true);
-    expect(peutValiderEtape("COMMISSION_FORMATION", 3, true)).toBe(false);
-    expect(peutValiderEtape("ADMIN", 3, true)).toBe(false);
-  });
-
-  it("garde l'assignation comme règle sous l'étape 3", () => {
-    expect(peutValiderEtape("REFERENT", 2, true)).toBe(true);
-    expect(peutValiderEtape("COORDINATEUR_NATIONAL", 2, false)).toBe(false);
+  it("ne donne aucun droit à un utilisateur sans rôle", () => {
+    expect(
+      droitsSelonRole({ role: undefined, type: "ETAPE2", estAssigne: true }),
+    ).toEqual({ peutOuvrir: false, peutEvaluer: false, peutValider: false });
   });
 });
 
-describe("consulteEtape3", () => {
-  it("ouvre l'Étape 3 aux rôles des deux espaces, admin compris", () => {
-    expect(consulteEtape3("COMMISSION_FORMATION")).toBe(true);
-    expect(consulteEtape3("COORDINATEUR_NATIONAL")).toBe(true);
-    expect(consulteEtape3("ADMIN")).toBe(true);
-    expect(consulteEtape3("REFERENT")).toBe(false);
-    expect(consulteEtape3("CHEF")).toBe(false);
+describe("peutEvaluerEtape3 / peutValiderEtape3", () => {
+  it("fait évaluer l'Étape 3 par la commission et l'admin", () => {
+    expect(peutEvaluerEtape3("COMMISSION_FORMATION")).toBe(true);
+    expect(peutEvaluerEtape3("ADMIN")).toBe(true);
+
+    for (const role of [
+      "COORDINATEUR_NATIONAL",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(peutEvaluerEtape3(role)).toBe(false);
+    }
+  });
+
+  it("fait valider l'Étape 3 par le coordinateur et l'admin", () => {
+    expect(peutValiderEtape3("COORDINATEUR_NATIONAL")).toBe(true);
+    expect(peutValiderEtape3("ADMIN")).toBe(true);
+
+    for (const role of [
+      "COMMISSION_FORMATION",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(peutValiderEtape3(role)).toBe(false);
+    }
+  });
+});
+
+describe("peutValiderSonPropreTravail", () => {
+  it("n'est permis qu'à l'admin", () => {
+    expect(peutValiderSonPropreTravail("ADMIN")).toBe(true);
+
+    for (const role of [
+      "CHEF",
+      "REFERENT",
+      "COMMISSION_FORMATION",
+      "COORDINATEUR_NATIONAL",
+      undefined,
+    ] as const) {
+      expect(peutValiderSonPropreTravail(role)).toBe(false);
+    }
+  });
+});
+
+describe("peutValiderDossierDe", () => {
+  it("interdit de valider son propre dossier", () => {
+    for (const role of [
+      "CHEF",
+      "REFERENT",
+      "COMMISSION_FORMATION",
+      "COORDINATEUR_NATIONAL",
+    ] as const) {
+      expect(peutValiderDossierDe(role, "u1", "u1")).toBe(false);
+    }
+  });
+
+  it("laisse un admin valider son propre dossier, pour essayer l'app de bout en bout", () => {
+    expect(peutValiderDossierDe("ADMIN", "u1", "u1")).toBe(true);
+  });
+
+  it("autorise de valider le dossier d'un autre", () => {
+    expect(peutValiderDossierDe("REFERENT", "u1", "u2")).toBe(true);
+  });
+});
+
+describe("messages de refus", () => {
+  it("disent qui évalue et qui valide l'Étape 3", () => {
+    expect(messageRefusEvaluation("ETAPE3")).toContain("commission Formation");
+    expect(messageRefusValidation("ETAPE3")).toContain("Coordinateur National");
+  });
+
+  it("renvoient à l'assignation pour une Étape 2", () => {
+    expect(messageRefusEvaluation("ETAPE2")).toBe(
+      "Vous n'êtes pas référent de cette étape",
+    );
+    expect(messageRefusValidation("ETAPE2")).toBe(
+      "Vous n'êtes pas référent de cette étape",
+    );
   });
 });
 

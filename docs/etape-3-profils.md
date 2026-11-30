@@ -192,29 +192,34 @@ Le livret confie l'**évaluation à la commission Formation** puis la **validati
 National** (« La commission formation transmet au Coordinateur National pour validation »). Deux
 rôles `UserRole` traduisent ce circuit :
 
-| Rôle                    | Droits Admin | En plus                                          |
-| ----------------------- | ------------ | ------------------------------------------------ |
-| `COMMISSION_FORMATION`  | oui          | évalue les réalisations des étapes de niveau ≥ 3 |
-| `COORDINATEUR_NATIONAL` | oui          | valide les étapes de niveau ≥ 3          |
+| Rôle                    | Droits Admin | En plus                                    |
+| ----------------------- | ------------ | ------------------------------------------ |
+| `COMMISSION_FORMATION`  | oui          | évalue les réalisations de l'Étape 3       |
+| `COORDINATEUR_NATIONAL` | oui          | valide les étapes de l'Étape 3             |
 
-Tout ce que fait `ADMIN`, ces deux rôles le font : `ROLES_ADMIN` et `ROLES_REFERENT`
+Tout ce que fait `ADMIN`, ces deux rôles le font : `ROLES_ADMIN` et `ROLES_ENCADRANT`
 (`src/lib/roles.ts`) remplacent partout les comparaisons littérales `=== "ADMIN"`, y compris les
 gardes des actions admin (`admin/_actions/*.actions.ts`), les pages et layouts `/admin` et
 `(referent)`, la sidebar et le `ContextSwitcher`.
 
 ### Règle d'autorisation
 
-`peutEvaluerEtape(role, niveau, estAssigne)` et `peutValiderEtape(role, niveau, estAssigne)` sont
-les deux seules portes :
+Depuis la zone 1 du refacto qualité, la règle est dans [ADR-0001](./adr/0001-droits-sur-un-dossier.md)
+et dans une seule fonction pure, `droitsSelonRole` (`src/lib/roles.ts`), que
+`droitsSurEtape` (`src/services/acces.service.ts`) alimente avec le type de l'étape et
+l'assignation. Elle se lit sur le **type** de l'étape, pas sur son niveau :
 
-- **niveau < 3** : inchangé — il faut une ligne `EtapeReferent`.
-- **niveau ≥ 3** : l'assignation ne joue plus, c'est le rôle qui décide. La commission évalue, le
-  Coordinateur valide, et l'un ne peut pas faire le travail de l'autre.
+- **Étape 2** : il faut être encadrant **et** référent de l'étape (une ligne `EtapeReferent`),
+  sauf l'`ADMIN`, référent de toutes les étapes d'office.
+- **Étape 3** : l'assignation ne joue plus, c'est le rôle qui décide. La commission ouvre et évalue,
+  le Coordinateur ouvre et valide, l'`ADMIN` fait tout.
+- **Jalon** : pas de dossier, donc aucun droit.
 
-Ces deux rôles voient donc les profils `3b`/`3c` **sans assignation** : `getUser`
-(`src/lib/auth-server.ts`) ajoute les étapes de niveau ≥ 3 à `etapesReferent`, ce qui alimente la
-sidebar et le sélecteur de contexte, et `canAccessJustification` / `suitEtape` les laissent ouvrir
-les fils et les tableaux de bord. C'est pourquoi le compteur « étapes sans référent » du tableau de
+Ces deux rôles voient donc les profils `3b`/`3c` **sans assignation** : leurs espaces
+`/commission` et `/coordination` listent toute l'Étape 3 (`SuiviEtape3Service`), et
+`peutOuvrirJustification` (`src/services/acces.service.ts`) leur laisse ouvrir les fils. La vue
+Référent, elle, ne liste que les assignations réelles (`getUser` n'ajoute aucune étape de niveau ≥ 3
+à `etapesReferent`). C'est pourquoi le compteur « étapes sans référent » du tableau de
 bord admin ne compte que les étapes 2, gérées par assignation.
 
 Les notifications suivent : `NotificationService.getEvaluateursEtape` ajoute les membres de la

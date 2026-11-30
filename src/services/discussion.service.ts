@@ -12,18 +12,17 @@ import {
 import { prisma } from "@/lib/prisma";
 import { REGLES_JUSTIFICATION } from "@/lib/fichiers";
 import { StorageService } from "@/services/storage.service";
-import { canAccessJustification } from "@/lib/auth-guards";
-import {
-  estNiveauEtape3,
-  messageRefusEvaluation,
-  peutEvaluerEtape,
-} from "@/lib/roles";
+import { messageRefusEvaluation, peutValiderDossierDe } from "@/lib/roles";
 import {
   LIBELLE_TYPE_OBJECTIF,
   MESSAGE_ETAPE_DEJA_VALIDEE,
   TITRE_VALIDATION,
   estJustificationValidee,
 } from "@/lib/justification";
+import {
+  droitsSurEtape,
+  peutOuvrirJustification,
+} from "@/services/acces.service";
 import { EtapeService } from "@/services/etape.service";
 import { NotificationService } from "@/services/notification.service";
 
@@ -36,8 +35,13 @@ export type FichierData = {
   taille: number;
 };
 
+export const MESSAGE_FIL_INCLUDE = {
+  auteur: { select: { id: true, name: true, image: true } },
+  fichier: { select: { id: true, nomOriginal: true, mimeType: true } },
+} satisfies Prisma.MessageInclude;
+
 export type ThreadMessage = Prisma.MessageGetPayload<{
-  include: { auteur: true; fichier: true };
+  include: typeof MESSAGE_FIL_INCLUDE;
 }>;
 
 type ThreadData = {
@@ -73,7 +77,7 @@ export class DiscussionService {
           ? { create: { justificationId, ...fichierData } }
           : undefined,
       },
-      include: { auteur: true, fichier: true },
+      include: MESSAGE_FIL_INCLUDE,
     });
   }
 
@@ -117,12 +121,11 @@ export class DiscussionService {
 
   static async getThread(
     viewerId: string,
-    viewerRole: UserRole | undefined,
+    viewerRole: UserRole,
     justificationId: string,
   ): Promise<ServiceResult<ThreadData>> {
-    const allowed = await canAccessJustification(
-      viewerId,
-      viewerRole,
+    const allowed = await peutOuvrirJustification(
+      { id: viewerId, role: viewerRole },
       justificationId,
     );
 
@@ -136,7 +139,7 @@ export class DiscussionService {
         chef: { select: { id: true, name: true } },
         objectif: { select: { code: true, description: true, type: true } },
         messages: {
-          include: { auteur: true, fichier: true },
+          include: MESSAGE_FIL_INCLUDE,
           orderBy: { createdAt: "asc" },
         },
       },
@@ -167,7 +170,7 @@ export class DiscussionService {
 
   static async postMessage(input: {
     viewerId: string;
-    viewerRole: UserRole | undefined;
+    viewerRole: UserRole;
     authorName: string;
     justificationId: string;
     contenu?: string | null;
@@ -188,9 +191,8 @@ export class DiscussionService {
       return { success: false, error: "Le message ne peut pas être vide" };
     }
 
-    const allowed = await canAccessJustification(
-      viewerId,
-      viewerRole,
+    const allowed = await peutOuvrirJustification(
+      { id: viewerId, role: viewerRole },
       justificationId,
     );
 
@@ -219,7 +221,7 @@ export class DiscussionService {
     ) {
       return {
         success: false,
-        error: messageRefusEvaluation(justification.etape.niveau),
+        error: messageRefusEvaluation(justification.etape.type),
       };
     }
 
@@ -267,7 +269,7 @@ export class DiscussionService {
   static async validateRealisation(input: {
     referentId: string;
     referentName: string;
-    referentRole: UserRole | undefined;
+    referentRole: UserRole;
     justificationId: string;
   }): Promise<ServiceResult<ThreadMessage>> {
     const { referentId, referentName, referentRole, justificationId } = input;
@@ -281,11 +283,11 @@ export class DiscussionService {
     if (!(await estEvaluateur(referentId, referentRole, justification))) {
       return {
         success: false,
-        error: messageRefusEvaluation(justification.etape.niveau),
+        error: messageRefusEvaluation(justification.etape.type),
       };
     }
 
-    if (justification.chefId === referentId) {
+    if (!peutValiderDossierDe(referentRole, referentId, justification.chefId)) {
       return {
         success: false,
         error: "Vous ne pouvez pas valider votre propre travail",
@@ -326,7 +328,7 @@ export class DiscussionService {
     await NotificationService.notifierValidation(justification, referentName);
 
     if (
-      estNiveauEtape3(justification.etape.niveau) &&
+      justification.etape.type === "ETAPE3" &&
       (await EtapeService.estDossierComplet(
         justification.chefId,
         justification.etapeId,
@@ -344,7 +346,7 @@ export class DiscussionService {
 
   static async annulerValidation(input: {
     referentId: string;
-    referentRole: UserRole | undefined;
+    referentRole: UserRole;
     justificationId: string;
   }): Promise<ServiceResult<ThreadMessage>> {
     const { referentId, referentRole, justificationId } = input;
@@ -358,7 +360,7 @@ export class DiscussionService {
     if (!(await estEvaluateur(referentId, referentRole, justification))) {
       return {
         success: false,
-        error: messageRefusEvaluation(justification.etape.niveau),
+        error: messageRefusEvaluation(justification.etape.type),
       };
     }
 
@@ -407,7 +409,7 @@ function getJustificationANotifier(justificationId: string) {
     where: { id: justificationId },
     include: {
       objectif: { select: { code: true, description: true, type: true } },
-      etape: { select: { name: true, niveau: true } },
+      etape: { select: { name: true, niveau: true, type: true } },
       chef: { select: { name: true, email: true } },
     },
   });
@@ -415,16 +417,13 @@ function getJustificationANotifier(justificationId: string) {
 
 async function estEvaluateur(
   userId: string,
-  role: UserRole | undefined,
-  justification: { etapeId: string; etape: { niveau: number } },
+  role: UserRole,
+  justification: { etapeId: string },
 ): Promise<boolean> {
-  const assignation = await prisma.etapeReferent.findFirst({
-    where: { referentId: userId, etapeId: justification.etapeId },
-  });
-
-  return peutEvaluerEtape(
-    role,
-    justification.etape.niveau,
-    Boolean(assignation),
+  const droits = await droitsSurEtape(
+    { id: userId, role },
+    justification.etapeId,
   );
+
+  return droits.peutEvaluer;
 }

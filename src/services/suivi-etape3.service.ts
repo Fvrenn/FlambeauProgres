@@ -4,7 +4,7 @@ import type { Prisma, UserRole } from "@prisma/client";
 import type { ChefAReviser } from "@/types";
 
 import { prisma } from "@/lib/prisma";
-import { NIVEAU_ETAPE_3, peutEvaluerEtape } from "@/lib/roles";
+import { peutEvaluerEtape3 } from "@/lib/roles";
 import {
   chefsAReviserPourEtape,
   JUSTIFICATION_SUIVIE_INCLUDE,
@@ -35,7 +35,7 @@ export class SuiviEtape3Service {
     return {
       justificationsAEvaluer,
       justificationsEnAttente,
-      peutEvaluer: peutEvaluerEtape(role, NIVEAU_ETAPE_3, false),
+      peutEvaluer: peutEvaluerEtape3(role),
     };
   }
 

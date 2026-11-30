@@ -2,7 +2,10 @@ import ReferentDashboardClient from "@/components/application/referent/ReferentD
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { exigerRole } from "@/lib/auth-guards";
-import { ROLES_ESPACE_COMMISSION } from "@/lib/roles";
+import {
+  peutValiderSonPropreTravail,
+  ROLES_ESPACE_COMMISSION,
+} from "@/lib/roles";
 import { NotificationService } from "@/services/notification.service";
 import { SuiviEtape3Service } from "@/services/suivi-etape3.service";
 
@@ -44,7 +47,7 @@ export default async function EvaluationsPage({
           id: user.id,
           name: user.name,
           image: user.image ?? null,
-          role: user.role,
+          peutValiderSonTravail: peutValiderSonPropreTravail(user.role),
         }}
       />
     </>

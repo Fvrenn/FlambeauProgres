@@ -108,7 +108,10 @@ export default function ReferentValidationModal({
               type: justification.objectif.type,
             }}
             peutEcrire={peutEvaluer}
-            peutValider={peutEvaluer && !estSonPropreTravail}
+            peutValider={
+              peutEvaluer &&
+              (!estSonPropreTravail || Boolean(viewer?.peutValiderSonTravail))
+            }
             viewer={viewer}
           />
         </ModalBody>

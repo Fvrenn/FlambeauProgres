@@ -1,6 +1,5 @@
 "use client";
 
-import type { UserRole } from "@prisma/client";
 import type { ThreadObjectif } from "./types";
 
 import { Button } from "@heroui/react";
@@ -13,13 +12,12 @@ import { useDiscussionThread } from "./useDiscussionThread";
 import { Icon } from "@/lib/icons";
 import { ConfirmPopover } from "@/components/ui";
 import { LIBELLE_TYPE_OBJECTIF, STATUTS_EN_ATTENTE } from "@/lib/justification";
-import { estReferent } from "@/lib/roles";
 
 export type DiscussionViewer = {
   id: string;
   name: string;
   image: string | null;
-  role?: UserRole;
+  peutValiderSonTravail: boolean;
 } | null;
 
 type ResultatAction = { success: boolean; error?: string };
@@ -28,7 +26,7 @@ interface DiscussionThreadProps {
   justificationId: string;
   objectif: ThreadObjectif;
   viewer: DiscussionViewer;
-  peutValider?: boolean;
+  peutValider: boolean;
   peutEcrire?: boolean;
   onRetirer?: () => Promise<ResultatAction>;
 }
@@ -43,7 +41,6 @@ export default function DiscussionThread({
 }: DiscussionThreadProps) {
   const libelle = LIBELLE_TYPE_OBJECTIF[objectif.type];
   const viewerId = viewer?.id;
-  const viewerRole = viewer?.role;
   const author = viewer
     ? { id: viewer.id, name: viewer.name, image: viewer.image }
     : null;
@@ -60,7 +57,6 @@ export default function DiscussionThread({
     annulerValidation,
   } = useDiscussionThread(justificationId, { id: viewerId, author });
 
-  const evalue = peutValider ?? estReferent(viewerRole);
   const peutRetirer =
     Boolean(onRetirer) &&
     !etapeValidee &&
@@ -100,7 +96,7 @@ export default function DiscussionThread({
               {libelle.charAt(0).toUpperCase()}
               {libelle.slice(1)} validée, fil clôturé
             </div>
-            {evalue && !etapeValidee && (
+            {peutValider && !etapeValidee && (
               <ConfirmPopover
                 confirmLabel="Annuler la validation"
                 message={`La ${libelle} repassera dans la liste « à valider ».`}
@@ -119,7 +115,7 @@ export default function DiscussionThread({
           </>
         ) : (
           <>
-            {evalue && (
+            {peutValider && (
               <>
                 <ValidateRealisation
                   disabled={!viewerId}

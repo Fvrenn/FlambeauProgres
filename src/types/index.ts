@@ -18,10 +18,12 @@ export type SessionUser = {
   name: string;
   email: string;
   image?: string | null;
-  role?: UserRole;
+  role: UserRole;
   etapesReferent?: EtapeReferent[];
   wp?: WpProfile | null;
 };
+
+export type Acteur = Pick<SessionUser, "id" | "role">;
 
 export type AdminEtapeListItem = Prisma.EtapeGetPayload<{
   include: { _count: { select: { objectifs: true } } };

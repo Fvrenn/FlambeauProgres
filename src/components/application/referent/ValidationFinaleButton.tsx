@@ -12,16 +12,22 @@ import {
 } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
-import { validateEtape } from "@/actions/etape/etape.actions";
+
+export type ValiderEtapeAction = (
+  chefId: string,
+  etapeId: string,
+) => Promise<{ success: boolean; error?: string } | void>;
 
 type ValidationFinaleButtonProps = {
   chefId: string;
   etapeId: string;
+  validerEtape: ValiderEtapeAction;
 };
 
 export default function ValidationFinaleButton({
   chefId,
   etapeId,
+  validerEtape,
 }: ValidationFinaleButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -30,7 +36,7 @@ export default function ValidationFinaleButton({
   const handleConfirmValidate = async () => {
     setIsLoading(true);
     setErreur(null);
-    const result = await validateEtape(chefId, etapeId);
+    const result = await validerEtape(chefId, etapeId);
 
     if (result && !result.success) {
       setErreur(result.error ?? "Erreur lors de la validation");

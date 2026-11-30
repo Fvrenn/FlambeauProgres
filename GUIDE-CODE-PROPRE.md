@@ -17,7 +17,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 |---|---|
 | Server Action | `actions/profil/progression.actions.ts`, `actions/etape/etape.actions.ts` (`validerJalon`) |
 | Service (logique métier + Prisma) | `services/etape.service.ts` (+ `.test.ts`), `services/formation.service.ts` (CRUD simple) |
-| Contrôle d'accès | `lib/auth-guards.ts` (+ `.test.ts`), `lib/roles.ts` (+ `.test.ts`) |
+| Contrôle d'accès | `lib/auth-guards.ts` (+ `.test.ts`), `lib/roles.ts` (+ `.test.ts`), `services/acces.service.ts` (+ `.test.ts`) |
 | Fonctions pures métier | `lib/parcours.ts` (+ `.test.ts`), `lib/wp-redirect.ts` (+ `.test.ts`) |
 | Page serveur → composant client | `app/(app)/(compte)/profil/page.tsx` → `ClientPage.tsx` |
 | Action côté client (transition + message) | `app/(app)/(compte)/profil/_components/ProgressionPlateforme.tsx` |
@@ -51,7 +51,7 @@ Un fichier fait **une seule chose**. Si on doit utiliser « et » pour décrire 
 ### Une règle métier = un seul endroit
 Une même logique (rôles autorisés, déblocage d'une étape, statut validé d'une justification…) n'est **jamais copiée** : on crée une fonction et on l'appelle. Une copie finit toujours par diverger.
 
-**Nuance : même règle métier ≠ ressemblance par hasard.** On factorise une *même règle* (`estReferent`, `STATUTS_VALIDES`). Deux codes qui se ressemblent mais représentent des choses différentes restent séparés, sinon l'abstraction devra se tordre dès que l'un des deux évolue.
+**Nuance : même règle métier ≠ ressemblance par hasard.** On factorise une *même règle* (`estEncadrant`, `STATUTS_VALIDES`). Deux codes qui se ressemblent mais représentent des choses différentes restent séparés, sinon l'abstraction devra se tordre dès que l'un des deux évolue.
 
 ### On écrit une fois, on appelle partout
 La mécanique (session utilisateur, contrôle de rôle, client Prisma, URL publique) est écrite **une seule fois** : `getUser()`, `authorizeRole()`, `prisma`, `urlPublique()`. Une nouvelle action tient en quelques lignes lisibles et typées.
@@ -96,7 +96,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
   | Préfixe / suffixe | Sens | Exemple |
   |---|---|---|
   | `get…` | renvoie une valeur, **sans effet de bord** | `getUser`, `getProgressForChef` |
-  | `est… / a… / peut…` (ou `is… / has… / can…` dans un fichier anglais) | booléen, formulé **au positif** | `estReferent`, `peutValiderEtape`, `aChange`, `isPending` |
+  | `est… / a… / peut…` (ou `is… / has… / can…` dans un fichier anglais) | booléen, formulé **au positif** | `estEncadrant`, `peutValiderDossierDe`, `aChange`, `isPending` |
   | `handle…` | gestionnaire d'événement défini dans un composant | `handleCreate`, `handleDelete` |
   | `on…` | prop qui reçoit un gestionnaire | `onClose`, `onValidate` |
   | `to… / build…` | convertit / construit une forme (fonction pure) | `buildWpLoginUrl` |
@@ -201,8 +201,8 @@ docs/                                      ← plans de refactor par phases, dé
 |---|---|---|
 | Écriture déclenchée par l'utilisateur | `actions/<domaine>/<domaine>.actions.ts` ou `<segment>/_actions/` | `declarerProgressionPlateforme` |
 | Logique métier, accès base | `services/<domaine>.service.ts` | `EtapeService.getProgressForChef` |
-| Calcul pur partagé | `lib/` | `niveauMaxDebloque`, `estReferent` |
-| Contrôle d'accès | `lib/auth-guards.ts`, `lib/roles.ts` | `authorizeRole`, `canAccessJustification` |
+| Calcul pur partagé | `lib/` | `niveauMaxDebloque`, `estEncadrant` |
+| Contrôle d'accès | `lib/auth-guards.ts`, `lib/roles.ts`, `services/acces.service.ts` | `authorizeRole`, `droitsSurEtape` |
 | Composant réutilisé partout | `components/ui/` (exporté par `index.ts`) | `Button`, `Card` |
 | Composant propre à une page | `<page>/_components/` | `ProfilForm` |
 | Type partagé | `types/index.ts` | `SessionUser`, `AdminEtapeListItem` |
@@ -224,7 +224,7 @@ Règles associées :
 - **Server Components par défaut** ; `"use client"` en tête d'un fichier seulement s'il utilise état, effet, événement ou API navigateur.
 - **Server Actions** : fichier `"use server"`, fonctions `async` exportées ; toujours `authorizeRole(...)` (ou `getUser()` + garde de `lib/roles.ts`) **puis** `schema.safeParse(...)` en tête ; logique dans `src/services/` ; retour `{ success, error? }` ; `revalidatePath` après écriture ; `redirect()` hors `try`.
 - **Auth** : session WordPress (cookie `wordpress_logged_in*`) contrôlée par `src/proxy.ts` puis `getUser()` (`lib/auth-server.ts`, mis en cache par requête avec `cache` de React). Une action ou une page ne se fie **jamais** au seul `proxy` : elle revérifie le rôle.
-- **Rôles** : `UserRole` (Prisma) + listes et prédicats de `lib/roles.ts` (`ROLES_ADMIN`, `ROLES_REFERENT`, `estReferent`…) ; jamais une comparaison de chaîne recopiée.
+- **Rôles** : `UserRole` (Prisma) + listes et prédicats de `lib/roles.ts` (`ROLES_ADMIN`, `ROLES_ENCADRANT`, `estEncadrant`…) ; jamais une comparaison de chaîne recopiée.
 - **Prisma** : un seul client (`lib/prisma.ts`), utilisé seulement dans `services/` et `lib/` côté serveur. `select` ciblé, lectures indépendantes en `Promise.all`. Schéma modifié → migration (`npx prisma migrate dev --name <nom>`), jamais `db push` sur une base partagée.
 - **Code serveur uniquement** : `lib/prisma.ts`, `lib/auth-server.ts`, `lib/wordpress-auth.ts` et chaque fichier de `services/` commencent par `import "server-only"`. Un import depuis un composant client fait échouer le build. Les fonctions pures de `lib/` n'en ont pas besoin.
 - **Formulaires** : `react-hook-form` + `zodResolver` + schéma Zod ; la même contrainte est **revalidée côté serveur** dans l'action (le client n'est jamais cru). Enveloppe de modal : `components/admin/FormModal.tsx`. Pas de deuxième approche (`useActionState`, `<form action>`) en parallèle.

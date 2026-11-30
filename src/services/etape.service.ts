@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { ServiceResult } from "@/types";
-import type { OrigineValidation, TypeEtape, UserRole } from "@prisma/client";
+import type { Acteur, ServiceResult } from "@/types";
+import type { OrigineValidation, TypeEtape } from "@prisma/client";
 
 import {
   chefsAyantToutValide,
@@ -21,11 +21,24 @@ import {
 } from "@/lib/parcours";
 import { prisma } from "@/lib/prisma";
 import {
-  estNiveauEtape3,
+  type DroitsSurEtape,
   messageRefusValidation,
-  peutValiderEtape,
+  peutValiderDossierDe,
+  type TypeEtapeAObtenir,
 } from "@/lib/roles";
+import { droitsSurEtape } from "@/services/acces.service";
 import { NotificationService } from "@/services/notification.service";
+
+type ValidationEtapeInput = {
+  chefId: string;
+  etapeId: string;
+  valideur: Acteur;
+};
+
+const VALIDEUR_PAR_TYPE: Record<TypeEtapeAObtenir, string> = {
+  ETAPE2: "votre référent",
+  ETAPE3: "le Coordinateur National",
+};
 
 type EtapeProgressForChef = {
   id: string;
@@ -142,52 +155,12 @@ export class EtapeService {
     }));
   }
 
-  static async validerEtape(input: {
-    chefId: string;
-    referentId: string;
-    referentRole: UserRole | undefined;
-    etapeId: string;
-  }): Promise<ServiceResult<{ niveau: number }>> {
-    const { chefId, referentId, referentRole, etapeId } = input;
+  static validerEtape2(input: ValidationEtapeInput): Promise<ServiceResult> {
+    return validerEtape("ETAPE2", input);
+  }
 
-    const [etape, chef, assignation] = await Promise.all([
-      prisma.etape.findUnique({ where: { id: etapeId } }),
-      prisma.user.findUnique({ where: { id: chefId } }),
-      prisma.etapeReferent.findFirst({
-        where: { referentId, etapeId },
-      }),
-    ]);
-
-    if (!etape || !chef) {
-      return { success: false, error: "Étape ou Chef introuvable" };
-    }
-
-    if (!peutValiderEtape(referentRole, etape.niveau, Boolean(assignation))) {
-      return { success: false, error: messageRefusValidation(etape.niveau) };
-    }
-
-    if (referentId === chefId) {
-      return { success: false, error: MESSAGE_AUTO_VALIDATION };
-    }
-
-    if (!(await this.estDossierComplet(chefId, etapeId))) {
-      return { success: false, error: MESSAGE_DOSSIER_INCOMPLET };
-    }
-
-    await enregistrerValidation(chefId, etapeId, referentId);
-
-    const validateur = estNiveauEtape3(etape.niveau)
-      ? "le Coordinateur National"
-      : "votre référent";
-
-    await NotificationService.createNotification({
-      destinataireId: chefId,
-      type: "ETAPE_COMPLETE",
-      titre: "Étape validée !",
-      message: `Félicitations ! Votre étape "${etape.name}" a été officiellement validée par ${validateur}. Vous pouvez coudre son écusson sur votre chemise !`,
-    });
-
-    return { success: true, data: { niveau: etape.niveau } };
+  static validerEtape3(input: ValidationEtapeInput): Promise<ServiceResult> {
+    return validerEtape("ETAPE3", input);
   }
 
   static async estDossierComplet(
@@ -267,6 +240,79 @@ export class EtapeService {
 
     return { success: true };
   }
+}
+
+async function validerEtape(
+  type: TypeEtapeAObtenir,
+  input: ValidationEtapeInput,
+): Promise<ServiceResult> {
+  const verification = await verifierValidation(type, input);
+
+  if (!verification.success) {
+    return verification;
+  }
+
+  const { chefId, etapeId, valideur } = input;
+
+  await enregistrerValidation(chefId, etapeId, valideur.id);
+
+  await NotificationService.createNotification({
+    destinataireId: chefId,
+    type: "ETAPE_COMPLETE",
+    titre: "Étape validée !",
+    message: `Félicitations ! Votre étape "${verification.data.nomEtape}" a été officiellement validée par ${VALIDEUR_PAR_TYPE[type]}. Vous pouvez coudre son écusson sur votre chemise !`,
+  });
+
+  return { success: true };
+}
+
+function refusDeValidation(input: {
+  type: TypeEtapeAObtenir;
+  valideur: Acteur;
+  chefId: string;
+  droits: DroitsSurEtape;
+}): string | null {
+  const { type, valideur, chefId, droits } = input;
+
+  if (!droits.peutValider) {
+    return messageRefusValidation(type);
+  }
+
+  return peutValiderDossierDe(valideur.role, valideur.id, chefId)
+    ? null
+    : MESSAGE_AUTO_VALIDATION;
+}
+
+async function verifierValidation(
+  type: TypeEtapeAObtenir,
+  input: ValidationEtapeInput,
+): Promise<ServiceResult<{ nomEtape: string }>> {
+  const { chefId, etapeId, valideur } = input;
+
+  const [etape, chef, droits] = await Promise.all([
+    prisma.etape.findUnique({
+      where: { id: etapeId },
+      select: { name: true, type: true },
+    }),
+    prisma.user.findUnique({ where: { id: chefId }, select: { id: true } }),
+    droitsSurEtape(valideur, etapeId),
+  ]);
+
+  if (!etape || !chef || etape.type !== type) {
+    return { success: false, error: "Étape ou Chef introuvable" };
+  }
+
+  const refus = refusDeValidation({ type, valideur, chefId, droits });
+
+  if (refus) {
+    return { success: false, error: refus };
+  }
+
+  if (!(await EtapeService.estDossierComplet(chefId, etapeId))) {
+    return { success: false, error: MESSAGE_DOSSIER_INCOMPLET };
+  }
+
+  return { success: true, data: { nomEtape: etape.name } };
 }
 
 async function getParcoursDuChef(chefId: string) {

@@ -2,8 +2,9 @@
 
 import { z } from "zod";
 
+import { authorizeRole } from "@/lib/auth-guards";
 import { getUser } from "@/lib/auth-server";
-import { estReferent } from "@/lib/roles";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
 import { StorageService } from "@/services/storage.service";
 import { DiscussionService } from "@/services/discussion.service";
@@ -23,9 +24,11 @@ export async function getThread(justificationId: string) {
       return { success: false as const, error: "Données invalides" };
     }
 
-    const role = "role" in user ? user.role : undefined;
-
-    return await DiscussionService.getThread(user.id, role, justificationId);
+    return await DiscussionService.getThread(
+      user.id,
+      user.role,
+      justificationId,
+    );
   } catch (error) {
     console.error("Erreur lors du chargement de la discussion:", error);
 
@@ -64,12 +67,10 @@ export async function postMessage(
 
     const fichierData = pieceJointe.data;
 
-    const role = "role" in user ? user.role : undefined;
-
     try {
       const result = await DiscussionService.postMessage({
         viewerId: user.id,
-        viewerRole: role,
+        viewerRole: user.role,
         authorName: user.name,
         justificationId: parsed.data.justificationId,
         contenu: parsed.data.contenu ?? null,
@@ -97,9 +98,9 @@ export async function postMessage(
 
 export async function validateRealisation(justificationId: string) {
   try {
-    const user = await getUser();
+    const user = await authorizeRole(...ROLES_ENCADRANT);
 
-    if (!user || !("role" in user) || !estReferent(user.role)) {
+    if (!user) {
       return { success: false as const, error: "Non autorisé" };
     }
 
@@ -124,9 +125,9 @@ export async function validateRealisation(justificationId: string) {
 
 export async function annulerValidationRealisation(justificationId: string) {
   try {
-    const user = await getUser();
+    const user = await authorizeRole(...ROLES_ENCADRANT);
 
-    if (!user || !("role" in user) || !estReferent(user.role)) {
+    if (!user) {
       return { success: false as const, error: "Non autorisé" };
     }
 

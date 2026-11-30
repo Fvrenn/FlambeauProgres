@@ -3,10 +3,8 @@ import "server-only";
 import type { ServiceResult } from "@/types";
 
 import { prisma } from "@/lib/prisma";
-import {
-  etapeSeGereParAssignation,
-  FILTRE_ETAPES_PAR_ASSIGNATION,
-} from "@/lib/roles";
+import { etapeSeGereParAssignation } from "@/lib/roles";
+import { FILTRE_ETAPES_PAR_ASSIGNATION } from "@/services/etape-filtres.service";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 
 export class AssignationService {

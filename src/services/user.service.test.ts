@@ -5,7 +5,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
-import { ROLES_REFERENT } from "@/lib/roles";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 import { USER_RESUME_SELECT, UserService } from "@/services/user.service";
 
 const db = vi.mocked(prisma, true);
@@ -35,7 +35,7 @@ describe("UserService", () => {
     await UserService.listReferents();
 
     expect(db.user.findMany).toHaveBeenCalledWith({
-      where: { role: { in: ROLES_REFERENT } },
+      where: { role: { in: ROLES_ENCADRANT } },
       select: USER_RESUME_SELECT,
       orderBy: { name: "asc" },
     });

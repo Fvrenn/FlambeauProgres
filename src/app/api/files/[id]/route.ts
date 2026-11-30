@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getUser } from "@/lib/auth-server";
-import { canAccessJustification } from "@/lib/auth-guards";
+import { peutOuvrirJustification } from "@/services/acces.service";
 import { FichierService } from "@/services/fichier.service";
 import { StorageService } from "@/services/storage.service";
 
@@ -28,10 +28,8 @@ export async function GET(
       );
     }
 
-    const role = "role" in user ? user.role : undefined;
-    const allowed = await canAccessJustification(
-      user.id,
-      role,
+    const allowed = await peutOuvrirJustification(
+      user,
       fichier.justificationId,
     );
 

@@ -559,8 +559,119 @@ Aucun bug de comportement connu : l'ADR-0001 **change** volontairement une déci
 « Conséquence assumée »). Cela remplace la ligne « Admins : accès aux deux espaces en lecture seule »
 de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
 
-- [ ] Zone 1 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 1 terminée — code et tests faits le 30/11/2026 ; **passe manuelle à faire** (règle 9) :
+      cocher les cases de `docs/fonctionnalites.md` listées dans « Fonctionnalités concernées »,
+      surtout les trois ajoutées au §5 (droits de l'admin) et le §6 « Droits par rôle ».
+
+      ✅ Fait (code) — **Quoi.** Un seul prédicat répond à « a-t-il le droit sur cette étape ? »
+      (ADR-0001) ; les cinq recompositions de la carte F et les quatre formes de « ouvrir un dossier »
+      disparaissent ; la validation d'étape est séparée en Étape 2 et Étape 3 ; `SessionUser.role`
+      devient obligatoire, donc plus aucun `"role" in user`.
+
+      **Où.**
+      - `lib/roles.ts` : `droitsSelonRole({ role, type, estAssigne })` (pur, le tableau de l'ADR),
+        `peutValiderDossierDe` et `peutValiderSonPropreTravail` (personne ne valide son propre dossier,
+        sauf `ADMIN`), `TypeEtapeAObtenir`,
+        `peutEvaluerEtape3` / `peutValiderEtape3`, messages de refus par **type** ;
+        `estReferent` / `ROLES_REFERENT` deviennent `estEncadrant` / `ROLES_ENCADRANT` (même
+        ensemble de rôles, le mot du glossaire) ; `peutEvaluerEtape`, `peutValiderEtape` et
+        `consulteEtape3` (par niveau) sont supprimés.
+      - `services/acces.service.ts` (nouveau, + test) : `droitsSurEtape(acteur, etapeId)` →
+        `{ type, peutOuvrir, peutEvaluer, peutValider }`, `droitsSurEtapeDeType` et
+        `peutOuvrirJustification` (qui garde la
+        branche « le chef propriétaire lit son fil et ses fichiers »).
+      - `services/referent.service.ts` : `ReferentService.chargerDossier({ acteur, chefId, etapeId, type })`
+        **seule** entrée vers les données d'un dossier (`getRevision` n'est plus exportée) ; le droit est
+        vérifié **avant** tout chargement, et le type attendu (`ETAPE2` dans l'espace Référent,
+        `ETAPE3` en Commission et Coordination) aussi. `getDashboard(etapeId)` ne calcule plus
+        `peutEvaluer` : la page le lit dans `droitsSurEtape`.
+      - `services/etape.service.ts` : `validerEtape2` / `validerEtape3` sur une partie commune
+        (module-level, sans copie) ; chacune refuse une étape de l'autre type.
+        `actions/etape/etape.actions.ts` : `validerEtape2` / `validerEtape3`, passées en prop à
+        `RevisionClient` → `ValidationFinaleButton` (aucune fonction d'aiguillage).
+      - `lib/auth-guards.ts` ne garde que `authorizeRole` et `exigerRole` (plus de Prisma) ; les 4
+        layouts sont un seul `exigerRole` ; `discussion.actions.ts`, `etape.actions.ts`,
+        `(app)/layout.tsx`, `(dashboard)/page.tsx` et `api/files/[id]/route.ts` n'écrivent plus
+        `"role" in user`.
+      - `FILTRE_ETAPES_PAR_ASSIGNATION` sort de `lib/` vers `services/etape-filtres.service.ts`.
+      - Tests : `test/cas-droits-etape.ts` porte les lignes 1 à 14 et 17 de l'ADR **une seule fois** ;
+        `lib/roles.test.ts`, `services/acces.service.test.ts` et `referent.service.test.ts`
+        (`chargerDossier`) les rejouent à leur niveau ; étape inexistante et chef inexistant refusés ;
+        la Commission ne peut pas ouvrir une Étape 2. Les lignes 18 à 20 (destinataires) sont dans le
+        nouveau `services/notification.service.test.ts` : elles **doivent survivre au découpage de la
+        zone 3**.
+
+      **Écarts au plan, avec leur raison.**
+      - `chargerDossier` est dans `referent.service.ts`, pas dans `acces.service.ts` : il charge via
+        `EtapeService` (`estDossierComplet`, `estValideePourChef`), qui a besoin de `droitsSurEtape`
+        pour `validerEtape2/3` ; dans `acces.service` il aurait fermé un cycle d'imports. Zone 4 (carte D) :
+        il suivra le module « Dossier ».
+      - `droitsSurEtape` ne renvoie pas `suit` mais `type` ; « suit l'étape » est
+        `droitsSurEtapeDeType(acteur, etapeId, "ETAPE2").peutOuvrir`, appelé par la page du tableau de
+        bord **et** par `chargerDossier` : les deux ne peuvent pas diverger.
+      - `FILTRE_ETAPES_PAR_ASSIGNATION` est dans `etape-filtres.service.ts`, pas dans `acces.service.ts` :
+        une constante placée dans le module qu'un test mocke en entier disparaît (raison de l'existence
+        de ce fichier, zone 0). `etapeSeGereParAssignation` reste pure dans `lib/roles.ts`.
+
+      **Relecture (`relecteur-qualite`) : un GRAVE, quatre MOYEN, tous corrigés.**
+      - GRAVE : `ReferentValidationModal` recopiait côté client « pas son propre travail » sans
+        l'exception admin, donc le bouton « Valider » restait caché à l'admin alors que le service
+        l'accepte. Le droit vient maintenant du serveur : `peutValiderSonPropreTravail(role)`
+        (`lib/roles.ts`, que `peutValiderDossierDe` appelle aussi) est calculé par les 4 pages et
+        descend dans `DiscussionViewer.peutValiderSonTravail`, qui remplace `DiscussionViewer.role`.
+      - MOYEN : `DiscussionThread` ne décide plus d'un droit par le rôle (`peutValider` obligatoire,
+        repli sur `estEncadrant` supprimé) ; `discussion.service` n'envoie plus au navigateur la ligne
+        `User` complète des auteurs ni la ligne `Fichier` complète (`MESSAGE_FIL_INCLUDE`, règle 10) ;
+        le contrôle du tableau de bord référent passe par `droitsSurEtapeDeType` ; le test de
+        `chargerDossier` vérifie aussi la colonne « valider » et les Jalons pour les deux types.
+      - MINEUR corrigés : `TypeEtapeAObtenir` n'existe plus qu'une fois (`lib/roles.ts`), tests de
+        refus qui vérifient le **motif**, étape inexistante et admin sur son propre dossier couverts pour
+        `validerEtape2/3`, `lireDossier` et `verifierValidation` découpés.
+      - MINEUR laissés : `tenterValidation` (34 lignes) dépasse le seuil comme `validerJalon` (même
+        forme try/catch) ; le texte au chef « validée par votre référent / le Coordinateur National » reste
+        celui d'avant même quand un admin valide (gabarits de notification : zone 3) ; `DiscussionService`
+        reçoit encore `viewerId` / `viewerRole` plutôt qu'un `Acteur` (31 tests à réécrire, zone 3 qui
+        recoupe ce service) ; `verifierValidation` relit l'étape en parallèle de `droitsSurEtape` (une
+        lecture de plus sur une écriture rare) ; la fixture `notification.service.test.ts` ne porte que
+        `niveau`, elle changera avec la zone 3.
+      - **Règles à ajouter au guide (proposition, non appliquée)** : (1) un composant client ne décide
+        jamais d'un droit, il reçoit un booléen calculé côté serveur ; (2) un test de refus vérifie le
+        motif (le message), pas seulement `success === false`.
+
+      **Changements visibles voulus par l'ADR-0001** (à vérifier à la main) : l'admin ouvre, évalue et
+      valide une Étape 2 sans assignation ; il évalue en `/commission/evaluations` (fenêtre plus en
+      lecture seule) et valide en `/coordination/dossier` ; ses compteurs « Évaluations » et
+      « Validations » affichent le nombre réel ; il peut valider sa propre réalisation et sa propre
+      étape. Un non-admin garde le refus de valider son propre travail.
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - Les droits se lisent sur le **type** de l'étape ; `estNiveauEtape3` reste pour ce qui n'est pas
+        un droit (liens, routage du suivi, formulation des notifications, `ObjectifModal`,
+        `competenceSoumiseAEvaluation`) : deux sens du mot « Étape 3 » subsistent hors des droits, à
+        traiter en zones 3 et 4. Un Jalon de niveau 3 (Servir) n'a plus de dossier ouvrable.
+      - `type Acteur = Pick<SessionUser, "id" | "role">` (`types/index.ts`) est la forme à passer aux
+        services de droits : un `user` de `getUser()` convient tel quel.
+      - Les textes de refus de l'Étape 3 nomment l'admin (« Seuls la commission Formation et un
+        administrateur évaluent… »).
+      - **Zone 3** : `NotificationService.getEvaluateursEtape` décide encore « Étape 3 » par le niveau
+        (`estNiveauEtape3`). **Zone 7** : `AppClientLayout` reçoit encore l'objet Prisma `User`
+        complet (hors périmètre de la zone) ; `SessionUser.etapesReferent` reste facultatif.
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint 19 erreurs
+      (les mêmes, zones 2, 3, 4 et 7) et 92 avertissements (96 au départ) ; Knip 7 (inchangé) ; Vitest
+      384 → 491 tests verts ; `next build` OK.
+
+      **Questions ouvertes pour la personne qui valide la zone.**
+      1. **`ROLES_ADMIN` contient `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`** : ces deux rôles
+         ouvrent `/admin/*` et ses actions (changer un rôle, créer des étapes, assigner). C'est documenté
+         (`etape-3-profils.md`) et non modifié ici, mais l'ADR-0001 parle de `ADMIN` seul. À confirmer.
+      2. L'admin sans assignation ouvre une Étape 2 **par URL** (`?etapeId=`), mais n'apparaît pas dans le
+         menu « Étapes suivies » (alimenté par les assignations réelles) : voulu ?
+      3. Ligne 15 de l'ADR : un référent assigné **évalue** son propre dossier « selon lignes 1-14 »,
+         alors que le code refuse (« Vous ne pouvez pas valider votre propre travail »). Le refus est
+         conservé pour tout non-admin (aucun changement visible).
+      4. `referent/suivi` reste borné aux assignations réelles : l'admin sans assignation y voit un
+         périmètre vide.
 
 ---
 

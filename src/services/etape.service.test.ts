@@ -18,9 +18,16 @@ vi.mock("@/services/notification.service", () => ({
 }));
 
 import { prisma } from "@/lib/prisma";
+import {
+  MESSAGE_AUTO_VALIDATION,
+  MESSAGE_DOSSIER_INCOMPLET,
+} from "@/lib/justification";
+import { messageRefusValidation } from "@/lib/roles";
 import { EtapeService } from "@/services/etape.service";
+import { NotificationService } from "@/services/notification.service";
 
 const db = vi.mocked(prisma, true);
+const notifications = vi.mocked(NotificationService, true);
 
 const etapes = [
   {
@@ -234,54 +241,260 @@ describe("EtapeService.estDossierComplet", () => {
   });
 });
 
-describe("EtapeService.validerEtape", () => {
-  const validation = {
-    chefId: "c1",
-    referentId: "cn1",
-    referentRole: "COORDINATEUR_NATIONAL" as const,
-    etapeId: "e3",
-  };
+describe("validation d'une étape", () => {
+  const justificationsCompletes = [
+    { chefId: "c1", objectif: { type: "REALISATION" } },
+  ];
+
+  function etapeEnBase(type: "ETAPE2" | "ETAPE3", estAssigne: boolean) {
+    db.etape.findUnique.mockResolvedValue({
+      id: "e1",
+      name: "Étape",
+      type,
+      niveau: type === "ETAPE3" ? 3 : 2,
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue(
+      (estAssigne ? { id: "a1" } : null) as never,
+    );
+  }
 
   beforeEach(() => {
-    db.etape.findUnique.mockResolvedValue({
-      id: "e3",
-      name: "Leader",
-      niveau: 3,
-    } as never);
     db.user.findUnique.mockResolvedValue({ id: "c1" } as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
     db.objectif.groupBy.mockResolvedValue([
       { type: "REALISATION", _count: { id: 1 } },
     ] as never);
+    db.justification.findMany.mockResolvedValue(
+      justificationsCompletes as never,
+    );
   });
 
-  it("refuse de valider un dossier que la commission n'a pas fini d'évaluer", async () => {
-    db.justification.findMany.mockResolvedValue([] as never);
+  describe("EtapeService.validerEtape3", () => {
+    const validation = {
+      chefId: "c1",
+      etapeId: "e1",
+      valideur: { id: "cn1", role: "COORDINATEUR_NATIONAL" as const },
+    };
 
-    const result = await EtapeService.validerEtape(validation);
+    beforeEach(() => etapeEnBase("ETAPE3", false));
 
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
-  });
+    it("refuse de valider un dossier que la commission n'a pas fini d'évaluer", async () => {
+      db.justification.findMany.mockResolvedValue([] as never);
 
-  it("valide un dossier complet", async () => {
-    db.justification.findMany.mockResolvedValue([
-      { chefId: "c1", objectif: { type: "REALISATION" } },
-    ] as never);
+      const result = await EtapeService.validerEtape3(validation);
 
-    const result = await EtapeService.validerEtape(validation);
-
-    expect(result.success).toBe(true);
-    expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
-  });
-
-  it("refuse de valider sa propre étape", async () => {
-    const result = await EtapeService.validerEtape({
-      ...validation,
-      chefId: "cn1",
+      expect(result).toEqual({
+        success: false,
+        error: MESSAGE_DOSSIER_INCOMPLET,
+      });
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
     });
 
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    it("valide un dossier complet et prévient le chef", async () => {
+      const result = await EtapeService.validerEtape3(validation);
+
+      expect(result.success).toBe(true);
+      expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          destinataireId: "c1",
+          message: expect.stringContaining("le Coordinateur National"),
+        }),
+      );
+    });
+
+    it("refuse de valider sa propre étape", async () => {
+      const result = await EtapeService.validerEtape3({
+        ...validation,
+        chefId: "cn1",
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: MESSAGE_AUTO_VALIDATION,
+      });
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
+    it("laisse un admin valider sa propre étape, pour essayer l'app de bout en bout", async () => {
+      db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
+      db.justification.findMany.mockResolvedValue([
+        { chefId: "admin1", objectif: { type: "REALISATION" } },
+      ] as never);
+
+      const result = await EtapeService.validerEtape3({
+        chefId: "admin1",
+        etapeId: "e1",
+        valideur: { id: "admin1", role: "ADMIN" },
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("laisse un admin valider une étape 3 sans assignation", async () => {
+      const result = await EtapeService.validerEtape3({
+        ...validation,
+        valideur: { id: "admin1", role: "ADMIN" },
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("refuse à la commission de valider : elle évalue seulement", async () => {
+      const result = await EtapeService.validerEtape3({
+        ...validation,
+        valideur: { id: "cf1", role: "COMMISSION_FORMATION" },
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: messageRefusValidation("ETAPE3"),
+      });
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
+    it("refuse une étape inexistante", async () => {
+      db.etape.findUnique.mockResolvedValue(null as never);
+
+      const result = await EtapeService.validerEtape3(validation);
+
+      expect(result).toEqual({
+        success: false,
+        error: "Étape ou Chef introuvable",
+      });
+    });
+
+    it("refuse une étape 2", async () => {
+      etapeEnBase("ETAPE2", true);
+
+      const result = await EtapeService.validerEtape3({
+        ...validation,
+        valideur: { id: "admin1", role: "ADMIN" },
+      });
+
+      expect(result.success).toBe(false);
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("EtapeService.validerEtape2", () => {
+    const validation = {
+      chefId: "c1",
+      etapeId: "e1",
+      valideur: { id: "ref1", role: "REFERENT" as const },
+    };
+
+    beforeEach(() => etapeEnBase("ETAPE2", true));
+
+    it("laisse le référent assigné valider un dossier complet et prévient le chef", async () => {
+      const result = await EtapeService.validerEtape2(validation);
+
+      expect(result.success).toBe(true);
+      expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+      expect(notifications.createNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: expect.stringContaining("votre référent"),
+        }),
+      );
+    });
+
+    it("refuse un dossier incomplet", async () => {
+      db.justification.findMany.mockResolvedValue([] as never);
+
+      const result = await EtapeService.validerEtape2(validation);
+
+      expect(result.success).toBe(false);
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
+    it("refuse un référent non assigné", async () => {
+      etapeEnBase("ETAPE2", false);
+
+      const result = await EtapeService.validerEtape2(validation);
+
+      expect(result).toEqual({
+        success: false,
+        error: messageRefusValidation("ETAPE2"),
+      });
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
+    it("laisse un admin valider une étape 2 sans assignation", async () => {
+      etapeEnBase("ETAPE2", false);
+
+      const result = await EtapeService.validerEtape2({
+        ...validation,
+        valideur: { id: "admin1", role: "ADMIN" },
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("exige une assignation de la commission sur une étape 2", async () => {
+      etapeEnBase("ETAPE2", false);
+
+      const result = await EtapeService.validerEtape2({
+        ...validation,
+        valideur: { id: "cf1", role: "COMMISSION_FORMATION" },
+      });
+
+      expect(result.success).toBe(false);
+    });
+
+    it("refuse de valider sa propre étape", async () => {
+      const result = await EtapeService.validerEtape2({
+        ...validation,
+        chefId: "ref1",
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: MESSAGE_AUTO_VALIDATION,
+      });
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
+    it("laisse un admin valider sa propre étape 2", async () => {
+      etapeEnBase("ETAPE2", false);
+      db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
+
+      const result = await EtapeService.validerEtape2({
+        chefId: "admin1",
+        etapeId: "e1",
+        valideur: { id: "admin1", role: "ADMIN" },
+      });
+
+      expect(result.success).toBe(true);
+    });
+
+    it("refuse une étape inexistante", async () => {
+      db.etape.findUnique.mockResolvedValue(null as never);
+
+      const result = await EtapeService.validerEtape2(validation);
+
+      expect(result).toEqual({
+        success: false,
+        error: "Étape ou Chef introuvable",
+      });
+    });
+
+    it("refuse une étape 3, même à un admin", async () => {
+      etapeEnBase("ETAPE3", false);
+
+      const result = await EtapeService.validerEtape2({
+        ...validation,
+        valideur: { id: "admin1", role: "ADMIN" },
+      });
+
+      expect(result.success).toBe(false);
+      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    });
+
+    it("refuse un chef inexistant", async () => {
+      db.user.findUnique.mockResolvedValue(null as never);
+
+      const result = await EtapeService.validerEtape2(validation);
+
+      expect(result.success).toBe(false);
+    });
   });
 });
