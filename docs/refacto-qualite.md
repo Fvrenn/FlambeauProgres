@@ -591,11 +591,10 @@ Aucun bug de comportement connu : l'ADR-0001 **change** volontairement une déci
 « Conséquence assumée »). Cela remplace la ligne « Admins : accès aux deux espaces en lecture seule »
 de `docs/espaces-commission-coordination.md`, à mettre à jour dans cette zone.
 
-- [ ] Zone 1 terminée — code et tests faits le 30/11/2026 ; **passe manuelle à faire** (règle 9) :
-      cocher les cases de `docs/fonctionnalites.md` listées dans « Fonctionnalités concernées »,
-      surtout les trois ajoutées au §5 (droits de l'admin) et le §6 « Droits par rôle ».
+- [x] Zone 1 terminée — code et tests faits le 30/11/2026 ; **passe manuelle faite, tout est
+      conforme** (règle 9).
 
-      ✅ Fait (code) — **Quoi.** Un seul prédicat répond à « a-t-il le droit sur cette étape ? »
+      ✅ Fait — **Quoi.** Un seul prédicat répond à « a-t-il le droit sur cette étape ? »
       (ADR-0001) ; les cinq recompositions de la carte F et les quatre formes de « ouvrir un dossier »
       disparaissent ; la validation d'étape est séparée en Étape 2 et Étape 3 ; `SessionUser.role`
       devient obligatoire, donc plus aucun `"role" in user`.
