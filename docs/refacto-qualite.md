@@ -1040,22 +1040,35 @@ lignes aujourd'hui non testées entrent dans les tests. C'est la zone la plus lo
 **3a (carte A, le *seam* d'envoi)** et **3b (carte B, le découpage de Notification)** si une session
 n'y suffit pas.
 
-### Questions métier — à faire avant d'ouvrir la zone
+### Questions métier — faites le 01/12/2026
 
-- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+- [x] **Séance de questions métier faite** (`/grill-with-docs`)
 
-1. **Un échec d'envoi d'email doit-il faire échouer l'action du chef ?** Aujourd'hui 2 méthodes
-   d'envoi sur 5 attrapent l'erreur et 3 la laissent remonter : il faut **un seul** comportement, et
-   c'est une décision métier, pas technique (carte B).
-2. **Cloche et email partent-ils toujours ensemble ?** Pour chacun des cinq évènements (justification
-   soumise, dossier à valider, message du chef, message au chef, validation d'étape), lesquels
-   méritent un email et lesquels se contentent de la cloche ?
-3. **Le chef reçoit-il des emails**, ou seulement la cloche, quand son objectif est validé ou qu'on
-   lui demande une précision ?
-4. **Un encadrant assigné à plusieurs étapes** reçoit-il un email par justification, ou un résumé ?
-5. **Quand un évaluateur traite une justification, la notification disparaît-elle chez les autres ?**
-   (`marquerTraiteePourEvaluateurs` et `supprimerPourEvaluateurs` font deux choses différentes
-   aujourd'hui.)
+Les cinq questions sont tranchées, et la séance a fait remonter quatre points. Tout est consigné dans
+l'[ADR-0006](./adr/0006-prevenir-sans-faire-echouer-le-travail.md) :
+
+1. **Un échec de notification ne fait jamais échouer l'action.** Il est attrapé dans l'interface de
+   notification et journalisé ; l'action renvoie `{ success: true }`. Un seul comportement pour les six
+   évènements, et aussi pour le marquage « traitée » et la suppression « retirée », qui s'exécutent eux
+   aussi après le commit.
+2. **Notification et email partent ensemble pour les évènements qui appellent quelqu'un à agir**
+   (justification soumise, dossier à valider, message du chef).
+3. **Le chef reçoit un email pour ses trois évènements** (message d'un évaluateur, objectif validé,
+   étape validée). L'étape validée n'en avait pas : c'est un gabarit nouveau.
+4. **Un email par évènement et par destinataire, sans résumé** (le fil de la boîte mail se construit
+   par justification, et l'app n'a ni tâche planifiée ni file d'attente).
+5. **« Traitée » marque lue chez les autres évaluateurs, « retirée » supprime** : deux comportements
+   gardés distincts, avec leur nom et leur test.
+
+Les quatre points :
+
+- **Six évènements, pas cinq** : l'étape validée (`ETAPE_COMPLETE`) ne passe pas par `EmailService`.
+- **Le texte de l'étape validée ne promet plus l'écusson** : la Remise a lieu une fois par an, au
+  weekend partAGe. L'ancien « Vous pouvez coudre son écusson » (`etape.service.ts`) était faux.
+- **« Traité par X » et un clic qui mène toujours quelque part** : le clic sur une notification
+  d'évaluateur ne mène nulle part aujourd'hui. Décidé, **livré à part** (voir ci-dessous).
+- **Un seul Coordinateur National** : son absence n'est pas surveillée par l'alerte de l'ADR-0004,
+  limite écrite dans l'ADR-0006.
 
 « Une Étape 2 sans aucun référent assigné : qui est prévenu ? » est **déjà tranchée** par
 l'[ADR-0004](./adr/0004-etape-sans-destinataire.md), écrit lors de la séance de la zone 1 : **aucun
@@ -1069,6 +1082,24 @@ destinataire de repli**, et le cas devient une alerte. Ce que cette zone doit li
 - Elle appelle la **même fonction** que l'envoi (`evaluateurs(etapeId)`), donc l'écran et la
   notification ne peuvent pas divergir : c'est le **deuxième appelant** de l'interface extraite par la
   carte B, et la preuve que la coupure est au bon endroit. Les 5 cas de test sont dans l'ADR-0004.
+
+### Changements visibles voulus (règle 1), à vérifier à la main
+
+1. **L'alerte de `/admin/dashboard`** (ADR-0004).
+2. **Un échec de notification ne fait plus échouer l'action**, pour les six évènements : plus de
+   « Erreur serveur » quand le travail est enregistré, et le message du chef n'est plus posté deux fois
+   (bug n°1 ci-dessous).
+3. **Un email part au chef quand son étape est validée** (gabarit nouveau dans `lib/email-templates.ts`).
+4. **Le texte de l'étape validée**, notification **et** email, sans « coudre son écusson » (texte exact
+   dans l'ADR-0006).
+
+Les 24 cas de test de l'ADR-0006 : les lignes 1 à 18 sont de cette zone, les lignes 19 à 24 sont celles
+de la carte ci-dessous.
+
+**À planifier juste après la zone 3 : « Traité par X » et la destination des clics.** Décidé dans
+l'ADR-0006, volontairement non livré ici : il touche l'écran du chef (`DashboardClient`,
+`NotificationPanel`) et le chemin de lecture `getForUser`, que la zone 3 redécoupe. Un point reste ouvert :
+la destination du clic de l'étape validée côté chef.
 
 ### Fichiers concernés
 
@@ -1100,7 +1131,7 @@ d'erreur par interface** : aujourd'hui 2 méthodes d'envoi sur 5 attrapent, 3 la
 `notification.createMany` et l'envoi d'email. La séparation de l'ADR-0001 doit **survivre au
 découpage** : les destinataires se construisent depuis les **assignations réelles** (+
 `COMMISSION_FORMATION` sur l'Étape 3), jamais depuis le rôle. Un admin sans assignation ne reçoit **ni
-cloche ni mail** même s'il peut tout ouvrir (lignes 17-19 de l'ADR, testées en zone 1 : ces tests
+notification ni email** même s'il peut tout ouvrir (lignes 18-20 de l'ADR, testées en zone 1 : ces tests
 doivent rester verts à la fin de cette zone).
 
 ### Fonctionnalités concernées

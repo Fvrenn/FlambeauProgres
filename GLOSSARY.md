@@ -53,6 +53,10 @@ Il n'intervient pas sur l'Étape 3.
 Terme générique pour qui a des droits sur le travail d'un chef : référent, Commission Formation,
 Coordinateur National, admin. Jamais un chef.
 
+**Coordinateur National** :
+L'encadrant qui valide l'Étape 3 une fois que la Commission Formation a évalué tout le dossier. Il
+n'y en a qu'un pour toute la France.
+
 **Assignation** :
 Le lien entre un encadrant et une étape, qui lui donne ses droits dessus. L'admin est référent de
 toutes les étapes sans assignation.
@@ -104,7 +108,19 @@ _Éviter_ : barette, barrette (le mot employé aujourd'hui dans le code de la ch
 correctement aucun des trois genres ; voir le §1 de `GUIDE-CODE-PROPRE.md`)
 
 **Remise** :
-La cérémonie où les écussons obtenus sont effectivement donnés aux chefs, et son suivi.
+La cérémonie où les écussons obtenus sont effectivement donnés aux chefs, et son suivi. Elle a lieu
+une fois par an, au weekend partAGe, pour tous les chefs en même temps : valider une étape ne
+donne pas son écusson tout de suite.
 
 **Chemise** :
 La représentation de la progression d'un chef, portant ses écussons.
+
+## Prévenir
+
+**Notification** :
+Le message affiché dans l'app à une personne, dans l'onglet « Notification », avec le compteur de
+non-lues. Elle n'est vue que si la personne ouvre l'app.
+_Éviter_ : cloche
+
+**Email** :
+Le message envoyé sur la boîte mail d'une personne. Il l'atteint même quand elle n'ouvre pas l'app.
