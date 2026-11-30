@@ -268,7 +268,8 @@ vérifier sur la production avant le déploiement** (voir la note de mise en lig
   `FILTRE_ETAPES_NIVEAU_3`, `lib/parcours.ts`, `contentChemise.tsx`.
 - Renommages : `RemiseBadges` → `RemiseEcussons`, `marquerBadgesRemis` → `marquerEcussonsRemis`,
   `retirerBadgeDeRemise` → `retirerEcussonDeRemise`, `GrilleBadges.tsx` → `GrilleEcussons.tsx`,
-  `validateBadge` → `validerEtape2`, et les textes d'écran (« Badge complet », « Badge concerné »,
+  `validateBadge` → `validerEtape2` et `validerEtape3` (séparation en zone 1 ; la zone 0 se limite à
+  `validerEtape`), et les textes d'écran (« Badge complet », « Badge concerné »,
   « Validez le badge pour notifier le chef » dans `RevisionClient.tsx`).
 - Les gabarits d'email et les libellés de notification (`lib/email-templates.ts`,
   `services/notification.service.ts`) : ils partent avec le vocabulaire final **avant** la zone 3.
@@ -297,8 +298,8 @@ renommé, pas ses imports HeroUI), `admin/dashboard/page.tsx`, `admin/users/Clie
 
 La migration est une **porte à sens unique** : elle transforme les lignes (`'BADGE'` devient
 `'ETAPE2'` ou `'ETAPE3'`), donc revenir à l'image précédente sans restaurer la base ne fonctionnerait
-pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir représentable l'état
-impossible que l'ADR-0002 supprime. Cinq points à donner au moment du pull (la CI construit et
+pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir une valeur ambiguë
+que l'ADR-0002 supprime. Cinq points à donner au moment du pull (la CI construit et
 pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `Dockerfile:42`) :
 
 0. **Avant de tirer la nouvelle image, sur la base de production** : `SELECT type, niveau, COUNT(*)
@@ -318,8 +319,9 @@ mise en ligne.
 
 ### Écarts au guide corrigés
 
-- §3.2 « Pas de valeur magique » et « un mot par concept, partout » : l'état impossible « `ETAPE2` au
-  niveau 3 » cesse d'être représentable, et chaque condition composée `type + niveau` devient une
+- §3.2 « Pas de valeur magique » et « un mot par concept, partout » : l'état « `ETAPE2` au
+  niveau 3 » n'est plus créable par aucun écran (la base l'accepterait encore : un `CHECK` est noté en
+  zone 7), et chaque condition composée `type + niveau` devient une
   égalité.
 - §3.2 « Le vocabulaire métier est en français et ne se traduit jamais » : le mot du code = le mot du
   schéma = le mot de l'écran = le mot de `GLOSSARY.md`.
@@ -365,7 +367,7 @@ noter ici et à traiter dans sa zone.
       porte le même texte. Plus aucune description en base ne contient « badge ».
 
       **Où.** `prisma/schema.prisma`, `prisma/seed.ts` (`type: "ETAPE3"` sur Formateur, Leader et les
-      Experts : le nouveau défaut `ETAPE2` créerait sinon l'état impossible que l'ADR supprime) ;
+      Experts : le nouveau défaut `ETAPE2` créerait sinon l'état « `ETAPE2` au niveau 3 ») ;
       `lib/roles.ts` (+ test), `lib/parcours.ts` (+ test), `lib/chemise-parts.ts`, `lib/analytics.ts`,
       `lib/suivi.ts` ; `services/` (`suivi`, `suivi-etape3`, `etape`, `etape-admin`, `etape-filtres` (nouveau, + test), `assignation`,
       `admin-dashboard`, `analytics`, `referent`) ; `actions/suivi/remise.actions.ts`,
@@ -375,8 +377,12 @@ noter ici et à traiter dans sa zone.
       `espaces-commission-coordination.md`, `sync-progression-plateforme.md`).
 
       **Décisions qui s'appliquent aux zones suivantes.**
-      - `validateBadge` devient **`validerEtape`**, pas `validerEtape2` (nom donné par l'ADR) : la
-        méthode sert aussi l'Étape 3 (validation par le Coordinateur National, test à l'appui).
+      - `validateBadge` devient **`validerEtape`** en zone 0 : une seule méthode, qui sert aussi l'Étape 3
+        (validation par le Coordinateur National, test à l'appui), donc `validerEtape2` aurait menti.
+        **Elle se sépare en `validerEtape2` et `validerEtape3` en zone 1** (décision du 30/11/2026,
+        ADR-0002 : deux processus distincts, une partie commune privée).
+      - Les notifications déjà enregistrées gardent leur titre « Badge validé ! » : **décision du
+        30/11/2026, on n'y touche pas**, c'est de l'historique.
       - Là où le code disait `type === "BADGE"` **seul**, il visait les **deux** types : il dispose
         maintenant d'un nom, « étape à obtenir » (`GLOSSARY.md`), par opposition au Jalon qu'on
         franchit. Ne pas le remplacer par `ETAPE2` seul. Le prédicat pur `estEtapeAObtenir` et la liste
@@ -384,7 +390,7 @@ noter ici et à traiter dans sa zone.
         fragment `where` Prisma `FILTRE_ETAPES_A_OBTENIR` vit côté serveur, dans
         `services/etape-filtres.service.ts` (la carte D reproche déjà à `lib/` de porter des
         fragments Prisma). `FILTRE_ETAPES_PAR_ASSIGNATION` est resté dans `lib/roles.ts` : même défaut,
-        à déplacer au même endroit en zone 7. Zone 4 : `lib/parcours.ts` n'est donc plus intact, il a
+        à déplacer en **zone 1**, dans le module des droits (carte F). Zone 4 : `lib/parcours.ts` n'est donc plus intact, il a
         gagné ces deux symboles ici, à la demande.
       - Les conditions `type + niveau` sont des égalités sur `type` : `FILTRE_ETAPES_PAR_ASSIGNATION`
         vaut `{ type: "ETAPE2" }`, `FILTRE_ETAPES_NIVEAU_3` devient `FILTRE_ETAPES_ETAPE_3`
@@ -407,22 +413,20 @@ noter ici et à traiter dans sa zone.
       sur le filtre, et trois tests qui portent des décisions jusque-là muettes (une étape 3 validée
       allume aussi le passant de l'Étape 2 ; le compteur d'étapes de l'admin couvre les étapes 2 et 3).
       **Laissés, avec leur raison :**
-      - L'action `validateEtape` garde son nom (le service s'appelle `validerEtape`) : le fichier est
-        retouché en zone 1 (`"role" in user`), c'est le bon moment de la renommer.
+      - L'action `validateEtape` garde son nom (le service s'appelle `validerEtape`) : elle se sépare
+        avec le service en zone 1 (`validerEtape2` / `validerEtape3`).
       - `estEtapeAObtenir` accepte `{ type: string }` et non `TypeEtape` : `EtapeAvancement`
         (`chemise-parts.ts`), fichier de la branche `feature/chemise-3d`, type `type` en `string`.
-      - Trois domiciles pour les filtres d'étapes (`lib/roles.ts`, `etape-filtres.service.ts`,
-        `suivi-etape3.service.ts`) et un fichier `.service` sans classe : à regrouper en zone 7.
+      - `etape-filtres.service.ts` n'existe qu'à cause du mock complet de `etape.service` dans
+        `suivi.service.test.ts` (voir la zone 7). `FILTRE_ETAPES_ETAPE_3` reste dans
+        `suivi-etape3.service.ts` ; `FILTRE_ETAPES_PAR_ASSIGNATION` part en zone 1.
       - « Étape 3 » désigne dans `lib/roles.ts` (`estNiveauEtape3`, `consulteEtape3`) un **niveau**
         ≥ 3, Jalon Servir compris, alors que le type `ETAPE3` l'exclut : deux sens du même mot, à
         traiter avec l'ADR-0001 (zone 1).
       - `layout.tsx` (« l'acquisition d'écussons ») garde le mot, comme la description de l'Étape 1.
-      - **À corriger dans l'ADR-0002** (non fait, c'est votre document) : la liste des renommages dit
-        `validateBadge` → `validerEtape2` (c'est `validerEtape`), et « l'état impossible `ETAPE2` au
-        niveau 3 cesse d'être représentable » est trop fort : la base l'accepte, seule l'absence de
-        champ `niveau` dans l'admin empêche d'en créer.
-      - Les notifications déjà enregistrées gardent leur titre « Badge validé ! » ; aucune migration ne
-        les réécrit.
+      - **ADR-0002 corrigé le 30/11/2026** : la phrase « l'état impossible `ETAPE2` au niveau 3 cesse d'être
+        représentable » disait faux (la base l'accepte, seule l'absence de champ `niveau` dans l'admin
+        empêche d'en créer), et la séparation `validerEtape2` / `validerEtape3` y est décidée.
 
       **Restes de « badge » laissés volontairement.** `components/ui/badge.tsx` et les quatre fichiers
       HeroUI de l'ADR ; `chemiseModel.tsx` (`selectedBadge`, `badgeActive`, préfixe `badge_` : noms de
@@ -491,6 +495,24 @@ c'est-à-dire ce que cette zone implémente. Les deux réponses sont consignées
   `docs/refacto-code-propre.md` dans les espaces Commission et Coordination. `DossierEtape3.tsx` perd
   du même coup son « charger puis vérifier » : il n'y a plus rien à charger avant.
 - **`select` de cette zone** (règle 10) : `lib/auth-guards.ts:85`, aujourd'hui sans `select` ciblé.
+- **Séparation de la validation d'étape** (ADR-0002, décision du 30/11/2026). `EtapeService.validerEtape`,
+  méthode unique depuis la zone 0, devient **`validerEtape2` et `validerEtape3`** : deux fonctions
+  publiques qui appellent une partie commune **privée** (dossier complet, personne ne valide son propre
+  dossier, enregistrement, notification du chef), sans copie. Même séparation pour l'action
+  `validateEtape` (`actions/etape/etape.actions.ts`), chacune avec le droit tiré de `droitsSurEtape`.
+  **Les appelants savent déjà de quelle étape il s'agit** (vérifié le 30/11/2026) :
+  `referent/revision/page.tsx` (Étape 2 ; `suitEtape` refuse déjà le niveau 3) et `DossierEtape3`
+  (Étape 3 ; redirige hors du niveau 3) sont des écrans séparés. Seuls `RevisionClient` et
+  `ValidationFinaleButton` sont partagés : chaque page peut leur passer l'action voulue, donc **aucune
+  fonction d'aiguillage à écrire**. Si, à l'ouverture de la zone, un écran s'avère gérer les deux, le
+  dire avant d'en ajouter une. À confirmer à ce moment : chaque fonction refuse une étape de l'autre
+  type (test d'abord). Tests : les trois de `EtapeService.validerEtape` (étape de niveau 3) deviennent
+  ceux de `validerEtape3`, avec leurs équivalents pour `validerEtape2`.
+- **`FILTRE_ETAPES_PAR_ASSIGNATION`** : fragment `where` Prisma qui vit aujourd'hui dans `lib/roles.ts`,
+  donc importable par des composants client (même défaut que `filtreJustificationsValidantes`, carte D).
+  À sortir de `lib/` vers le module unique des droits (`services/acces.service.ts`, carte F), avec
+  `etapeSeGereParAssignation` si le prédicat y trouve sa place. Appelants : `assignation.service.ts` et
+  `admin-dashboard.service.ts`.
 
 ### Écarts au guide corrigés
 
@@ -500,6 +522,8 @@ c'est-à-dire ce que cette zone implémente. Les deux réponses sont consignées
   (audit §5.2 point 3).
 - §3.5 « Typer au lieu de `any` » / §3.2 : `"role" in user` trahit un type trop flou.
 - §4 « Toutes les pages se ressemblent » : une seule forme de contrôle d'accès à un dossier.
+- §2 « même règle ≠ ressemblance par hasard » : valider une étape 2 et valider une étape 3 sont deux
+  processus (acteurs différents, évolutions séparées), pas une fonction qui aiguille sur le niveau.
 
 ### Tests à écrire (ADR-0001, « Cas à tester »)
 
@@ -982,6 +1006,24 @@ de `name` par le repli email), il est noté ici puis corrigé.
   UI, `acces.service`, `dossier.service`, *seam* d'envoi, module de revalidation), §3.2 (ajouter le
   renvoi à `GLOSSARY.md` comme source du vocabulaire métier), §6 (tableau de l'outillage et
   « Exceptions déclarées » si une exception a été ajoutée ou retirée).
+- **`services/etape-filtres.service.ts`** : créé en zone 0 parce que `suivi.service.test.ts` (comme
+  `suivi-etape3.service.test.ts`) mocke `@/services/etape.service` en entier, `{ EtapeService: {} }` :
+  tout autre export de ce module y est « not defined on the mock ». À réévaluer avec un mock partiel
+  (`vi.importActual`) : si l'import réel de `etape.service`, donc de `notification.service` et de sa
+  chaîne, reste inoffensif dans ces tests, `FILTRE_ETAPES_A_OBTENIR` retourne dans `etape.service.ts`
+  et ce fichier `.service` sans classe disparaît.
+- **Option : contrainte `CHECK` sur `etapes`** pour que l'état « `ETAPE2` au niveau 3 » devienne
+  impossible en base, et non plus seulement non créable par l'admin (ADR-0002). Forme à employer :
+  `CHECK (type = 'JALON' OR (type = 'ETAPE2' AND niveau < 3) OR (type = 'ETAPE3' AND niveau >= 3))`.
+  L'équivalence « `ETAPE3` ⇔ niveau ≥ 3 » ne tient pas telle quelle : le Jalon Servir (`JALON`, niveau 3)
+  serait refusé, d'où l'exemption des Jalons. **Vérifié le 30/11/2026 sur la base locale (MySQL
+  9.7.1)** : elle s'ajoute sur les 29 lignes existantes ; `UPDATE etapes SET niveau = 1 WHERE type =
+  'ETAPE3'` est refusé (erreur 3819) ; `prisma migrate diff --from-schema-datasource` continue de
+  répondre « empty migration » avec la contrainte en place (Prisma ne suit pas les `CHECK` : elle
+  s'écrit à la main dans une migration). Contrainte retirée de la base locale après le test. **Non
+  vérifié** : `migrate dev` et sa base fantôme ; la version de MySQL en production (avant 8.0.16, un
+  `CHECK` est ignoré sans erreur) ; la production elle-même, qui doit passer le même `SELECT` que la
+  note de mise en ligne de la zone 0 avant que la contrainte puisse s'y ajouter.
 
 ### Écarts au guide corrigés
 
