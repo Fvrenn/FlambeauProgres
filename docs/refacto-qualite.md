@@ -903,9 +903,8 @@ explicite »), §5.2 (erreur affichée dans la modale via `FormModal`), §6 « �
 Les deux `ObjectifModal.tsx` homonymes (admin / dashboard) sont **renommés** ici pour lever la
 confusion (audit §4.6) : ce ne sont pas des doublons, seulement des noms trompeurs.
 
-- [ ] Zone 2 terminée — code et tests faits le 30/11/2026 ; **passe manuelle à faire**, la case reste
-      décochée tant qu'elle n'est pas faite (règle 9 :
-      les cases « Modales d'admin », « Titres de page » et « Page en erreur » de
+- [x] Zone 2 terminée — code et tests faits le 30/11/2026 ; **passe manuelle faite, tout est
+      conforme** (règle 9 : les cases « Modales d'admin », « Titres de page » et « Page en erreur » de
       `docs/fonctionnalites.md` §6, plus §1.7, §5.2 à 5.6 et « Mobile »).
 
       ✅ Fait — **Quoi.** Toutes les pages partagent le même socle : un titre, une enveloppe, un état
