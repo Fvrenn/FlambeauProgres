@@ -2241,18 +2241,19 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
   `GUIDE-CODE-PROPRE.md`, « Écarts connus ».
 - **`Etape.actif`** : hors périmètre de l'ADR-0001, aucun écran ne permet de le passer à `false`.
 - **Les `wpValue`** qui font le pont avec WordPress : inchangés (ADR-0002).
-- [ ] **Lecture seule d'une Étape 2 et textes qui disent pourquoi on ne peut pas valider** — décidés le
-      01/12/2026 (séance de la zone 4), **à faire juste après la zone 4** : c'est un changement de droits,
+- [x] **Lecture seule d'une Étape 2 et textes qui disent pourquoi on ne peut pas valider** — décidés le
+      01/12/2026 (séance de la zone 4), **fait juste après la zone 4** : c'est un changement de droits,
       pas un refacto. ADR-0001, sections « Lecture seule d'une Étape 2 par la Commission et la Coordination »
       et « Dire pourquoi on ne peut pas valider » (lignes 38 à 45, un test chacune). Contient : le droit
       d'ouvrir en lecture seule, *écrire dans le fil* qui exige le droit d'évaluer, le lien des lignes d'Étape 2
       du suivi (`ouvrable` suit alors le droit), et `refusEvaluation` calculé côté serveur pour
       `ReferentValidationModal` et `DiscussionThread`, ce qui ferme l'écart du §1 du guide pour cette modale.
-      **Code et tests faits le 01/12/2026 ; passe manuelle à faire avant de cocher la case** (règle 9 : les
-      cases de `docs/fonctionnalites.md` §2.5, §2.2, §2.3, §3.3, §4.1 et §6, avec un compte `COMMISSION_FORMATION`,
-      un `COORDINATEUR_NATIONAL` et un `REFERENT` non assignés).
+      **Code et tests faits le 01/12/2026 ; passe manuelle faite, tout est conforme** (règle 9 : les cases de
+      `docs/fonctionnalites.md` §2.5, §2.2, §2.3, §3.3, §4.1 et §6, avec un compte `COMMISSION_FORMATION`, un
+      `COORDINATEUR_NATIONAL` et un `REFERENT` non assigné ; texte sur son propre travail ; admin dans l'espace
+      Coordination).
 
-      ✅ Fait (code) — **Quoi.** La Commission et la Coordination **ouvrent n'importe quelle Étape 2, sans
+      ✅ Fait — **Quoi.** La Commission et la Coordination **ouvrent n'importe quelle Étape 2, sans
       assignation, en lecture seule** : dossier, fil de chaque justification, fichiers joints. Évaluer, valider et
       écrire dans le fil restent au référent assigné et à l'admin (le chef propriétaire écrit toujours dans son
       fil). Chaque absence du bouton « Valider » ou du champ de message est expliquée à l'écran par **le texte du
@@ -2303,7 +2304,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       - L'ADR-0004 (cas 7) change de sens : les lignes d'une Étape 2 du suivi de la Commission et de la
         Coordination **ont** un lien.
 
-      **Changements visibles voulus (règle 1), à vérifier à la main.**
+      **Changements visibles voulus (règle 1), vérifiés à la main.**
       1. La Commission et la Coordination ouvrent une Étape 2 (suivi, fil, fichier joint, dossier) en lecture seule.
          Le titre du dashboard référent dit « …de cette étape, en lecture seule » pour elles.
       2. Textes de refus : « …votre propre travail » et « …votre propre étape » finissent par « : un autre
@@ -2325,7 +2326,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       `buildJustificationAvecDroits` (même mot que `refusDeValidation`, préfixe du guide) ; `peutTraiterSonPropreDossier`
       n'est plus exporté ; titres de tests « ADR-0001 ligne N : » ; doublons de tests retirés ; test de la page
       `referent/dashboard` ajouté ; description du dashboard en lecture seule ; paramètre qui masquait `justification`.
-      **Laissés :** la case reste `[ ]` (passe manuelle) ; l'erreur `set-state-in-effect` de
+      **Laissés :** l'erreur `set-state-in-effect` de
       `ReferentDashboardClient.tsx` est celle de la zone 7 ; la phrase de l'ADR « pas de rendu de page en test » (ligne 21,
       `/referent/suivi`) est plus large que la réalité et n'est pas touchée.
 
