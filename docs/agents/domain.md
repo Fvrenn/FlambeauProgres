@@ -51,3 +51,9 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## Examples in business-question sessions must match the screen
+
+When a `/grill-with-docs` question uses a concrete example, build it from a state the app can really show: check in the code what the pages display or hide before writing it, then describe it in the screen's terms (steps visible, buttons present or absent). Say upfront when a message or a branch is only reachable from a stale screen or a direct call. An example the screen can never produce makes the person answering doubt the question, as happened on 2026-12-01 (zone 4, Q1: an Expert profile shown to a chef who lacked its spécialité, while locked steps are hidden).
+
+If an answer carries a decision beyond the question (a rights change, for instance), treat it as a question of its own and read which ADR lines it changes before writing anything.
