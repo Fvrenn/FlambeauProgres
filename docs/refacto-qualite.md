@@ -2215,24 +2215,31 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
 branches d'écriture dans des tests**. `getUser()` reste la composition des deux : ses 44 appels ne
 changent pas.
 
-### Questions métier — à faire avant d'ouvrir la zone
+### Questions métier — faites le 01/12/2026
 
-- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+- [x] **Séance de questions métier faite** (`/grill-with-docs`)
 
-1. **Qui est propriétaire du nom, de l'email et du groupe ?** Le repli par email fait un `update` qui
-   **écrase `name`** : est-ce voulu, ou faut-il garder ce que l'app a ?
-2. **Si la plateforme décoche une étape, l'app doit-elle la retirer ?** La synchronisation « crée,
-   promeut et **supprime** » des `ChefEtapeStatut` : un écusson obtenu peut-il être perdu parce qu'une
-   case a bougé sur WordPress ?
-3. **Que devient un compte qui n'est plus membre** (ou supprimé sur WordPress) ? Sa progression et
-   ses justifications restent-elles, et son nom reste-t-il visible dans les dossiers qu'il a évalués ?
-4. **Deux comptes WordPress avec le même email, c'est possible ?** Le rattachement par email en
-   dépend ; si oui, lequel gagne ?
+Les quatre questions sont tranchées. Tout est consigné dans
+l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
+
+1. **WordPress est propriétaire du nom, de l'email, de l'avatar et du groupe**, l'app du rôle (ADR-0003). L'énoncé
+   visait le mauvais endroit : l'écrasement de `name` n'est pas propre au repli par email, le bloc de mise à jour le
+   fait à chaque requête où le nom diffère. Le repli ne garde que le rattachement du `wpUserId`.
+2. **Décocher sur la plateforme retire ce que la plateforme avait déclaré** (lignes `PLATEFORME`), **jamais une
+   validation de l'app** (`APP`) : un écusson, remis ou à remettre, ne se perd pas. C'est la règle de
+   `docs/sync-progression-plateforme.md`, figée par des tests.
+3. **Un compte qui n'est plus membre, ou supprimé sur WordPress, garde tout** (progression, justifications,
+   messages, nom de sa dernière connexion), **pour le moment** : l'effacement et l'anonymisation (RGPD) sont
+   **reportés, pas refusés**. Un référent parti garde son rôle et ses assignations jusqu'à ce qu'un admin le
+   repasse `CHEF`.
+4. **Deux comptes WordPress avec le même email sont impossibles** (à confirmer auprès de l'administrateur de la
+   plateforme) : l'email identifie la personne, et le compte qui se connecte reprend la ligne qui porte son
+   email, même liée à un ancien `wpUserId`.
 
 « Qui est propriétaire du rôle, WordPress ou l'app ? » est **déjà tranchée** par
 l'[ADR-0003](./adr/0003-proprietaire-du-role.md) : l'app est seule propriétaire, et
-`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR sont à écrire
-dans cette zone, avec le reste de `reconcilier`.
+`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR et les 11 de l'ADR-0008
+sont à écrire dans cette zone, avec le reste de `reconcilier`.
 
 > ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
 > `wordpress-auth.test.ts` mocke `@/lib/prisma` par `{ prisma: {} }` (l. 11) et `WpProgressionService`
@@ -2256,8 +2263,9 @@ dans cette zone, avec le reste de `reconcilier`.
   (`useSoumissionModal`, `confirm-popover`, `DiscussionThread`) ne sont pas concernés.
 - `services/wp-progression.service.ts` : `synchroniserSiNecessaire` (`max-params`, 4 arguments) et
   `envoyerValidationsManquantes` (`:170`, 4 arguments) → un objet typé (§3.3).
-- Le repli par email (l. 203-213) fait un `update` qui **écrase `name`** : comportement à décrire
-  dans un test avant de décider s'il reste tel quel.
+- Le repli par email (l. 203-213) écrit `wpUserId` **et `name`**. Décidé (ADR-0008, décisions 1 et 4) : il ne
+  garde que `wpUserId`, le `name` étant déjà écrit par le bloc de mise à jour ; les lignes 4 et 5 de l'ADR-0008
+  le prouvent **avant** le changement.
 
 ### Écarts au guide corrigés
 
@@ -2280,8 +2288,12 @@ suivante »), §6 « Synchronisation plateforme ».
 ### Bugs à corriger dans cette zone
 
 Aucun bug connu — **c'est le problème** : trois branches d'écriture exécutées à chaque requête
-authentifiée, sans aucun test. Si les tests de réconciliation en révèlent un (par exemple l'écrasement
-de `name` par le repli email), il est noté ici puis corrigé.
+authentifiée, sans aucun test. Si les tests de réconciliation en révèlent un, il est noté ici puis corrigé.
+
+Un cas limite relevé par la séance, **établi par lecture du code, pas par un test** : si l'email d'une personne change
+sur WordPress pour une adresse que la ligne d'un ancien compte (conservée, ADR-0008 décision 3) porte encore, la
+mise à jour viole l'unicité de `users.email` et `getUser()` lève à chaque requête. À prouver en écrivant les tests,
+puis à décider (ADR-0008, « Ce que cet ADR ne tranche pas »).
 
 - [ ] Zone 6 terminée
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->

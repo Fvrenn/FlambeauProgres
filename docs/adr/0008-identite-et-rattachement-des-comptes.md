@@ -1,0 +1,89 @@
+---
+status: accepted
+---
+
+# WordPress possède l'identité d'une personne ; l'app garde son travail, même quand elle n'est plus membre
+
+À chaque requête authentifiée, `getCurrentUser` (`lib/wordpress-auth.ts`, futur `reconcilier`) rattache le compte,
+le crée ou le met à jour, puis synchronise la progression. L'ADR-0003 a tranché le rôle : il appartient à l'app. Restait à
+dire **qui possède le reste de la fiche**, ce que retire une case décochée sur la plateforme, ce que devient une personne
+qui ne peut plus entrer, et sur quoi repose le rattachement par email. Les décisions du 01/12/2026 (séance de la zone 6 de
+`docs/refacto-qualite.md`) **figent le comportement actuel** : aucune ne change le code, elles donnent aux tests de
+`reconcilier` une règle à prouver.
+
+## Les quatre décisions
+
+**1. WordPress est propriétaire du nom, de l'email, de l'avatar et du groupe ; l'app l'est du rôle (ADR-0003).** L'app
+recopie ces quatre champs dès que l'un diffère. Aucun écran de l'app ne permet de les modifier ; le seul geste qui touche au
+groupe, la modale d'accueil, l'envoie d'abord à WordPress puis l'enregistre. Un renommage sur la plateforme se voit donc
+**partout et rétroactivement** : les messages d'un dossier (`MessageBubble`), « Traité par … » et « validée par … » lisent le
+nom actuel de la personne, et ses validations passent au groupe qu'elle a maintenant (Suivi, Historique « Étapes validées par
+groupe »). Alternative écartée : garder le nom du premier jour, qu'aucun écran ne permettrait de corriger.
+Le repli par email écrivait aussi `name`, ce qui laissait croire à un écrasement qui lui serait propre : c'est le bloc de mise
+à jour qui l'écrit à chaque requête où le nom diffère. Le repli **ne garde que le rattachement du `wpUserId`**.
+
+**2. Décocher une étape sur la plateforme retire ce que la plateforme avait déclaré, jamais ce que l'app a validé.**
+
+| Situation | Effet |
+| --- | --- |
+| Case décochée, ligne `PLATEFORME` (déclarée avant l'app ou dans `/profil`) | la ligne est supprimée, au plus 5 minutes après |
+| Case décochée, ligne `APP` (validée par un référent) | **rien** : l'étape reste validée, et la synchronisation suivante la recoche sur la plateforme si l'écriture est active (`WORDPRESS_PROGRESSION_WRITE=true`) |
+| Étape sans équivalent sur la plateforme (`wpValue` vide, hors Jalon), ligne `PLATEFORME` | rien : « Déclarée » ne s'efface que par un décochage dans `/profil` |
+
+Un **écusson ne se perd donc jamais** parce qu'une case a bougé : la liste « à remettre » et les remises ne comptent que les
+lignes `APP` (`ECUSSON_A_REMETTRE`, `suivi.service.ts`). Tout décocher sur la plateforme retire toutes les lignes
+`PLATEFORME`, par la même règle. C'est la règle de `docs/sync-progression-plateforme.md`, qui fait de l'app la source de
+vérité de ses propres validations.
+
+**3. Une personne qui n'est plus membre, ou dont le compte WordPress est supprimé, ne perd rien dans l'app, pour le moment.**
+Sa progression, ses justifications, ses messages et son nom (celui de sa dernière connexion : la plateforme ne se lit que
+pour la personne connectée) restent, et ses dossiers restent visibles des encadrants. L'app n'efface jamais un compte : seul
+le seed le fait. Un non-membre est redirigé vers `/non-membre` **avant tout accès à la base** : rien n'est écrit pour lui.
+**L'effacement et l'anonymisation (RGPD) sont reportés, pas refusés** : le propriétaire du projet les traitera plus tard,
+avec une gestion plus stricte des données ; cette décision se rouvre alors.
+Conséquence assumée, la même que celle de l'ADR-0003 : **un référent qui n'est plus membre garde son rôle et ses
+assignations**, donc continue de recevoir les emails de ses étapes. Rien ne le signale ; un admin le repasse `CHEF` dans
+`/admin/users`, ce qui retire ses assignations (ADR-0005, ligne 22).
+
+**4. L'email identifie la personne : le compte WordPress qui se connecte reprend la ligne qui porte son email.** La
+plateforme refuse deux comptes avec le même email (WordPress le fait à la création, `existing_user_email`, sauf import ou
+plugin ; à confirmer auprès de l'administrateur de la plateforme). Le repli par email, introduit avec l'authentification
+WordPress (`0598e1d`, 05/08/2026), rattache donc :
+- une ligne qui existait avant l'authentification, sans `wpUserId` ;
+- la ligne d'un ancien compte supprimé puis recréé (nouveau `wpUserId`, même email), même si elle était liée à un autre
+  `wpUserId` : avec la décision 3, la personne qui revient **retrouve sa progression, ses justifications et son écusson**.
+La ligne garde son identifiant : rôle, progression et dossiers suivent. **Le compte le plus récent gagne.** Alternative
+écartée : ne rattacher que les lignes sans `wpUserId`. Une personne revenue avec un nouveau compte ne pourrait plus se
+connecter, puisque son email est déjà pris par sa propre ancienne ligne.
+
+## Ce que cet ADR ne tranche pas
+
+- **L'effacement et l'anonymisation (RGPD).** Une chose à savoir le jour venu : `onDelete: Cascade` relie la ligne d'un
+  utilisateur à ses statuts, justifications, messages et notifications. Supprimer la ligne d'un **référent** efface donc aussi
+  les messages qu'il a écrits dans les dossiers des chefs.
+- **La condition de la décision 4.** Si la plateforme autorisait un jour deux comptes avec le même email, deux personnes se
+  partageraient une ligne (rôle compris), chaque connexion la rendant à l'une puis à l'autre. La décision tombe alors.
+- **Une collision d'email à la mise à jour.** Si l'email d'une personne change sur WordPress pour une adresse que la ligne
+  d'un ancien compte (conservé, décision 3) porte encore, la mise à jour viole l'unicité de `users.email` et `getUser()` lève
+  à chaque requête. Établi par lecture du code, **pas par un test** : à prouver en zone 6 avant de l'appeler bug.
+- **Une liste vide venue de la plateforme** est lue comme « tout décoché » (décision 2). La règle ne distingue pas ce cas d'un
+  incident côté plateforme.
+
+## Cas à tester (zone 6)
+
+Un test par ligne, qui vérifie la **requête** envoyée à Prisma (le `data` de l'`update`, les identifiants du `deleteMany`) ;
+le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux.
+
+| # | Cas | Attendu |
+| --- | --- | --- |
+| 1 | compte reconnu par `wpUserId`, dont le nom, l'email, l'avatar et le groupe diffèrent de WordPress | un `update` qui porte ces quatre champs, **sans `role`** |
+| 2 | compte reconnu, rien ne diffère | aucune écriture sur `users` |
+| 3 | ni `wpUserId` ni email connus | un `create` avec ces quatre champs et le `wpUserId`, sans `role` (le défaut `CHEF` est prouvé par l'ADR-0003, ligne 2) |
+| 4 | email connu, ligne sans `wpUserId` | l'`update` de rattachement ne porte que `wpUserId`, sur la ligne existante |
+| 5 | email connu, ligne liée à un **autre** `wpUserId` (compte recréé) | la ligne est rattachée au nouveau `wpUserId`, avec le même identifiant de ligne |
+| 6 | session « non-membre » | redirection vers `/non-membre` ; ni `create`, ni `update`, ni synchronisation de progression |
+| 7 | aucune session | pas d'utilisateur ; aucune écriture |
+| 8 | étape décochée sur la plateforme, ligne `PLATEFORME` | la ligne est supprimée |
+| 9 | étape décochée sur la plateforme, ligne `APP`, avec ou sans remise | le `deleteMany` ne reçoit **aucun** identifiant de ligne `APP` |
+| 10 | ligne `PLATEFORME` d'une étape sans `wpValue`, hors Jalon | la ligne est conservée |
+| 11 | ligne `APP` absente de la plateforme, écriture active | elle est renvoyée à la plateforme (test existant d'`envoyerValidationsManquantes`, renommé) |

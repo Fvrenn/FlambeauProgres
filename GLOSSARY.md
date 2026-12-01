@@ -42,6 +42,10 @@ L'ensemble des étapes et les règles qui disent lesquelles sont accessibles à 
 
 ## Les personnes
 
+**Membre** :
+Une personne que la plateforme reconnaît comme faisant partie du mouvement. C'est la seule chose que la plateforme dit à
+l'app sur ses droits : un non-membre ne peut pas entrer, mais ce qu'il a fait dans l'app reste.
+
 **Chef** :
 Le membre dont on suit la progression. Il dépose ses justifications et ne valide jamais rien.
 
