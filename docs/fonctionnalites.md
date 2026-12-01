@@ -69,10 +69,13 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 - [ ] **Mobile** (zone 4) : sélectionner une étape, faire défiler jusqu'à déployer le panneau des objectifs, toucher
       l'écusson (désélection) puis le retoucher : le panneau repart **replié**. Même chose en passant par une autre
       étape avant de revenir sur la première.
-- [ ] **Bouton « Précédent »** (zone 4) : arriver par `/?justification=<id>` (chargement complet), fermer la fenêtre,
-      aller sur `/progression`, revenir par « Précédent » : la fenêtre ne se rouvre pas. Idem avec `/?etape=<id>`
-      (l'étape ne se resélectionne pas seule), y compris un second clic sur la même carte de `/progression` dans les
-      5 minutes.
+- [ ] **« Précédent » après un lien profond, tableau de bord du chef** (zone 4, **à observer**) : arriver par
+      `/?justification=<id>` (chargement complet), fermer la fenêtre, taper `/progression`, revenir par « Précédent » :
+      l'adresse est `/` (nettoyée) et la fenêtre ne se rouvre pas. Idem avec `/?etape=<id>` (l'étape ne se resélectionne
+      pas seule), y compris un second clic sur la même carte de `/progression` dans les 5 minutes.
+- [ ] **« Précédent » après un lien profond, espaces Référent, Commission et Coordination** (comportement attendu, vu
+      sur le Référent le 01/12/2026) : l'adresse garde `?etapeId=…&justification=…`, la page se recharge et la fenêtre de la
+      justification se rouvre ; la seule conséquence est une requête « marquer lu », sans changement des données.
 - [ ] L'onglet « Objectif » liste les compétences et réalisations de l'étape sélectionnée, avec leur
       statut.
 - [ ] Une étape verrouillée (jalon précédent non validé) n'est pas ouvrable.

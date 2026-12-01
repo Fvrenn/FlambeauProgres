@@ -1689,9 +1689,17 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
    message du service doit correspondre au motif rendu par `lib/parcours.ts`, comparé à des constantes
    nommées (les messages actuels ne sont protégés par aucun test, voir Q1).
 
-- [ ] Zone 4 terminée — **code et tests faits le 01/12/2026 ; passe manuelle à faire** (règle 9 : les cases de
-      `docs/fonctionnalites.md` §1.2, §1.3, §1.5, §1.6, §2.1, §2.3, §2.4, §3.3, §4.1 et §4.3, dont les nouvelles
-      marquées « zone 4 »).
+- [ ] Zone 4 terminée — **code et tests faits le 01/12/2026 ; passe manuelle faite, sauf un point** (règle 9 :
+      les cases de `docs/fonctionnalites.md` §1.2, §1.3, §1.5, §1.6, §2.1, §2.3, §2.4, §3.3, §4.1 et §4.3, dont les
+      nouvelles marquées « zone 4 »). **Reste à observer à la main :** « Précédent » après `/?justification=<id>` sur le
+      tableau de bord du **chef** (voir « Restent ouverts »). Case laissée décochée jusque-là.
+
+      **Passe manuelle (mainteneur, 01/12/2026).** Conformes : chemise mobile (le panneau revient replié après
+      déployer, désélectionner, resélectionner) ; objectifs ; textes de refus ; suivi (compteurs, retour en page 1) ;
+      **deux onglets** sur la même validation (le second se rafraîchit seul, affiche « validé » et son bouton n'est plus
+      cliquable). Un **double clic** sur « Valider » est impossible par l'interface (fenêtre puis confirmation) : l'écriture
+      conditionnelle est donc une défense en profondeur contre un appel direct ou deux onglets rapprochés, prouvée par
+      les tests et non par un geste. Écart sur « Précédent » : accepté comme comportement voulu, voir « Restent ouverts ».
 
       ✅ Fait — **Quoi.** La règle de déblocage, la règle « dossier complet » et l'assemblage du suivi existent
       chacune en **un seul endroit** ; les deux bugs d'étape revalidée sont corrigés ; le tableau de bord du chef
@@ -1902,10 +1910,22 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
       test de la mise à jour).
 
       **Restent ouverts.**
-      - **Bouton « Précédent » après un lien profond (non prouvé, à tester).** Les liens profonds ne sont plus lus dans
-        l'adresse vivante mais dans les props de la page serveur, une seule fois ; `next.config.ts` fixe
-        `staleTimes.dynamic: 300`. Si Next rejoue l'arbre mis en cache de `/?justification=<id>` au retour, la fenêtre
-        pourrait se rouvrir. Remède si confirmé : garder le lien dans un état initialisé, jamais relu.
+      - **Bouton « Précédent » après un lien profond : comportement attendu, décision du mainteneur (01/12/2026),
+        rien à corriger.** Observé dans l'**espace référent** : après `/referent/dashboard?etapeId=…&justification=…`
+        puis une autre page tapée dans la barre d'adresse, « Précédent » recharge la page avec les mêmes paramètres et la
+        fenêtre de la justification se rouvre. Cet espace ne nettoie jamais son adresse et son code n'a pas changé en
+        zone 4 (seul le renommage de `dossiersAValider`) : `ReferentValidationModal` rappelle
+        `markNotificationsAsReadForJustification` à chaque ouverture. Effet de bord : **une requête** (l'action serveur,
+        suivie du rafraîchissement des quatre `revalidatePath`), et **aucune donnée modifiée**
+        (`markAsReadForJustification` filtre `lue: false` et ne réécrit pas `lueAt`). Même composant, donc même
+        comportement attendu en Commission (`/commission/evaluations`) et en Coordination (`/coordination/validations`).
+        Ce n'était pas le mécanisme que la relecture avait nommé (cache de navigation interne de Next) : un chargement
+        complet ne passe pas par `staleTimes`.
+      - **« Précédent » sur le tableau de bord du chef : non observé.** Celui-ci nettoie son adresse (`replaceState` de
+        `DashboardClient`, le seul du code, déjà fait par l'ancien code), donc l'entrée d'historique vaut `/` : « Précédent »
+        doit y retomber **sans** paramètre et sans rouvrir la fenêtre (ou restituer la page telle qu'on l'a quittée, sans
+        rejouer aucun effet). Différent de l'espace référent, par construction. À confirmer à la main avant de cocher
+        la zone.
       - **Règles de guide proposées par la relecture 4b : la première est appliquée** (décision du mainteneur,
         01/12/2026) — §5 « Effets » déclare l'exception « effet joué parce que le composant s'affiche, sans
         `setState` » (nettoyer l'adresse, marquer « lu » pour un lien profond : les deux effets de `DashboardClient`)
