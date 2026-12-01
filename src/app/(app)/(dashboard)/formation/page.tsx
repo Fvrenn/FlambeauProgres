@@ -1,6 +1,5 @@
 import FormationClientPage from "./ClientPage";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { FormationService } from "@/services/formation.service";
@@ -18,12 +17,9 @@ export default async function FormationPage() {
   const formations = await FormationService.list();
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <PageEnveloppe>
-        <PageEntete titre="Formation" />
-        <FormationClientPage formations={formations} />
-      </PageEnveloppe>
-    </>
+    <PageEnveloppe>
+      <PageEntete titre="Formation" />
+      <FormationClientPage formations={formations} />
+    </PageEnveloppe>
   );
 }

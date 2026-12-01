@@ -101,16 +101,16 @@ Les groupes d'écrans :
 | 7 | Jalon franchi | `/`, `/progression` | déjà juste |
 | 8 | Écusson remis, retiré d'une remise, remise supprimée | suivi | déjà juste |
 | 9 | Progression déclarée depuis la plateforme | `/profil`, `/`, `/progression` | déjà juste |
-| 10 | Accueil terminé ou passé | `/` ; **`/profil` à vérifier en écrivant le test** | `revalidatePath("/", "layout")` |
+| 10 | Accueil terminé ou passé | `/`, `/profil`, `/progression` (lu dans le code en zone 5, voir « Précisions ») | `revalidatePath("/", "layout")` ; « passé » ne revalidait rien |
 | 11 | Notification lue (une, toutes, ou pour une justification) | `/` seulement | trois routes en trop (`/referent/dashboard`, `/commission/evaluations`, `/coordination/validations`), que seule la sonde justifiait : aucun de ces écrans n'affiche de notification |
 | 12 | Rôle d'un utilisateur changé (admin) | `/admin/users`, `/admin/assignations`, `/admin/dashboard` | déjà juste |
 | 13 | Assignation créée ou supprimée | `/admin/assignations`, `/admin/dashboard` (« étapes sans destinataire », ADR-0004) | `/admin/dashboard` manque |
-| 14 | Étape créée, modifiée ou supprimée (admin) | `/admin/etapes`, `/admin/etapes/[id]`, `/admin/dashboard` (compteur d'étapes), chef ; **la barre latérale (menu des étapes suivies de l'admin) à vérifier** | `/admin/dashboard`, chef et barre latérale manquent |
+| 14 | Étape créée, modifiée ou supprimée (admin) | `/admin/etapes`, `/admin/etapes/[id]`, `/admin/dashboard` (compteur d'étapes), chef, **la barre latérale** (menu des étapes suivies de l'admin, lu dans le code en zone 5) | `/admin/dashboard`, chef et barre latérale manquent |
 | 15 | Objectif créé, modifié, supprimé ou réordonné (admin) | `/admin/etapes/[id]`, `/admin/dashboard` (compteur d'objectifs), chef, traitement | `/admin/dashboard`, chef et traitement manquent |
 | 16 | Formation créée, modifiée ou supprimée (admin) | `/admin/formations`, `/formation`, `/admin/dashboard` (compteur de formations) | `/admin/dashboard` manque |
 
-Deux points restent **à vérifier** et ne sont pas tranchés : `/profil` pour la ligne 10, et la barre latérale pour la
-ligne 14. Ils se règlent en écrivant le test de la ligne, en lisant ce que l'écran affiche.
+Les deux points laissés à vérifier (`/profil` pour la ligne 10, la barre latérale pour la ligne 14) sont tranchés par la
+zone 5 en lisant le code : voir « Précisions de la zone 5 ».
 
 ## Ce que cet ADR corrige dans la zone
 
@@ -122,6 +122,40 @@ ligne 14. Ils se règlent en écrivant le test de la ligne, en lisant ce que l'�
   la fermeture de la modale) et les lignes 13 à 16 (`/admin/dashboard` n'est jamais revalidé).
 - **« 17 montages manuels » devient 16 sites** : `SuiviValidations` et `DossierEtape3` couvrent chacun plusieurs
   routes, et `/signaler-un-bug` n'en a aucun.
+
+## Précisions de la zone 5 (implémentation)
+
+Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a montré en écrivant le module
+`lib/revalidation.ts`.
+
+- **Ligne 10 : `/progression` en plus.** `AccueilService.terminer` appelle `declarerSurPlateforme`, la même
+  écriture que la ligne 9, et écrit le groupe affiché sur `/profil`. Se limiter à `/` et `/profil` aurait fait
+  régresser `/progression` par rapport au `revalidatePath("/", "layout")` d'avant. « Passé » (`passerAccueil`)
+  ne revalidait rien ; il suit la même liste.
+- **Ligne 14 : la barre latérale en fait partie.** `getUser()` (lu par le layout) renvoie `etapesReferent`, et pour
+  un admin `etapesSuivies` est **toute** étape : une étape créée, renommée ou supprimée change son menu.
+- **Lignes 3 et 4 : un seul identifiant.** `message-envoye`. La règle « de qui vient le message » vit dans
+  `DiscussionService.postMessage` (`fromChef`), l'action ne la connaît pas, et les deux listes sont identiques.
+  Les seize lignes restent testées une à une (`ADR-0007 ligne 3` et `ligne 4`), sur le même identifiant.
+- **La barre latérale est une cible nommée** (`BARRE_LATERALE`), réalisée en une ligne par
+  `revalidatePath("/", "layout")` dans `revaliderApres`. Tant que les compteurs vivent dans `(app)/layout.tsx`
+  (décision 4, **toujours ouverte**), c'est la seule prise sur eux, et elle vide le cache de l'acteur : elle ne
+  resserre rien, mais elle ne régresse pas non plus (`revalidatePath` rafraîchit déjà toutes les pages visitées de
+  l'acteur, voir « Ce que fait Next ici »). Elle disparaît de la liste le jour où la décision 4 sort les compteurs du
+  layout.
+- **Une route à paramètre** (`/admin/etapes/[id]`) est revalidée comme motif de page
+  (`revalidatePath(chemin, "page")`), ce que `revalidatePath.md` exige pour un segment dynamique.
+- **Décision 5, l'identifiant du mécanisme.** « Son identifiant ne doit plus être régénéré à chaque rendu serveur »
+  est tenu en prenant **l'adresse complète de la page** (chemin et paramètres) comme identifiant :
+  `RafraichirSiDejaAffiche` (sans props, monté une fois dans `AppClientLayout`) garde l'ensemble des adresses déjà
+  affichées (`lib/rafraichissement.ts`, au plus 200, la plus ancienne oubliée d'abord) et rafraîchit au retour sur
+  l'une d'elles. Le chemin seul ne suffit pas : le menu « Étapes suivies » du référent, les liens de dossier et les
+  onglets du suivi ne changent que les paramètres (`?etapeId=`, `?chefId=`, `?onglet=`), et le cache du routeur est
+  indexé par l'URL complète (relevé par la relecture de la zone 5). Un identifiant tamponné par le serveur ne
+  peut pas vivre dans le socle : un layout et son template ne sont pas rendus de nouveau quand on navigue dans un
+  segment plus bas (`template.md`, `staleTimes.md`), donc il resterait le même toute la session. **Coût** : un
+  retour sur un écran dont la copie n'était pas en cache (cache de 5 minutes expiré, ou vidé par une écriture)
+  déclenche aussi un rafraîchissement, redondant mais sans effet visible.
 
 ## Cas à tester
 

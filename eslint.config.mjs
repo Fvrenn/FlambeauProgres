@@ -24,6 +24,15 @@ const compat = new FlatCompat({
     allConfig: js.configs.all
 });
 
+const MESSAGE_EMAIL = "Seul services/prevenir.service.ts envoie un email : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).";
+const MESSAGE_PRISMA = "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).";
+const MESSAGE_REVALIDATION = "Seul lib/revalidation.ts appelle revalidatePath : appeler revaliderApres(ecriture) (GUIDE-CODE-PROPRE.md §4, ADR-0007).";
+
+const SANS_ENVOI_D_EMAIL = { name: "@/services/email.service", message: MESSAGE_EMAIL };
+const SANS_PRISMA = { name: "@/lib/prisma", message: MESSAGE_PRISMA };
+const SANS_REVALIDATE_PATH = { name: "next/cache", importNames: ["revalidatePath"], message: MESSAGE_REVALIDATION };
+const SANS_PRISMA_PAR_CHEMIN = { group: ["**/lib/prisma"], message: MESSAGE_PRISMA };
+
 export default defineConfig([globalIgnores([
     ".now/*",
     "**/*.css",
@@ -209,14 +218,32 @@ export default defineConfig([globalIgnores([
     },
 }, {
     files: ["src/**/*.ts", "src/**/*.tsx"],
-    ignores: ["src/services/prevenir.service.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+    ignores: [
+        "src/services/prevenir.service.ts",
+        "src/lib/revalidation.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+    ],
 
     rules: {
         "no-restricted-imports": ["error", {
-            paths: [{
-                name: "@/services/email.service",
-                message: "Seul services/prevenir.service.ts envoie un email : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).",
-            }],
+            paths: [SANS_ENVOI_D_EMAIL, SANS_REVALIDATE_PATH],
+        }],
+    },
+}, {
+    files: ["src/services/prevenir.service.ts"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_REVALIDATE_PATH],
+        }],
+    },
+}, {
+    files: ["src/lib/revalidation.ts"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_ENVOI_D_EMAIL],
         }],
     },
 }, {
@@ -236,21 +263,26 @@ export default defineConfig([globalIgnores([
     },
 }, {
     files: ["src/app/**", "src/actions/**"],
+    ignores: ["src/**/*.test.ts", "src/**/*.test.tsx"],
 
     rules: {
         "no-restricted-imports": ["error", {
-            paths: [{
-                name: "@/lib/prisma",
-                message: "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).",
-            }, {
-                name: "@/services/email.service",
-                message: "Seul services/prevenir.service.ts envoie un email : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).",
-            }],
+            paths: [SANS_PRISMA, SANS_ENVOI_D_EMAIL, SANS_REVALIDATE_PATH],
+            patterns: [SANS_PRISMA_PAR_CHEMIN],
+        }],
+    },
+}, {
+    files: [
+        "src/app/**/*.test.ts",
+        "src/app/**/*.test.tsx",
+        "src/actions/**/*.test.ts",
+        "src/actions/**/*.test.tsx",
+    ],
 
-            patterns: [{
-                group: ["**/lib/prisma"],
-                message: "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).",
-            }],
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_PRISMA, SANS_ENVOI_D_EMAIL],
+            patterns: [SANS_PRISMA_PAR_CHEMIN],
         }],
     },
 }, {

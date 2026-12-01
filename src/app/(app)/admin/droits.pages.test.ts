@@ -7,10 +7,6 @@ vi.mock("next/navigation", () => ({
     throw new Error("NEXT_REDIRECT");
   }),
 }));
-vi.mock(
-  "@/components/application/rafraichissement/RafraichissementArrierePlan",
-  () => ({ RafraichissementArrierePlan: () => null }),
-);
 vi.mock("./users/ClientPage", () => ({ default: () => null }));
 vi.mock("./etapes/ClientPage", () => ({ default: () => null }));
 vi.mock("./etapes/[id]/ClientPage", () => ({ default: () => null }));

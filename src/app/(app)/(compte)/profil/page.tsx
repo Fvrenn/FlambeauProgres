@@ -1,6 +1,5 @@
 import ClientPage from "./ClientPage";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { buildWpProfileUrl } from "@/lib/wp-redirect";
@@ -27,14 +26,11 @@ export default async function ProfilPage() {
   ]);
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <ClientPage
-        accueil={accueil}
-        progression={progression}
-        user={user}
-        wordpressProfileUrl={buildWpProfileUrl()}
-      />
-    </>
+    <ClientPage
+      accueil={accueil}
+      progression={progression}
+      user={user}
+      wordpressProfileUrl={buildWpProfileUrl()}
+    />
   );
 }

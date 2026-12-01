@@ -2061,8 +2061,128 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
    doc de Next, **à vérifier à l'écran avant d'implémenter** : si le constat se confirme, le compteur et
    la liste doivent venir du même instant à chaque navigation.
 
-- [ ] Zone 5 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 5 terminée — **code fait, case laissée ouverte** : la décision 4 (bug 3) reste à constater à l'écran et la
+      passe manuelle (règle 9) n'est pas faite. Cocher quand elles le sont.
+      🟡 Code fait — **Quoi.** Une écriture a **une** liste d'écrans, écrite une fois ; les actions la lisent au lieu de
+      la recopier. Le mécanisme de rafraîchissement n'est plus monté écran par écran, la sonde de 30 s est partie, le
+      fil de discussion se recharge sans les deux erreurs ESLint.
+
+      **Où.**
+      - `lib/revalidation.ts` (nouveau, + test) : `ecransApres(ecriture)` (pur, renvoie la liste de l'ADR-0007) et
+        `revaliderApres(ecriture)`, **le seul appel de `revalidatePath` de l'app**. 15 identifiants pour les 16 lignes
+        (les lignes 3 et 4 partagent `message-envoye`). La barre latérale est une cible nommée (`BARRE_LATERALE`), réalisée
+        par `revalidatePath("/", "layout")` ; une route à paramètre (`/admin/etapes/[id]`) par `revalidatePath(chemin, "page")`.
+      - Les actions d'écriture appellent `revaliderApres` : `actions/dashboard/{competence,justification,realisation}`,
+        `actions/etape/etape` (`validerEtape`, `validerJalon`), `actions/profil/{accueil,progression}`,
+        `actions/notification/notification`, `actions/suivi/remise` (son `revaliderSuivi()` privé disparaît),
+        `actions/discussion/discussion` (qui ne revalidait **rien**), et les cinq `admin/_actions` (`user`, `assignation`,
+        `etape`, `objectif`, `formation`). `modifierValidation` et `autoriserValidation` factorisent les deux actions de
+        validation de `discussion.actions.ts` (modèle : `autoriserDemande` d'`assignation.actions.ts`).
+      - `eslint.config.mjs` : `next/cache` / `revalidatePath` restreint dans **les deux** blocs `no-restricted-imports` (ils
+        s'écrasent), avec les restrictions factorisées en constantes ; un troisième bloc garde aux tests d'`app/` et d'`actions/`
+        les restrictions Prisma et email sans `next/cache`. Le tableau §6 du guide est mis à jour.
+      - Socle : `components/application/rafraichissement/RafraichirSiDejaAffiche.tsx` (sans props, `usePathname` et `useSearchParams`) monté **une fois**
+        dans `(app)/AppClientLayout.tsx` ; `lib/rafraichissement.ts` (+ test) : `adresseDeLEcran(chemin, parametres)` et
+        `visiter(visites, adresse)`, ensemble des adresses affichées, borné à 200. Supprimés : `RafraichissementArrierePlan`, les 16 montages (pages, `SuiviValidations`,
+        `DossierEtape3`), et douze fragments devenus inutiles.
+      - Sonde de 30 s retirée : `RafraichissementSurNotification`, `getSignatureNotifications`, `NotificationService.getSignature`
+        (+ ses 2 tests), la `signature` des 4 pages, 5 `vi.mock` ; `docs/fonctionnalites.md` §1.2 et §3.1 perdent leur promesse.
+      - `components/discussion/useDiscussionThread.ts` : plus de `viewerRef` ni de `useCallback` sur les écritures (la
+        fermeture lit `viewer` du rendu courant) ; le chargement initial passe par `getThread(...).then(...)` avec annulation
+        au démontage, et `appliquer` range le résultat dans le state. `key={…id}` sur les deux `DiscussionThread`
+        (`ReferentValidationModal`, `JustificationModal`). `ReferentDashboardClient` n'appelle plus `router.refresh()` à la
+        fermeture de la modale.
+
+      **Comment le bug 1 est prouvé (règle 2).** `actions/discussion/discussion.actions.test.ts` a été écrit **avant** le
+      code : sur l'ancien code, 3 de ses 5 tests échouaient (`postMessage`, `validateRealisation` et
+      `annulerValidationRealisation` n'appelaient aucun `revalidatePath`), les deux tests « un refus ne revalide rien »
+      passaient. `lib/revalidation.test.ts` verrouille une ligne de l'ADR par test (lignes 1 à 16, 17, 18), vérifie qu'aucune
+      liste n'a de doublon, la traduction écran → `revalidatePath`, et qu'**aucune écriture n'est restée sans appelant**
+      (lecture des sources d'actions). Les autres écarts de la liste (`/admin/dashboard` jamais revalidé, tout le cache vidé
+      par l'étape validée et l'accueil terminé, trois routes d'espace revalidées pour rien par la notification lue) sont
+      tenus par ces listes, sans test qui échoue avant : ce sont des **valeurs de liste**, qu'aucun test sans navigateur ne
+      peut observer sur l'ancien code.
+      Bug 2 : `lib/rafraichissement.test.ts` (cas 22 : mille navigations entre trois écrans, mille chemins distincts,
+      oubli de la plus ancienne, retour entre deux étapes du menu référent) et `montage.test.ts` (cas 21 : seul `AppClientLayout` monte le mécanisme, plus aucune sonde).
+      **Bug 3 : non corrigé dans cette zone** (voir « Restent ouverts »).
+
+      **Écarts au plan, avec leur raison.**
+      - **Lignes 3 et 4 de l'ADR : un identifiant, pas deux.** `DiscussionService.postMessage` décide seul de qui est le chef
+        (`fromChef`) ; l'action ne le sait pas, et les deux listes sont identiques. Les deux lignes ont chacune leur test.
+      - **Ligne 10 : `/progression` en plus** (l'ADR disait `/` et `/profil`) : `AccueilService.terminer` appelle
+        `declarerSurPlateforme`, comme la ligne 9. **Ligne 14 : la barre latérale en fait partie** (`etapesSuivies` d'un admin =
+        toute étape). Les deux points « à vérifier » de l'ADR sont tranchés **en lisant le code**, consignés dans l'ADR.
+      - **`passerAccueil` revalide maintenant** (« terminé ou passé », ligne 10) ; il ne revalidait rien.
+      - **L'identifiant du mécanisme est l'adresse complète de la page (chemin et paramètres), pas un identifiant de rendu** : voir l'ADR-0007, « Précisions de
+        la zone 5 ». Un identifiant tamponné par le serveur ne peut pas vivre dans le socle (`template.md`, `staleTimes.md`).
+        **Coût assumé** : un retour sur un écran qui n'était pas en cache déclenche aussi un rafraîchissement redondant.
+      - **La barre latérale vide le cache de l'acteur** (`revalidatePath("/", "layout")`, dans le module seulement) : seule
+        prise sur les compteurs tant que la décision 4 est ouverte.
+      - **Pas de `useEffectEvent`** dans le hook : la fermeture d'un gestionnaire lit `viewer` du rendu courant, sans effet.
+
+      **Changements visibles voulus (règle 1), à vérifier à la main** (cases de `docs/fonctionnalites.md` §6, « Fraîcheur
+      des écrans ») :
+      1. Le message d'un évaluateur, la validation d'un objectif et son annulation mettent à jour les écrans de l'acteur sans
+         passer par le `router.refresh()` de fermeture de la modale.
+      2. L'étape validée ne vide plus « tout » par la liste de ses écrans : chef, traitement, suivi et barre latérale (qui
+         reste, elle, le retour au « tout le cache »).
+      3. Annuler ou soumettre une justification met aussi à jour les écrans de traitement et de suivi de l'acteur.
+      4. Une notification lue ne revalide plus que `/`.
+      5. Une page déjà vue se corrige seule au retour, **y compris « Remonter un bug »**, qui n'avait aucun montage.
+      6. Plus de rafraîchissement automatique à l'arrivée d'une notification (décision 2) : `fonctionnalites.md` §1.2 et §3.1.
+      7. Le fil de discussion garde son rechargement de 7 s (décision 3), qui s'arrête à la fermeture de la modale.
+
+      **Relecture (`relecteur-qualite`) : un GRAVE et trois MOYEN, tous traités ; onze MINEUR traités ou expliqués.**
+      - *GRAVE.* L'identité par **chemin seul** ratait les écrans qui ne diffèrent que par les paramètres : le menu
+        « Étapes suivies » du référent (`?etapeId=`), les liens de dossier, les onglets du suivi. Revenir de `?etapeId=B` à
+        `?etapeId=A` ne rafraîchissait pas, alors que l'ancien montage par page le faisait : une régression. L'identité est
+        l'adresse complète (`adresseDeLEcran`), test `?etapeId=A`, `B`, `A`. **Lu dans le code, pas observé** (le cache du
+        routeur est indexé par l'URL complète) : case de passe manuelle ajoutée (`fonctionnalites.md` §6). Effet de bord
+        connu : une adresse qui perd ses paramètres après un lien profond (`window.history.replaceState`) est une adresse
+        de plus, et un rafraîchissement redondant peut suivre si elle avait déjà été vue.
+      - *MOYEN, ESLint.* Une exemption partagée levait deux restrictions : `lib/revalidation.ts` aurait pu importer
+        l'envoi d'email et `prevenir.service.ts` `revalidatePath`. Un bloc par fichier, sondé sur cinq combinaisons
+        avec `eslint --stdin` ; les deux exemptions sont déclarées au §6 du guide.
+      - *MOYEN, `postMessage`.* `revaliderApres` était dans le `try` dont le `catch` supprime la pièce jointe : une
+        revalidation en échec aurait effacé un fichier déjà référencé en base. L'écriture et son nettoyage sont dans
+        `enregistrerMessage`, la revalidation vient après ; deux tests (échec de revalidation : fichier gardé ; refus du
+        service : fichier supprimé). La fonction passe de 63 à environ 35 lignes.
+      - *MOYEN, refus.* `autoriserValidation` n'avait aucun test de refus : rôle CHEF (« Non autorisé ») et identifiant vide
+        (« Données invalides ») pour les **deux** actions de validation, avec « ni service, ni revalidation ». Les messages
+        sont comparés à des littéraux, comme `droits.actions.test.ts` (un fichier `"use server"` ne peut exporter que des
+        fonctions asynchrones : pas de constante nommée).
+      - *MINEUR traités.* `role-change` devient `role-modifie` ; le test « cas 20 » est renommé (le cas 20 est tenu par
+        ESLint) ; le test des routes vérifie que chaque écran nommé est une page de `src/app` ; `montage.test.ts` vérifie que
+        `(app)/layout.tsx` rend `AppClientLayout` et que le seul `setInterval` est celui du fil ; le `"use client"` du hook,
+        perdu en le réécrivant, est rétabli ; `appliquer` devient `appliquerSiLu` ; le paramètre mort `etapeId` de
+        `updateObjectif` et `deleteObjectif` est retiré avec ses appelants et ses tests ; `fonctionnalites.md` §1.2 ne parle plus
+        d'un rafraîchissement par notification ; les attendus du test des actions viennent de `revaliderApres` (plus de
+        troisième copie de la liste). Guide : exceptions §6, case §3.8 (« un test nommé d'après un cas d'ADR prouve ce cas »),
+        exception d'effet du rechargement périodique et identité par adresse complète en §5.
+      - *MINEUR laissés.* Un rejet réseau de `getThread` laisse `isLoading` à `true` : identique à avant la zone, aucune
+        régression. Le hook fait environ 170 lignes : `max-lines-per-function` ne couvre que les `.tsx` de `components/`, à voir
+        en zone 7. Le coût de la barre latérale revalidée à chaque message n'est pas mesuré : case de passe manuelle.
+
+      **Restent ouverts.**
+      - **Décision 4 (bug 3) : le compteur de la barre latérale et la liste peuvent se contredire.** Lu dans la doc de Next
+        (`staleTimes.md` : un layout partagé n'est pas rechargé à chaque navigation), **pas observé** : le serveur de dev
+        (port 3000) ne répondait pas (réponse vide) et la session WordPress n'est pas atteignable depuis `localhost`.
+        L'ADR exige de le constater à l'écran avant d'implémenter. Pistes : un template de segment ne se re-rend pas pour
+        une navigation plus basse ; un slot parallèle `@compteurs/[[...chemin]]` forcerait un rendu par navigation, **non
+        vérifié**. Aucune n'est implémentée.
+      - **`router.refresh()` encore appelés après une action qui revalide** : `JustificationModal` (2), `Historique`,
+        `ARemettre`, `AccueilModal`. Ils sont redondants avec la liste de l'écriture et le guide les déconseille (§4), mais
+        les retirer sans passe manuelle risque une régression silencieuse : à retirer **après** la passe.
+      - **Ligne 14 et suivi** : `/referent/suivi` lit `etapesReferent` (donc toute étape, pour un admin) mais n'est pas dans la
+        ligne 14 de l'ADR ; non ajouté (« ni plus ni moins »), à reconsidérer à la passe manuelle.
+      - **Serveur de dev** : le processus node du port 3000 est celui du mainteneur ; il n'a pas été touché.
+      - `MessageList.tsx:75` et `ReferentDashboardClient.tsx:70` gardent leurs erreurs ESLint (zone 7).
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle, et deux de moins.** `tsc` OK ; ESLint **6 erreurs**
+      (8 au départ : les deux de `useDiscussionThread` sont parties ; les 6 restantes sont celles de la zone 7) et 77
+      avertissements (78) ; Knip **3** (3, inchangé) ; Vitest **1042 verts** ; `next build` OK. `npm run check` s'arrête
+      donc encore à ESLint, comme au départ, pour les erreurs de la zone 7 : les étapes suivantes ont été lancées une à
+      une.
 
 ---
 

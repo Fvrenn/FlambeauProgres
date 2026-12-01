@@ -11,17 +11,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/application/referent/ReferentDashboardClient", () => ({
   default: () => null,
 }));
-vi.mock(
-  "@/components/application/rafraichissement/RafraichissementArrierePlan",
-  () => ({ RafraichissementArrierePlan: () => null }),
-);
-vi.mock(
-  "@/components/application/rafraichissement/RafraichissementSurNotification",
-  () => ({ RafraichissementSurNotification: () => null }),
-);
-vi.mock("@/services/notification.service", () => ({
-  NotificationService: { getSignature: vi.fn().mockResolvedValue("signature") },
-}));
 vi.mock("@/services/suivi-etape3.service", () => ({
   SuiviEtape3Service: {
     getDossiersAValider: vi.fn(),

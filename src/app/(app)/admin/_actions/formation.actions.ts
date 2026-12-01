@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { idSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { FormationService } from "@/services/formation.service";
 
@@ -33,8 +33,7 @@ export async function createFormation(data: {
   try {
     await FormationService.create(parsed.data);
 
-    revalidatePath("/admin/formations");
-    revalidatePath("/formation");
+    revaliderApres("formation-modifiee");
 
     return { success: true };
   } catch (error) {
@@ -62,8 +61,7 @@ export async function updateFormation(
   try {
     await FormationService.update(parsedId.data, parsed.data);
 
-    revalidatePath("/admin/formations");
-    revalidatePath("/formation");
+    revaliderApres("formation-modifiee");
 
     return { success: true };
   } catch (error) {
@@ -87,8 +85,7 @@ export async function deleteFormation(formationId: string) {
   try {
     await FormationService.remove(parsedId.data);
 
-    revalidatePath("/admin/formations");
-    revalidatePath("/formation");
+    revaliderApres("formation-modifiee");
 
     return { success: true };
   } catch (error) {

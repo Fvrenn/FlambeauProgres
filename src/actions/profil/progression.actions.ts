@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_ENCADRANT } from "@/lib/roles";
 import { WpProgressionService } from "@/services/wp-progression.service";
 
@@ -34,9 +34,7 @@ export async function declarerProgressionPlateforme(etapeIds: string[]) {
       return result;
     }
 
-    revalidatePath("/profil");
-    revalidatePath("/progression");
-    revalidatePath("/");
+    revaliderApres("progression-declaree");
 
     return { success: true };
   } catch (error) {

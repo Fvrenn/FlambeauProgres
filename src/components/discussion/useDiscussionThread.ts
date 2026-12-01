@@ -4,7 +4,7 @@ import type { StatutJustification } from "@prisma/client";
 import type { ThreadMessage } from "@/services/discussion.service";
 import type { ThreadAuthor, UiMessage } from "./types";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   annulerValidationRealisation,
@@ -43,6 +43,8 @@ function toUiMessage(message: ThreadMessage): UiMessage {
 
 type Viewer = { id: string | undefined; author: ThreadAuthor | null };
 
+type ResultatFil = Awaited<ReturnType<typeof getThread>>;
+
 export function useDiscussionThread(justificationId: string, viewer: Viewer) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [statut, setStatut] = useState<StatutJustification | null>(null);
@@ -50,44 +52,49 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const viewerRef = useRef(viewer);
+  const appliquerSiLu = useCallback((result: ResultatFil) => {
+    if (!result.success) {
+      return;
+    }
 
-  viewerRef.current = viewer;
+    const server = result.data.messages.map(toUiMessage);
 
-  const refresh = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      if (!opts?.silent) {
-        setIsLoading(true);
+    setMessages((prev) => [...server, ...prev.filter((m) => m.pending)]);
+    setStatut(result.data.statut);
+    setEtapeValidee(result.data.etapeValidee);
+    setError(null);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    appliquerSiLu(await getThread(justificationId));
+  }, [justificationId, appliquerSiLu]);
+
+  useEffect(() => {
+    let estAnnule = false;
+
+    getThread(justificationId).then((result) => {
+      if (estAnnule) {
+        return;
       }
 
-      const result = await getThread(justificationId);
+      appliquerSiLu(result);
 
-      if (result.success) {
-        const server = result.data.messages.map(toUiMessage);
-
-        setMessages((prev) => [...server, ...prev.filter((m) => m.pending)]);
-        setStatut(result.data.statut);
-        setEtapeValidee(result.data.etapeValidee);
-        setError(null);
-      } else if (!opts?.silent) {
+      if (!result.success) {
         setError(result.error);
       }
 
-      if (!opts?.silent) {
-        setIsLoading(false);
-      }
-    },
-    [justificationId],
-  );
+      setIsLoading(false);
+    });
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+    return () => {
+      estAnnule = true;
+    };
+  }, [justificationId, appliquerSiLu]);
 
   useEffect(() => {
     const tick = () => {
       if (document.visibilityState === "visible") {
-        refresh({ silent: true });
+        refresh();
       }
     };
 
@@ -101,73 +108,70 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
     };
   }, [refresh]);
 
-  const sendMessage = useCallback(
-    async ({
-      text,
-      file,
-    }: {
-      text: string;
-      file: File | null;
-    }): Promise<boolean> => {
-      const trimmed = text.trim();
-      const { id: viewerId, author } = viewerRef.current;
+  const sendMessage = async ({
+    text,
+    file,
+  }: {
+    text: string;
+    file: File | null;
+  }): Promise<boolean> => {
+    const trimmed = text.trim();
+    const { id: viewerId, author } = viewer;
 
-      if ((!trimmed && !file) || !viewerId || !author) {
-        return false;
-      }
+    if ((!trimmed && !file) || !viewerId || !author) {
+      return false;
+    }
 
-      if (file) {
-        const fileError = validerFichier(file, REGLES_JUSTIFICATION);
+    if (file) {
+      const fileError = validerFichier(file, REGLES_JUSTIFICATION);
 
-        if (fileError) {
-          setError(fileError);
-
-          return false;
-        }
-      }
-
-      const tempId = `temp-${Date.now()}`;
-      const optimistic: UiMessage = {
-        id: tempId,
-        auteurId: viewerId,
-        contenu: trimmed || null,
-        type: "USER",
-        createdAt: new Date(),
-        auteur: author,
-        fichier: file
-          ? { id: tempId, nomOriginal: file.name, mimeType: file.type }
-          : null,
-        pending: true,
-      };
-
-      setMessages((prev) => [...prev, optimistic]);
-      setError(null);
-
-      const result = await postMessage(
-        justificationId,
-        trimmed,
-        file ?? undefined,
-      ).catch(() => ({ success: false as const, error: MESSAGE_NON_ENVOYE }));
-
-      if (!result.success) {
-        setMessages((prev) => prev.filter((m) => m.id !== tempId));
-        setError(result.error);
+      if (fileError) {
+        setError(fileError);
 
         return false;
       }
+    }
 
-      const real = toUiMessage(result.data);
+    const tempId = `temp-${Date.now()}`;
+    const optimistic: UiMessage = {
+      id: tempId,
+      auteurId: viewerId,
+      contenu: trimmed || null,
+      type: "USER",
+      createdAt: new Date(),
+      auteur: author,
+      fichier: file
+        ? { id: tempId, nomOriginal: file.name, mimeType: file.type }
+        : null,
+      pending: true,
+    };
 
-      setMessages((prev) => prev.map((m) => (m.id === tempId ? real : m)));
-      await refresh({ silent: true });
+    setMessages((prev) => [...prev, optimistic]);
+    setError(null);
 
-      return true;
-    },
-    [justificationId, refresh],
-  );
+    const result = await postMessage(
+      justificationId,
+      trimmed,
+      file ?? undefined,
+    ).catch(() => ({ success: false as const, error: MESSAGE_NON_ENVOYE }));
 
-  const validate = useCallback(async () => {
-    if (!viewerRef.current.id) {
+    if (!result.success) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      setError(result.error);
+
+      return false;
+    }
+
+    const real = toUiMessage(result.data);
+
+    setMessages((prev) => prev.map((m) => (m.id === tempId ? real : m)));
+    await refresh();
+
+    return true;
+  };
+
+  const validate = async () => {
+    if (!viewer.id) {
       return;
     }
 
@@ -177,13 +181,13 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
     }));
 
     if (result.success) {
-      await refresh({ silent: true });
+      await refresh();
     } else {
       setError(result.error);
     }
-  }, [justificationId, refresh]);
+  };
 
-  const annulerValidation = useCallback(async () => {
+  const annulerValidation = async () => {
     const result = await annulerValidationRealisation(justificationId).catch(
       () => ({
         success: false as const,
@@ -193,13 +197,13 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
     );
 
     if (result.success) {
-      await refresh({ silent: true });
+      await refresh();
 
       return { success: true };
     }
 
     return { success: false, error: result.error };
-  }, [justificationId, refresh]);
+  };
 
   return {
     messages,

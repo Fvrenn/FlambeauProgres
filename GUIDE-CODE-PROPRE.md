@@ -17,6 +17,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 |---|---|
 | Server Action | `actions/profil/progression.actions.ts`, `actions/etape/etape.actions.ts` (`validerJalon`) |
 | Service (logique métier + Prisma) | `services/etape.service.ts` (+ `.test.ts`), `services/formation.service.ts` (CRUD simple) ; **module de fonctions, modèle de tout nouveau service** : `services/acces.service.ts`, `services/destinataires.service.ts` (+ `.test.ts`) |
+| Revalidation après une écriture | `lib/revalidation.ts` (+ `.test.ts`), appelé par `actions/discussion/discussion.actions.ts` (+ `.test.ts`) |
 | Contrôle d'accès | `lib/auth-guards.ts` (+ `.test.ts`), `lib/roles.ts` (+ `.test.ts`), `services/acces.service.ts` (+ `.test.ts`) ; texte d'un refus : `lib/justification.ts` (`refusDeValidation`, `refusDeEvaluation`, + `.test.ts`) |
 | Fonctions pures métier | `lib/parcours.ts` (+ `.test.ts`), `lib/wp-redirect.ts` (+ `.test.ts`) |
 | Page serveur → composant client | `app/(app)/(compte)/profil/page.tsx` → `ClientPage.tsx` |
@@ -129,7 +130,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 - **Une seule raison de changer** :
   - une **page serveur** (`page.tsx`) vérifie l'accès, charge les données via un service et les passe au composant client ;
   - un **composant client** (`"use client"`) affiche et réagit aux actions de l'utilisateur ;
-  - une **Server Action** (`src/actions/`, `_actions/`) : auth + validation Zod + appel d'un service + `revalidatePath` ;
+  - une **Server Action** (`src/actions/`, `_actions/`) : auth + validation Zod + appel d'un service + `revaliderApres(écriture)` ;
   - un **service** (`src/services/`) porte la logique métier et parle à Prisma ;
   - une **lib** (`src/lib/`) calcule (fonctions pures) ou fournit une mécanique partagée.
 - **Server Component par défaut** : `"use client"` seulement là où il faut de l'état, un effet ou un événement, et le plus bas possible dans l'arbre.
@@ -152,7 +153,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 
 ### 3.6 Mise en forme et cohérence
 - **Ordre dans un composant** : hooks de lib (`useRouter`…) → `useState` / `useTransition` → valeurs dérivées (calculées directement pendant le rendu, voir §5 « Mémoïsation ») → effets → `handle…` → `return` JSX. Les sous-composants et fonctions pures locales vont **sous** le composant exporté ou dans leur propre fichier.
-- **Ordre dans une Server Action** : `authorizeRole` → `schema.safeParse` → service → `revalidatePath` → `return { success: true }`.
+- **Ordre dans une Server Action** : `authorizeRole` → `schema.safeParse` → service → `revaliderApres(écriture)` → `return { success: true }`.
 - **Ce qui va ensemble est proche** : un schéma Zod juste au-dessus de l'action qui l'utilise ; une fonction interne juste sous celle qui l'appelle.
 - **La forme est outillée** : `.prettierrc.json` et `eslint.config.mjs` (`npx eslint <fichiers>`, `npm run lint` corrige). Ordre des imports, tri des props JSX, lignes vides avant `return` : ESLint s'en charge.
 - **Cohérence avant préférence** : un nouveau code s'écrit comme les fichiers de référence (§1). Si une convention change, elle change partout, et dans ce guide.
@@ -172,6 +173,7 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Une page passe par `PageEnveloppe`, `PageEntete` (un seul `<h1>`) et `EtatVide` ; une modale de formulaire (admin ou chef) par `useOuvertureModal` et `key={modale.cle}`, sans `useEffect` de réinitialisation.
 - [ ] Pas de valeur magique, pas de code mort, pas de `console.log`, pas de `any`.
 - [ ] Les fonctions pures et les services ajoutés ont leur `.test.ts`.
+- [ ] Un test nommé d'après un cas d'ADR (« ADR-0007 ligne 5 : … ») prouve **ce** cas ; un test qui vérifie autre chose porte un autre nom.
 - [ ] Un invariant d'ADR est posé dans la requête (`where`, `select`) et verrouillé par un test.
 - [ ] Un test de refus vérifie le **motif** (le message ou le code renvoyé, comparé à une constante nommée), pas seulement `success === false`.
 - [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur, et le texte d'un refus affiché est celui que renvoie la fonction qui refuse.
@@ -219,6 +221,7 @@ docs/                                      ← plans de refactor par phases, dé
 | Logique métier, accès base | `services/<domaine>.service.ts` | `EtapeService.getProgressForChef` |
 | Calcul pur partagé | `lib/` | `niveauMaxDebloque`, `estEncadrant` |
 | Contrôle d'accès | `lib/auth-guards.ts`, `lib/roles.ts`, `services/acces.service.ts` | `authorizeRole`, `droitsSurEtape` |
+| Revalider les écrans après une écriture | `lib/revalidation.ts` : `revaliderApres("justification-soumise")` ; la liste d'une écriture est un test (`.test.ts`, une ligne de l'ADR-0007 = un test). Jamais d'appel à `revalidatePath` ailleurs (règle ESLint, §6) | `revaliderApres("etape-validee")` |
 | Prévenir quelqu'un (notification, email) | `services/prevenir.service.ts` : `prevenir(evenement)`, appelé **après** le commit ; texte et gabarits dans `lib/prevenir.ts` et `lib/email-templates.ts`, destinataires dans `services/destinataires.service.ts`. Jamais d'écriture dans `prisma.notification` ni d'`envoyerParSmtp` en direct (règles ESLint, §6) | `prevenir({ nom: "ETAPE_VALIDEE", … })` |
 | Composant réutilisé partout | `components/ui/` (exporté par `index.ts`) | `Button`, `Card` |
 | Composant propre à une page | `<page>/_components/` | `ProfilForm` |
@@ -228,7 +231,7 @@ docs/                                      ← plans de refactor par phases, dé
 
 Règles associées :
 - **Lire des données** : dans une page / un layout serveur, via un service. Pas de `useEffect` + `fetch` pour charger, pas de Route Handler interne appelé par l'app elle-même.
-- **Écrire des données** : Server Action, puis `revalidatePath` des pages concernées. `router.refresh()` seulement si l'action ne peut pas revalider elle-même.
+- **Écrire des données** : Server Action, puis `revaliderApres("<écriture>")` de `lib/revalidation.ts`, qui nomme **une fois** les écrans que l'écriture change (ADR-0007) ; une action n'écrit ni `revalidatePath`, ni liste de routes (verrouillé par ESLint, §6). Une écriture nouvelle = une entrée du module, un test de sa liste. `router.refresh()` seulement si l'action ne peut pas revalider elle-même.
 - **Un composant client ne reçoit jamais plus que ce qu'il affiche** : la page serveur fait un `select` Prisma ciblé (pas d'objet `user` complet avec des champs sensibles).
 - **Configuration** : variables d'environnement lues côté serveur, listées dans `.env.example` et vérifiées par `scripts/check-env.mjs`. `NEXT_PUBLIC_…` seulement pour ce qui peut être public.
 - **Toutes les pages se ressemblent** : même enveloppe de page (`PageEnveloppe`), mêmes composants pour le titre (`PageEntete`), les actions, l'état vide (`EtatVide`) et les erreurs (`ErreurPage`). Une page qui fait la même chose qu'une autre d'une autre manière est un écart à corriger.
@@ -239,7 +242,7 @@ Règles associées :
 
 - **App Router uniquement.** `params` et `searchParams` d'une page sont des `Promise` : `const { id } = await params`.
 - **Server Components par défaut** ; `"use client"` en tête d'un fichier seulement s'il utilise état, effet, événement ou API navigateur.
-- **Server Actions** : fichier `"use server"`, fonctions `async` exportées ; toujours `authorizeRole(...)` (ou `getUser()` + garde de `lib/roles.ts`) **puis** `schema.safeParse(...)` en tête ; logique dans `src/services/` ; retour `{ success, error? }` ; `revalidatePath` après écriture ; `redirect()` hors `try`.
+- **Server Actions** : fichier `"use server"`, fonctions `async` exportées ; toujours `authorizeRole(...)` (ou `getUser()` + garde de `lib/roles.ts`) **puis** `schema.safeParse(...)` en tête ; logique dans `src/services/` ; retour `{ success, error? }` ; `revaliderApres(...)` après écriture ; `redirect()` hors `try`.
 - **Auth** : session WordPress (cookie `wordpress_logged_in*`) contrôlée par `src/proxy.ts` puis `getUser()` (`lib/auth-server.ts`, mis en cache par requête avec `cache` de React). Une action ou une page ne se fie **jamais** au seul `proxy` : elle revérifie le rôle.
 - **Rôles** : `UserRole` (Prisma) + listes et prédicats de `lib/roles.ts` (`ROLES_ADMIN`, `ROLES_ENCADRANT`, `estEncadrant`…) ; jamais une comparaison de chaîne recopiée.
 - **Prisma** : un seul client (`lib/prisma.ts`), utilisé seulement dans `services/` et `lib/` côté serveur. `select` ciblé, lectures indépendantes en `Promise.all`. Schéma modifié → migration (`npx prisma migrate dev --name <nom>`), jamais `db push` sur une base partagée.
@@ -251,10 +254,11 @@ Règles associées :
   - réagir à un clic ou un envoi → le code va dans le `handle…` ;
   - réinitialiser un state quand une prop change → une `key` sur le composant (modèle : `useOuvertureModal`) ;
   - charger des données → la page serveur (§4).
+  Un **rechargement périodique** reste un effet légitime pour un écran de messagerie (le fil de discussion, ADR-0007 décision 3, modèle : `useDiscussionThread`) : `setState` seulement dans un callback asynchrone (jamais dans le corps de l'effet), résultat ignoré au démontage, intervalle et écouteur nettoyés. Un autre intervalle est interdit (`montage.test.ts`).
   Test rapide : si un effet ne fait qu'un `setState` à partir d'autres props ou states, on le supprime. (Référence : react.dev, « You Might Not Need an Effect ».)
   Exceptions admises, **sans `setState`** et sans rien à nettoyer :
   - journaliser l'erreur dans un `error.tsx` (`ErreurPage`), motif donné par la doc de Next (`error.md`) ;
-  - un effet joué **parce que le composant s'affiche**, pas à cause d'une action de l'utilisateur : nettoyer l'adresse après un lien profond (`window.history.replaceState`, API History que Next intègre à son routeur) et marquer « lu » ce que l'arrivée par ce lien a montré (`markNotificationsAsReadForJustification`). Modèle : les deux effets de `DashboardClient`. Aucun clic ne les porte, donc il n'y a pas de `handle…` où les mettre ; l'échec du marquage ne se montre pas (l'utilisateur n'a rien à corriger, comme un effet après le commit, §3.5).
+  - un effet joué **parce que le composant s'affiche**, pas à cause d'une action de l'utilisateur : nettoyer l'adresse après un lien profond (`window.history.replaceState`, API History que Next intègre à son routeur) et marquer « lu » ce que l'arrivée par ce lien a montré (`markNotificationsAsReadForJustification`). Modèle : les deux effets de `DashboardClient`. Aucun clic ne les porte, donc il n'y a pas de `handle…` où les mettre ; l'échec du marquage ne se montre pas (l'utilisateur n'a rien à corriger, comme un effet après le commit, §3.5). Même motif : `RafraichirSiDejaAffiche` (`router.refresh()` au retour sur une page déjà affichée), monté **une seule fois** dans `AppClientLayout` : **aucun écran ne le monte lui-même** (un test échoue sinon, ADR-0007). L'identité d'un écran pour ce rafraîchissement est son **adresse complète** (chemin et paramètres), jamais son chemin seul : un menu qui ne change que `?etapeId=` ne se rafraîchirait pas.
 - **State** : au plus près de là où il sert ; une valeur calculable à partir d'un autre state n'est pas un state ; un filtre ou un onglet qui doit survivre au rechargement va dans les `searchParams`.
 - **Mémoïsation** : si le React Compiler est activé (`next.config`), pas de `useMemo`, `useCallback` ni `memo()` par défaut ; sinon, seulement pour un calcul réellement coûteux. Dans les deux cas, une exception porte sa raison dans le nom ou dans `docs/`.
 - **React 19** : `ref` est une prop normale (plus de `forwardRef`) ; un contexte se fournit avec `<MonContexte value={…}>` (plus de `.Provider`).
@@ -284,6 +288,7 @@ Mis en place par la phase 0 du refacto qualité (`docs/prompts-refacto.md`). Si 
 | Composant client qui importe un service ou Prisma | `import "server-only"` (§5) | build en échec |
 | Page ou action qui importe `@/lib/prisma` directement | `no-restricted-imports` sur `src/app/**` et `src/actions/**` | erreur |
 | `envoyerParSmtp` (`@/services/email.service`) importé ailleurs que dans `services/prevenir.service.ts` | `no-restricted-imports` | erreur |
+| `revalidatePath` importé de `next/cache` ailleurs que dans `lib/revalidation.ts` (les `.test.ts` peuvent l'importer pour vérifier ses appels) | `no-restricted-imports` | erreur |
 | Écriture dans `prisma.notification` (`create`, `update`, `upsert`, `delete`, leurs variantes `…Many`) hors de `services/prevenir.service.ts` et `services/notification.service.ts` | `no-restricted-syntax` | erreur |
 | Signaux d'alerte (§3.4) | `max-lines` 250, `max-params` 3, `max-lines-per-function` 30 dans `lib/`, `services/`, `actions/` et ~150 dans les `.tsx` | warning |
 | Code mort : fichiers, exports, dépendances inutilisés | Knip (`knip.json`) | erreur |
@@ -306,6 +311,8 @@ Un fichier de configuration JSON ne peut pas porter de commentaire : **toute exc
 | `ignores` des règles « Prévenir » (`no-restricted-imports` sur `@/services/email.service`, `no-restricted-syntax` sur les écritures de `prisma.notification`) : `services/prevenir.service.ts`, plus `services/notification.service.ts` pour la seconde, et les `.test.ts` | `eslint.config.mjs` | `prevenir.service.ts` est le module qui possède l'envoi et l'écriture ; `notification.service.ts` écrit le marquage « lue » de la personne elle-même ; les tests simulent la panne chez l'appelant. |
 | `server-only` aliasé vers `test/server-only-stub.ts` | `vitest.config.ts` | Hors contexte React Server Components, le vrai paquet lève à l'import et tous les tests de `services/` échoueraient. |
 | `scripts/check-env.mjs` déclaré en `entry` | `knip.json` | Lancé par le `CMD` du `Dockerfile`, pas depuis le code. |
+| `src/lib/revalidation.ts` exempté de la restriction `revalidatePath`, `src/services/prevenir.service.ts` de celle de l'email | `eslint.config.mjs` | Un bloc par fichier : chaque exemption ne lève que **sa** restriction (le module de revalidation n'envoie pas d'email, `prevenir` ne revalide pas). |
+| Les `*.test.ts` de `src/app/` et `src/actions/` n'ont pas la restriction `next/cache` | `eslint.config.mjs` | Ils vérifient les appels à `revalidatePath` ; ils gardent les restrictions Prisma et email. |
 | `public/**` dans `ignore` | `knip.json` | Ce sont des fichiers statiques servis par URL (ex. `/draco/`), pas du code importé. |
 
 ---

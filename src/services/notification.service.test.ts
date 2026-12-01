@@ -4,8 +4,6 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     notification: {
       findMany: vi.fn(),
-      findFirst: vi.fn(),
-      count: vi.fn(),
       updateMany: vi.fn(),
     },
   },
@@ -178,25 +176,6 @@ describe("NotificationService.getForUser", () => {
       href: "/coordination/dossier?chefId=c1&etapeId=e3",
     });
     expect(notification.mentionTraitement).toBe("Validé par Coordo");
-  });
-});
-
-describe("NotificationService.getSignature", () => {
-  it("compose la dernière notification et le nombre de non lues", async () => {
-    db.notification.findFirst.mockResolvedValue({ id: "n9" } as never);
-    db.notification.count.mockResolvedValue(3 as never);
-
-    expect(await NotificationService.getSignature("u1")).toBe("n9:3");
-    expect(db.notification.count).toHaveBeenCalledWith({
-      where: { destinataireId: "u1", lue: false },
-    });
-  });
-
-  it("donne une signature vide quand la personne n'a aucune notification", async () => {
-    db.notification.findFirst.mockResolvedValue(null as never);
-    db.notification.count.mockResolvedValue(0 as never);
-
-    expect(await NotificationService.getSignature("u1")).toBe(":0");
   });
 });
 

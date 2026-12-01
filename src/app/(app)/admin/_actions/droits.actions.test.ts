@@ -99,12 +99,12 @@ const ACTIONS: Action[] = [
   },
   {
     nom: "updateObjectif",
-    appeler: () => updateObjectif("o1", "e1", OBJECTIF),
+    appeler: () => updateObjectif("o1", OBJECTIF),
     service: () => vi.mocked(ObjectifService.update),
   },
   {
     nom: "deleteObjectif",
-    appeler: () => deleteObjectif("o1", "e1"),
+    appeler: () => deleteObjectif("o1"),
     service: () => vi.mocked(ObjectifService.remove),
   },
   {
@@ -199,7 +199,7 @@ describe("actions de /admin — qui peut les appeler (ADR-0005, ligne 35)", () =
   it("ADR-0005 ligne 37 : la commission supprime un objectif, l'action va jusqu'au service", async () => {
     connecterEn("COMMISSION_FORMATION");
 
-    expect(await deleteObjectif("o1", "e1")).toEqual({ success: true });
+    expect(await deleteObjectif("o1")).toEqual({ success: true });
     expect(ObjectifService.remove).toHaveBeenCalledWith("o1");
   });
 
@@ -210,7 +210,7 @@ describe("actions de /admin — qui peut les appeler (ADR-0005, ligne 35)", () =
       error: "motif du service",
     });
 
-    expect(await deleteObjectif("o1", "e1")).toEqual({
+    expect(await deleteObjectif("o1")).toEqual({
       success: false,
       error: "motif du service",
     });

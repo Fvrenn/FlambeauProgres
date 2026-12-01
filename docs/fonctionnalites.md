@@ -62,9 +62,9 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 - [ ] **Arriver avec `/?justification=<id>`** (zone 4) ouvre l'étape de cette justification et sa fenêtre
       (le fil si elle est envoyée), marque comme lues les notifications qui la concernent, et l'adresse de
       la page est nettoyée (plus de `?justification=` dans la barre).
-- [ ] **Changer d'étape ramène à l'onglet « Objectif »** (zone 4). Un rafraîchissement automatique des
-      données (nouvelle notification) ne change plus l'onglet affiché : on reste sur « Notification » si
-      on y lisait.
+- [ ] **Changer d'étape ramène à l'onglet « Objectif »** (zone 4). Un rafraîchissement des données
+      (retour sur un écran déjà vu, ADR-0007) ne change plus l'onglet affiché : on reste sur « Notification »
+      si on y lisait.
 - [ ] Cliquer une notification de réalisation ouvre l'étape sur le sous-onglet « Réalisations » (zone 4).
 - [ ] **Mobile** (zone 4) : sélectionner une étape, faire défiler jusqu'à déployer le panneau des objectifs, toucher
       l'écusson (désélection) puis le retoucher : le panneau repart **replié**. Même chose en passant par une autre
@@ -97,8 +97,6 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 - [ ] **Une notification enregistrée avant la migration** (étape validée, dossier prêt à valider) n'a pas de
       lien vers son dossier : son clic reste sur le tableau de bord du chef, ou mène aux « Validations » de la
       Coordination.
-- [ ] Quand une nouvelle notification arrive, la page se rafraîchit d'elle-même
-      (`RafraichissementSurNotification`).
 - [ ] L'animation de célébration se joue quand une barette est obtenue (`CelebrationBarette`).
 
 ### 1.3 Soumettre une compétence ou une réalisation (`JustificationModal`)
@@ -288,7 +286,6 @@ Accès : `COMMISSION_FORMATION` et `ADMIN` (`ROLES_ESPACE_COMMISSION`).
 - [ ] La commission peut valider une réalisation de l'Étape 3.
 - [ ] Elle peut demander une précision au chef.
 - [ ] Le compteur d'évaluations du menu correspond au nombre réel.
-- [ ] La page se rafraîchit à l'arrivée d'une notification.
 
 ### 3.2 Dossier d'un chef (`/commission/dossier`)
 
@@ -501,6 +498,28 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         auparavant n'est pas conservée ;
   - [ ] assignations : cocher un référent, fermer, rouvrir la même étape : les cases reflètent
         l'état enregistré.
+- [ ] **Fraîcheur des écrans** (zone 5, ADR-0007) :
+  - [ ] **Écrans de celui qui agit** : après une écriture, chaque écran qui en montre le résultat est juste
+        dès qu'on l'ouvre, sans passer par une version périmée. Exemple : un référent valide B2 depuis
+        `/referent/dashboard`, puis ouvre « Suivi » qu'il avait visité deux minutes plus tôt : « En attente »
+        ne contient plus B2 (ADR-0007, décision 1 ; les seize écritures sont dans son tableau) ;
+  - [ ] **Écrans des autres** (cas 24) : un référent est sur `/referent/dashboard`, un chef soumet une
+        justification : rien ne bouge seul ; à la navigation suivante, la justification est là ;
+  - [ ] **Fil de discussion** (cas 23) : la modale de B2 est ouverte chez le chef, le référent écrit puis
+        valide : le message, puis « fil clôturé », apparaissent en quelques secondes sans que le chef touche
+        à rien ; fermer la modale arrête les requêtes (onglet Réseau). Envoyer un message ne paraît pas
+        plus lent qu'avant : la barre latérale est maintenant revalidée à chaque envoi ;
+  - [ ] **Retour sur un écran déjà visité** : il s'affiche d'abord tel qu'il était, puis se corrige seul en
+        environ une seconde, sans bandeau ni scintillement, sur toutes les pages de l'app (y compris
+        « Remonter un bug »). L'identité d'un écran est son **adresse complète** : passer d'une étape du menu
+        référent à une autre (`?etapeId=A`, `?etapeId=B`) puis revenir à la première la rafraîchit aussi ;
+  - [ ] **Accueil** (ligne 10) : terminer l'accueil en déclarant des étapes met à jour `/progression` et
+        `/profil` ; passer l'accueil le ferme sans rechargement ;
+  - [ ] **Étape créée ou renommée par l'admin** (ligne 14) : elle apparaît dans le menu « Étapes suivies »
+        de la barre latérale sans recharger la page ;
+  - [ ] **Compteur et liste** (cas 25, ADR-0007 décision 4, **toujours ouverte**) : le compteur
+        « Évaluations » de la barre latérale et la liste de `/commission/evaluations` affichent le même
+        nombre après une navigation. À constater à l'écran avant toute implémentation.
 - [ ] **États vides** : chaque liste vide affiche un texte explicite.
 - [ ] **Titres de page** (zone 2) : chaque page a un titre de même taille et de même style (tableau de
       bord du chef, progression, formation, profil, remonter un bug, suivi, dashboards référent /

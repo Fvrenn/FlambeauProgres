@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 
 import RevisionClient from "@/components/application/referent/RevisionClient";
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { validerEtape2 } from "@/actions/etape/etape.actions";
 import { exigerRole } from "@/lib/auth-guards";
 import { ROLES_ENCADRANT } from "@/lib/roles";
@@ -40,18 +39,15 @@ export default async function RevisionPage({
     dossier.data;
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <RevisionClient
-        chef={chef}
-        espace="referent"
-        estComplet={estComplet}
-        etape={etape}
-        objectifs={objectifs}
-        peutValider={peutValider}
-        refusValidation={refusValidation}
-        validerEtape={validerEtape2}
-      />
-    </>
+    <RevisionClient
+      chef={chef}
+      espace="referent"
+      estComplet={estComplet}
+      etape={etape}
+      objectifs={objectifs}
+      peutValider={peutValider}
+      refusValidation={refusValidation}
+      validerEtape={validerEtape2}
+    />
   );
 }

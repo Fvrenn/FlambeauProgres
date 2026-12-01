@@ -1,6 +1,5 @@
 import AssignationsClientPage from "./ClientPage";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { exigerRole } from "@/lib/auth-guards";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { AssignationService } from "@/services/assignation.service";
@@ -14,10 +13,5 @@ export default async function AdminAssignationsPage() {
     UserService.listReferents(),
   ]);
 
-  return (
-    <>
-      <RafraichissementArrierePlan />
-      <AssignationsClientPage allReferents={allReferents} etapes={etapes} />
-    </>
-  );
+  return <AssignationsClientPage allReferents={allReferents} etapes={etapes} />;
 }

@@ -178,6 +178,7 @@ export default function JustificationModal({
           showThread ? (
             <ModalBody className="overflow-hidden p-0">
               <DiscussionThread
+                key={existingJustification.id}
                 justificationId={existingJustification.id}
                 objectif={{
                   code: objectif.code,

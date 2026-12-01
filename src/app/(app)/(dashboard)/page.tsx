@@ -1,5 +1,3 @@
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
-import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import DashboardClient from "@/app/(app)/(dashboard)/_component/DashboardClient";
 import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
@@ -26,10 +24,9 @@ export default async function Home({ searchParams }: HomeProps) {
 
   const wp = getWpProfile(user);
   const parametres = await searchParams;
-  const [etapes, notifications, signature, accueil] = await Promise.all([
+  const [etapes, notifications, accueil] = await Promise.all([
     EtapeService.getDashboardEtapesForChef(user.id),
     NotificationService.getForUser(user.id),
-    NotificationService.getSignature(user.id),
     user.accueilTermineAt === null
       ? AccueilService.getEtat(user.id, wp?.groupValue ?? null)
       : null,
@@ -37,8 +34,6 @@ export default async function Home({ searchParams }: HomeProps) {
 
   return (
     <>
-      <RafraichissementArrierePlan />
-      <RafraichissementSurNotification signature={signature} />
       {accueil && <AccueilPremiereConnexion etat={accueil} />}
       <div className="h-full flex flex-col overflow-hidden">
         <PageEntete

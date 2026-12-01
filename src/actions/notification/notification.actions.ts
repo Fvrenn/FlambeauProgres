@@ -1,22 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { getUser } from "@/lib/auth-server";
+import { revaliderApres } from "@/lib/revalidation";
 import { NotificationService } from "@/services/notification.service";
 
 const idSchema = z.string().min(1);
-
-export async function getSignatureNotifications(): Promise<string | null> {
-  const user = await getUser();
-
-  if (!user) {
-    return null;
-  }
-
-  return NotificationService.getSignature(user.id);
-}
 
 export async function markNotificationAsRead(notificationId: string) {
   const user = await getUser();
@@ -33,7 +23,7 @@ export async function markNotificationAsRead(notificationId: string) {
 
   try {
     await NotificationService.markAsRead(parsed.data, user.id);
-    revalidatePath("/");
+    revaliderApres("notification-lue");
 
     return { success: true };
   } catch (error) {
@@ -52,7 +42,7 @@ export async function markAllNotificationsAsRead() {
 
   try {
     await NotificationService.markAllAsRead(user.id);
-    revalidatePath("/");
+    revaliderApres("notification-lue");
 
     return { success: true };
   } catch (error) {
@@ -82,10 +72,7 @@ export async function markNotificationsAsReadForJustification(
 
   try {
     await NotificationService.markAsReadForJustification(user.id, parsed.data);
-    revalidatePath("/");
-    revalidatePath("/referent/dashboard");
-    revalidatePath("/commission/evaluations");
-    revalidatePath("/coordination/validations");
+    revaliderApres("notification-lue");
 
     return { success: true };
   } catch (error) {

@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { iconeEtapeSchema, idSchema, objectifInputSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import {
   EtapeAdminService,
@@ -60,7 +60,7 @@ export async function createEtape(
       await EtapeIconeService.replace(etape.id, parsedIcone.data);
     }
 
-    revalidatePath("/admin/etapes");
+    revaliderApres("etape-modifiee");
 
     return { success: true };
   } catch (error) {
@@ -94,8 +94,7 @@ export async function updateEtape(
       await EtapeIconeService.replace(parsedId.data, parsedIcone.data);
     }
 
-    revalidatePath("/admin/etapes");
-    revalidatePath(`/admin/etapes/${parsedId.data}`);
+    revaliderApres("etape-modifiee");
 
     return { success: true };
   } catch (error) {
@@ -136,8 +135,7 @@ export async function updateEtapeEcusson(
       await EtapeIconeService.replace(parsed.data.etapeId, parsed.data.icone);
     }
 
-    revalidatePath("/admin/etapes");
-    revalidatePath(`/admin/etapes/${parsed.data.etapeId}`);
+    revaliderApres("etape-modifiee");
 
     return { success: true };
   } catch (error) {

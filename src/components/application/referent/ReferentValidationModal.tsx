@@ -98,6 +98,7 @@ export default function ReferentValidationModal({
 
         <ModalBody className="overflow-hidden p-0">
           <DiscussionThread
+            key={justification.id}
             justificationId={justification.id}
             objectif={{
               code: justification.objectif.code,

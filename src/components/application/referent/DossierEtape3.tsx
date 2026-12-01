@@ -3,7 +3,6 @@ import type { Acteur } from "@/types";
 import { redirect } from "next/navigation";
 
 import RevisionClient from "@/components/application/referent/RevisionClient";
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { validerEtape3 } from "@/actions/etape/etape.actions";
 import { type EspaceSuivi, lienRetourDossier } from "@/lib/espaces-suivi";
 import { ReferentService } from "@/services/referent.service";
@@ -42,18 +41,15 @@ export async function DossierEtape3({
     dossier.data;
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <RevisionClient
-        chef={chef}
-        espace={espace}
-        estComplet={estComplet}
-        etape={etape}
-        objectifs={objectifs}
-        peutValider={peutValider}
-        refusValidation={refusValidation}
-        validerEtape={validerEtape3}
-      />
-    </>
+    <RevisionClient
+      chef={chef}
+      espace={espace}
+      estComplet={estComplet}
+      etape={etape}
+      objectifs={objectifs}
+      peutValider={peutValider}
+      refusValidation={refusValidation}
+      validerEtape={validerEtape3}
+    />
   );
 }

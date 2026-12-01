@@ -1,18 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { idSchema, objectifInputSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { ObjectifService } from "@/services/objectif.service";
-
-const objectifIdsSchema = z.object({
-  objectifId: idSchema,
-  etapeId: idSchema,
-});
 
 export async function createObjectif(
   etapeId: string,
@@ -32,7 +27,7 @@ export async function createObjectif(
   try {
     await ObjectifService.create(parsedId.data, parsed.data);
 
-    revalidatePath(`/admin/etapes/${parsedId.data}`);
+    revaliderApres("objectif-modifie");
 
     return { success: true };
   } catch (error) {
@@ -44,24 +39,23 @@ export async function createObjectif(
 
 export async function updateObjectif(
   objectifId: string,
-  etapeId: string,
   data: z.input<typeof objectifInputSchema>,
 ) {
   if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
-  const parsedIds = objectifIdsSchema.safeParse({ objectifId, etapeId });
+  const parsedId = idSchema.safeParse(objectifId);
   const parsed = objectifInputSchema.safeParse(data);
 
-  if (!parsedIds.success || !parsed.success) {
+  if (!parsedId.success || !parsed.success) {
     return { success: false, error: "Données invalides" };
   }
 
   try {
-    await ObjectifService.update(parsedIds.data.objectifId, parsed.data);
+    await ObjectifService.update(parsedId.data, parsed.data);
 
-    revalidatePath(`/admin/etapes/${parsedIds.data.etapeId}`);
+    revaliderApres("objectif-modifie");
 
     return { success: true };
   } catch (error) {
@@ -71,22 +65,22 @@ export async function updateObjectif(
   }
 }
 
-export async function deleteObjectif(objectifId: string, etapeId: string) {
+export async function deleteObjectif(objectifId: string) {
   if (!(await authorizeRole(...ROLES_GESTION_ADMIN))) {
     return { success: false, error: "Non autorisé" };
   }
 
-  const parsed = objectifIdsSchema.safeParse({ objectifId, etapeId });
+  const parsed = idSchema.safeParse(objectifId);
 
   if (!parsed.success) {
     return { success: false, error: "Données invalides" };
   }
 
   try {
-    const result = await ObjectifService.remove(parsed.data.objectifId);
+    const result = await ObjectifService.remove(parsed.data);
 
     if (result.success) {
-      revalidatePath(`/admin/etapes/${parsed.data.etapeId}`);
+      revaliderApres("objectif-modifie");
     }
 
     return result;

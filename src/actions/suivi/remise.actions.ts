@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_GESTION_REMISES } from "@/lib/roles";
 import { SuiviService } from "@/services/suivi.service";
 
@@ -43,7 +43,7 @@ export async function marquerEcussonsRemis(input: {
     });
 
     if (result.success) {
-      revaliderSuivi();
+      revaliderApres("ecusson-remis");
     }
 
     return result;
@@ -82,7 +82,7 @@ async function gererRemise(
     const result = await operation(parsed.data);
 
     if (result.success) {
-      revaliderSuivi();
+      revaliderApres("ecusson-remis");
     }
 
     return result;
@@ -91,10 +91,4 @@ async function gererRemise(
 
     return { success: false, error: "Erreur serveur" };
   }
-}
-
-function revaliderSuivi() {
-  revalidatePath("/commission/suivi");
-  revalidatePath("/coordination/suivi");
-  revalidatePath("/referent/suivi");
 }

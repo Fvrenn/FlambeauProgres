@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { getUser } from "@/lib/auth-server";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
+import { revaliderApres } from "@/lib/revalidation";
 import { JustificationService } from "@/services/justification.service";
 
 const submitCompetenceSchema = z.object({
@@ -37,7 +37,7 @@ export async function submitCompetence(objectifId: string, contenu: string) {
       return result;
     }
 
-    revalidatePath("/");
+    revaliderApres("justification-soumise");
 
     return { success: true };
   } catch (error) {

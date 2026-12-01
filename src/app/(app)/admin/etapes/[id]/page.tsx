@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 
 import EtapeDetailClientPage from "./ClientPage";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { exigerRole } from "@/lib/auth-guards";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { EtapeAdminService } from "@/services/etape-admin.service";
@@ -21,10 +20,5 @@ export default async function AdminEtapeDetailPage({ params }: PageProps) {
     redirect("/admin/etapes");
   }
 
-  return (
-    <>
-      <RafraichissementArrierePlan />
-      <EtapeDetailClientPage etape={etape} />
-    </>
-  );
+  return <EtapeDetailClientPage etape={etape} />;
 }

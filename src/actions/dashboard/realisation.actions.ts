@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { getUser } from "@/lib/auth-server";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
+import { revaliderApres } from "@/lib/revalidation";
 import { StorageService } from "@/services/storage.service";
 import { JustificationService } from "@/services/justification.service";
 import { DiscussionService } from "@/services/discussion.service";
@@ -56,7 +56,7 @@ export async function submitRealisation(
       return result;
     }
 
-    revalidatePath("/");
+    revaliderApres("justification-soumise");
 
     return { success: true };
   } catch (error) {

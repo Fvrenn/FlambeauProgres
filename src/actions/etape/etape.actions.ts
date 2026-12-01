@@ -3,11 +3,11 @@
 import type { Acteur, ServiceResult } from "@/types";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { authorizeRole } from "@/lib/auth-guards";
 import { type EspaceSuivi, lienRetourDossier } from "@/lib/espaces-suivi";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_ENCADRANT } from "@/lib/roles";
 import { EtapeService } from "@/services/etape.service";
 
@@ -80,7 +80,7 @@ async function tenterValidation(input: {
     const result = await input.valider({ ...parsed.data, valideur: user });
 
     if (result.success) {
-      revalidatePath("/", "layout");
+      revaliderApres("etape-validee");
     }
 
     return result;
@@ -118,8 +118,7 @@ export async function validerJalon(etapeId: string) {
       return result;
     }
 
-    revalidatePath("/");
-    revalidatePath("/progression");
+    revaliderApres("jalon-franchi");
 
     return { success: true };
   } catch (error) {

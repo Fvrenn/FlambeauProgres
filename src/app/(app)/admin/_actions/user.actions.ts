@@ -1,12 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import { UserRole } from "@prisma/client";
 
 import { idSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { UserService } from "@/services/user.service";
 
@@ -35,7 +35,7 @@ export async function updateUserRole(userId: string, role: UserRole) {
     });
 
     if (result.success) {
-      revaliderLesPagesDeRoles();
+      revaliderApres("role-modifie");
     }
 
     return result;
@@ -44,10 +44,4 @@ export async function updateUserRole(userId: string, role: UserRole) {
 
     return { success: false, error: "Échec de la mise à jour du rôle" };
   }
-}
-
-function revaliderLesPagesDeRoles() {
-  revalidatePath("/admin/users");
-  revalidatePath("/admin/assignations");
-  revalidatePath("/admin/dashboard");
 }

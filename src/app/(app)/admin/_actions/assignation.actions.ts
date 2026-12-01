@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { idSchema } from "./schemas";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { AssignationService } from "@/services/assignation.service";
 
@@ -32,7 +32,7 @@ export async function assignReferentToEtape(
     );
 
     if (result.success) {
-      revalidatePath("/admin/assignations");
+      revaliderApres("assignation-modifiee");
     }
 
     return result;
@@ -61,7 +61,7 @@ export async function removeReferentFromEtape(
     );
 
     if (result.success) {
-      revalidatePath("/admin/assignations");
+      revaliderApres("assignation-modifiee");
     }
 
     return result;

@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { getUser } from "@/lib/auth-server";
+import { revaliderApres } from "@/lib/revalidation";
 import { JustificationService } from "@/services/justification.service";
 
 const justificationIdSchema = z.string().min(1);
@@ -31,7 +31,7 @@ export async function annulerJustification(justificationId: string) {
       return result;
     }
 
-    revalidatePath("/");
+    revaliderApres("justification-annulee");
 
     return { success: true };
   } catch (error) {

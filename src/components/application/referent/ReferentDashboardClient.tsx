@@ -4,7 +4,6 @@ import type { DossierAValider, JustificationSuivieAvecDroits } from "@/types";
 import type { EspaceSuivi } from "@/lib/espaces-suivi";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 
 import ReferentValidationModal, {
   type ReferentThreadJustification,
@@ -41,7 +40,6 @@ export default function ReferentDashboardClient({
   viewer,
   espace,
 }: ReferentDashboardClientProps) {
-  const router = useRouter();
   const compteurs: Partial<Record<OngletReferent, number>> = {
     ...(justificationsAValider && {
       "a-valider": justificationsAValider.length,
@@ -86,7 +84,6 @@ export default function ReferentDashboardClient({
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedJustification(null);
-    router.refresh();
   };
 
   const contentMap: Record<OngletReferent, React.ReactNode> = {

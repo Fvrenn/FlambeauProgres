@@ -118,7 +118,7 @@ export default function EtapeDetailClientPage({
               confirmLabel="Supprimer"
               message="Impossible si des chefs ont déjà déposé des justifications sur cet objectif : leur travail ne peut pas être effacé."
               titre={`Supprimer l'objectif ${objectif.code} ?`}
-              onConfirm={() => deleteObjectif(objectif.id, etape.id)}
+              onConfirm={() => deleteObjectif(objectif.id)}
             >
               <button
                 aria-label={`Supprimer l'objectif ${objectif.code}`}

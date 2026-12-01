@@ -1,35 +1,35 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-const rendusDejaAffiches = new Set<string>();
+import {
+  type AdressesVisitees,
+  adresseDeLEcran,
+  visiter,
+} from "@/lib/rafraichissement";
 
-type RafraichirSiDejaAfficheProps = {
-  rendu: string;
-};
-
-export function RafraichirSiDejaAffiche({
-  rendu,
-}: RafraichirSiDejaAfficheProps) {
+export function RafraichirSiDejaAffiche() {
   const router = useRouter();
-  const estTraite = useRef(false);
+  const adresse = adresseDeLEcran(usePathname(), useSearchParams().toString());
+  const visites = useRef<AdressesVisitees>(new Set());
+  const derniereAdresse = useRef<string | null>(null);
 
   useEffect(() => {
-    if (estTraite.current) {
+    if (derniereAdresse.current === adresse) {
       return;
     }
 
-    estTraite.current = true;
+    derniereAdresse.current = adresse;
 
-    if (rendusDejaAffiches.has(rendu)) {
+    const suite = visiter(visites.current, adresse);
+
+    visites.current = suite.visites;
+
+    if (suite.rafraichir) {
       router.refresh();
-
-      return;
     }
-
-    rendusDejaAffiches.add(rendu);
-  }, [rendu, router]);
+  }, [adresse, router]);
 
   return null;
 }

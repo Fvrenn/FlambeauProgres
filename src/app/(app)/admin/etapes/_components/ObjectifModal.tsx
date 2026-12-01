@@ -69,7 +69,7 @@ export default function ObjectifModal({
   const onSubmit = (data: ObjectifFormData) => {
     soumettre(() =>
       objectif
-        ? updateObjectif(objectif.id, etapeId, data)
+        ? updateObjectif(objectif.id, data)
         : createObjectif(etapeId, data),
     );
   };

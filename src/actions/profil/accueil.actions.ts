@@ -1,9 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { authorizeRole } from "@/lib/auth-guards";
+import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_ENCADRANT } from "@/lib/roles";
 import { AccueilService } from "@/services/accueil.service";
 
@@ -35,7 +35,7 @@ export async function terminerAccueil(reponses: {
       return result;
     }
 
-    revalidatePath("/", "layout");
+    revaliderApres("accueil-termine");
 
     return { success: true };
   } catch (error) {
@@ -54,6 +54,7 @@ export async function passerAccueil() {
     }
 
     await AccueilService.passer(user.id);
+    revaliderApres("accueil-termine");
 
     return { success: true };
   } catch (error) {
