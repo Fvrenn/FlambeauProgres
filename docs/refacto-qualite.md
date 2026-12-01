@@ -1689,17 +1689,27 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
    message du service doit correspondre au motif rendu par `lib/parcours.ts`, comparé à des constantes
    nommées (les messages actuels ne sont protégés par aucun test, voir Q1).
 
-- [ ] Zone 4 terminée — **code et tests faits le 01/12/2026 ; passe manuelle faite, sauf un point** (règle 9 :
-      les cases de `docs/fonctionnalites.md` §1.2, §1.3, §1.5, §1.6, §2.1, §2.3, §2.4, §3.3, §4.1 et §4.3, dont les
-      nouvelles marquées « zone 4 »). **Reste à observer à la main :** « Précédent » après `/?justification=<id>` sur le
-      tableau de bord du **chef** (voir « Restent ouverts »). Case laissée décochée jusque-là.
+- [x] Zone 4 terminée — code et tests faits le 01/12/2026 ; **passe manuelle faite, tout est conforme, avec une
+      anomalie connue non reproduite** (règle 9 : les cases de `docs/fonctionnalites.md` §1.2, §1.3, §1.5, §1.6, §2.1,
+      §2.3, §2.4, §3.3, §4.1 et §4.3, dont les nouvelles marquées « zone 4 »). **Anomalie connue :** la fenêtre d'une
+      justification se rouvre après « Précédent » (observée une fois en mode téléphone, sans effet sur les données) ;
+      elle n'a pas pu être reproduite et est reportée à la passe finale de la phase 3 (§4 de ce plan).
 
       **Passe manuelle (mainteneur, 01/12/2026).** Conformes : chemise mobile (le panneau revient replié après
       déployer, désélectionner, resélectionner) ; objectifs ; textes de refus ; suivi (compteurs, retour en page 1) ;
       **deux onglets** sur la même validation (le second se rafraîchit seul, affiche « validé » et son bouton n'est plus
       cliquable). Un **double clic** sur « Valider » est impossible par l'interface (fenêtre puis confirmation) : l'écriture
       conditionnelle est donc une défense en profondeur contre un appel direct ou deux onglets rapprochés, prouvée par
-      les tests et non par un geste. Écart sur « Précédent » : accepté comme comportement voulu, voir « Restent ouverts ».
+      les tests et non par un geste. Écart sur « Précédent » dans l'espace référent : accepté comme comportement voulu, voir « Restent ouverts ».
+      **Anomalie sur le tableau de bord du chef, non reproduite** : le mainteneur a observé une fois, en mode
+      téléphone, la fenêtre d'une justification se rouvrir après « Précédent » (parcours : notification, ouverture,
+      fermeture, `/progression`, « Précédent »). Reproduction tentée le 01/12/2026 sur l'environnement de test, avec
+      l'extension Chrome : en affichage bureau (fermeture par la croix, par Échap, fenêtre laissée ouverte, lien
+      profond `/?justification=<id>`) et en largeur téléphone de 400 px (tiroir de notifications, clics déclenchés par
+      le DOM parce que les clics souris de l'extension expiraient dans cette fenêtre étroite). **Dans les cinq cas la
+      fenêtre est restée fermée** : le navigateur a soit restitué la page telle qu'on l'avait quittée (cache de page
+      précédente, fenêtre fermée), soit rechargé la page à neuf (aucun paramètre, aucune étape sélectionnée). Aucun
+      code modifié : sans cause observée, un test qui échoue serait inventé.
 
       ✅ Fait — **Quoi.** La règle de déblocage, la règle « dossier complet » et l'assemblage du suivi existent
       chacune en **un seul endroit** ; les deux bugs d'étape revalidée sont corrigés ; le tableau de bord du chef
@@ -1921,11 +1931,17 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
         comportement attendu en Commission (`/commission/evaluations`) et en Coordination (`/coordination/validations`).
         Ce n'était pas le mécanisme que la relecture avait nommé (cache de navigation interne de Next) : un chargement
         complet ne passe pas par `staleTimes`.
-      - **« Précédent » sur le tableau de bord du chef : non observé.** Celui-ci nettoie son adresse (`replaceState` de
-        `DashboardClient`, le seul du code, déjà fait par l'ancien code), donc l'entrée d'historique vaut `/` : « Précédent »
-        doit y retomber **sans** paramètre et sans rouvrir la fenêtre (ou restituer la page telle qu'on l'a quittée, sans
-        rejouer aucun effet). Différent de l'espace référent, par construction. À confirmer à la main avant de cocher
-        la zone.
+      - **Anomalie connue non reproduite : fenêtre de justification rouverte après « Précédent » (tableau de bord du
+        chef).** Observée **une fois** par le mainteneur en mode téléphone, **sans effet sur les données** (le
+        marquage « lu » ne touche que les notifications non lues et ne réécrit pas `lueAt`). Non reproduite sur
+        l'environnement de test (voir « Passe manuelle » ci-dessus), ni en bureau ni en largeur téléphone. Ce que le
+        code garantit : une page chargée sur `/` sans paramètre ne peut pas ouvrir de fenêtre (`cibleDuLien`, testé),
+        et une page restituée par le navigateur garde l'état de sa sortie ; rien dans l'application ne conserve une
+        fenêtre ouverte d'un chargement à l'autre (aucun stockage de session, aucun gestionnaire d'historique). **Non
+        vérifié :** un vrai téléphone, la version en ligne, le geste exact (bouton Précédent, geste du système) et le
+        navigateur du mainteneur, dont le comportement de restitution de page peut différer. **À vérifier sur un vrai
+        téléphone, sur la version en ligne, à la passe finale de la phase 3** (§4). Si elle se reproduit : trouver la
+        cause, l'écrire en test qui échoue, corriger.
       - **Règles de guide proposées par la relecture 4b : la première est appliquée** (décision du mainteneur,
         01/12/2026) — §5 « Effets » déclare l'exception « effet joué parce que le composant s'affiche, sans
         `setState` » (nettoyer l'adresse, marquer « lu » pour un lien profond : les deux effets de `DashboardClient`)
@@ -2234,3 +2250,18 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       `ReferentValidationModal` et `DiscussionThread`, ce qui ferme l'écart du §1 du guide pour cette modale.
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->
 
+---
+
+## 4. À vérifier à la passe finale (phase 3)
+
+Ce qui n'a pas pu être vérifié zone par zone et que la revue finale (`docs/prompts-refacto.md`, phase 3) reprend, avec
+un compte de chaque rôle, sur la version en ligne quand c'est précisé.
+
+- [ ] **Zone 4 — anomalie connue non reproduite** : la fenêtre d'une justification se rouvre après « Précédent » sur le
+      tableau de bord du chef (observée une fois en mode téléphone, sans effet sur les données). **À vérifier sur un vrai
+      téléphone, sur la version en ligne** : notification (tiroir), ouverture de la justification, fermeture, autre
+      page tapée dans la barre d'adresse, « Précédent ». Noter si la page est restituée (l'étape reste sélectionnée) ou
+      rechargée, et si la fenêtre se rouvre. Voir la note de la zone 4.
+- [ ] **Zone 3 bis — Commission et Coordinateur National** : le clic sur un message du chef d'une Étape 3 (espace
+      Commission), le clic sur « Dossier prêt à valider » (dossier de la Coordination), « Validé par X » et le lien de
+      l'email d'étape validée n'ont été vérifiés que par les tests (voir la note de la zone 3 bis).
