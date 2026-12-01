@@ -88,7 +88,10 @@ export default function ContentChemise({
   branche,
 }: ContentChemiseProps) {
   const objectifsRef = useRef<HTMLDivElement>(null);
-  const [isObjectifsExpanded, setIsObjectifsExpanded] = useState(false);
+  const [expansion, setExpansion] = useState<{
+    etapeId: string | null;
+    estDeployee: boolean;
+  }>({ etapeId: null, estDeployee: false });
   const [isDesktop, setIsDesktop] = useState(false);
   const [niveauChoisi, setNiveauChoisi] = useState<number>(NIVEAU_SPECIALITES);
   const [estChemiseChargee, setEstChemiseChargee] = useState(false);
@@ -125,24 +128,27 @@ export default function ContentChemise({
     return () => query.removeEventListener("change", sync);
   }, []);
 
+  const etapeSelectionneeId = selectedEtape?.id ?? null;
+  const isObjectifsExpanded =
+    expansion.estDeployee && expansion.etapeId === etapeSelectionneeId;
+
   useEffect(() => {
-    setIsObjectifsExpanded(false);
     objectifsRef.current?.scrollTo({ top: 0 });
-  }, [selectedEtape?.id]);
+  }, [etapeSelectionneeId]);
 
   const handleObjectifsScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const element = event.currentTarget;
     const { scrollTop } = element;
 
     if (!isObjectifsExpanded && scrollTop > OBJECTIFS_EXPAND_THRESHOLD) {
-      setIsObjectifsExpanded(true);
+      setExpansion({ etapeId: etapeSelectionneeId, estDeployee: true });
       element.scrollTop = scrollTop - OBJECTIFS_EXPAND_GAIN;
 
       return;
     }
 
     if (isObjectifsExpanded && scrollTop < OBJECTIFS_COLLAPSE_THRESHOLD) {
-      setIsObjectifsExpanded(false);
+      setExpansion({ etapeId: etapeSelectionneeId, estDeployee: false });
     }
   };
 
@@ -287,6 +293,7 @@ export default function ContentChemise({
             onScroll={handleObjectifsScroll}
           >
             <ObjectifPanel
+              key={targetSubTab ?? ""}
               selectedEtape={selectedEtape}
               targetSubTab={targetSubTab}
               viewer={viewer}

@@ -25,15 +25,16 @@ import {
   LIBELLE_TYPE_OBJECTIF,
   MESSAGE_AUTO_EVALUATION_ANNULER,
   MESSAGE_AUTO_EVALUATION_VALIDER,
-  MESSAGE_ETAPE_DEJA_VALIDEE,
+  MESSAGE_RETOUR_EN_ARRIERE_REFUSE,
   TITRE_VALIDATION,
+  estAValider,
   estJustificationValidee,
 } from "@/lib/justification";
 import {
   droitsSurEtape,
   peutOuvrirJustification,
 } from "@/services/acces.service";
-import { EtapeService } from "@/services/etape.service";
+import { estValideePourChef, getEtatDossier } from "@/services/dossier.service";
 import {
   marquerTraiteePourEvaluateurs,
   prevenir,
@@ -163,7 +164,7 @@ export class DiscussionService {
       return { success: false, error: "Justification introuvable" };
     }
 
-    const etapeValidee = await EtapeService.estValideePourChef(
+    const etapeValidee = await estValideePourChef(
       justification.chefId,
       justification.etapeId,
     );
@@ -327,7 +328,7 @@ export class DiscussionService {
 
     await marquerTraiteePourEvaluateurs(justificationId, justification.chefId);
     await prevenir({ nom: "OBJECTIF_VALIDE", justification, referentName });
-    await prevenirSiDossierComplet(justification);
+    await prevenirSiDossierAValider(justification);
 
     return { success: true, data: message };
   }
@@ -363,13 +364,8 @@ export class DiscussionService {
       };
     }
 
-    if (
-      await EtapeService.estValideePourChef(
-        justification.chefId,
-        justification.etapeId,
-      )
-    ) {
-      return { success: false, error: MESSAGE_ETAPE_DEJA_VALIDEE };
+    if (await estValideePourChef(justification.chefId, justification.etapeId)) {
+      return { success: false, error: MESSAGE_RETOUR_EN_ARRIERE_REFUSE };
     }
 
     const message = await prisma.$transaction(async (tx) => {
@@ -405,7 +401,7 @@ function getJustificationANotifier(justificationId: string) {
       etapeId: true,
       statut: true,
       objectif: { select: { code: true, description: true, type: true } },
-      etape: { select: { name: true, type: true } },
+      etape: { select: { name: true, type: true, niveau: true } },
       chef: { select: { name: true, email: true } },
     },
   });
@@ -426,24 +422,25 @@ async function prevenirApresMessageDEvaluateur(
   await prevenir({ nom: "MESSAGE_D_EVALUATEUR", justification, message });
 }
 
-async function prevenirSiDossierComplet(
-  justification: JustificationAnnoncee,
+async function prevenirSiDossierAValider(
+  justification: JustificationAnnoncee & { etape: { niveau: number } },
 ): Promise<void> {
   if (!estEtape3(justification.etape.type)) {
     return;
   }
 
+  const { chefId, etapeId, etape } = justification;
+
   await prevenirSi(
-    () =>
-      EtapeService.estDossierComplet(
-        justification.chefId,
-        justification.etapeId,
+    async () =>
+      estAValider(
+        await getEtatDossier(chefId, { id: etapeId, niveau: etape.niveau }),
       ),
     {
       nom: "DOSSIER_A_VALIDER",
-      chefId: justification.chefId,
+      chefId,
       chefName: justification.chef.name,
-      etape: { id: justification.etapeId, name: justification.etape.name },
+      etape: { id: etapeId, name: etape.name },
     },
   );
 }

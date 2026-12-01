@@ -4,8 +4,8 @@ import type { Prisma } from "@prisma/client";
 import type { ServiceResult } from "@/types";
 
 import { prisma } from "@/lib/prisma";
+import { getDossiersAValider } from "@/services/dossier.service";
 import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
-import { chefsAReviserPourEtape } from "@/services/referent.service";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 
 export type PerimetreSuivi = "tout" | { etapeIds: string[] };
@@ -21,6 +21,7 @@ const ETAPE_SUIVI_SELECT = {
   id: true,
   name: true,
   niveau: true,
+  type: true,
 } as const satisfies Prisma.EtapeSelect;
 
 const JUSTIFICATION_SUIVI_SELECT = {
@@ -65,7 +66,7 @@ export class SuiviService {
     ]);
 
     const dossiers = (
-      await Promise.all(etapes.map(chefsAReviserPourEtape))
+      await Promise.all(etapes.map(getDossiersAValider))
     ).flat();
     const groupes = await groupesDesChefs(dossiers.map(({ chef }) => chef.id));
 

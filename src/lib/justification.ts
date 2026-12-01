@@ -1,6 +1,10 @@
 import type { StatutJustification, TypeObjectif } from "@prisma/client";
 
-import { competenceSoumiseAEvaluation } from "@/lib/roles";
+import {
+  competenceSoumiseAEvaluation,
+  messageRefusValidation,
+  type TypeEtapeAObtenir,
+} from "@/lib/roles";
 
 export const LONGUEUR_MAX_CONTENU = 5000;
 
@@ -16,8 +20,11 @@ export const MESSAGE_AUTO_EVALUATION_VALIDER =
 export const MESSAGE_AUTO_EVALUATION_ANNULER =
   "Vous ne pouvez pas annuler la validation de votre propre travail";
 
-export const MESSAGE_ETAPE_DEJA_VALIDEE =
+export const MESSAGE_RETOUR_EN_ARRIERE_REFUSE =
   "L'étape est déjà validée, on ne peut plus revenir en arrière";
+
+export const MESSAGE_REVALIDATION_REFUSEE =
+  "Cette étape est déjà validée pour ce chef";
 
 export const STATUTS_EN_ATTENTE: StatutJustification[] = [
   "SOUMISE",
@@ -51,28 +58,77 @@ export const TITRE_VALIDATION: Record<TypeObjectif, string> = {
   REALISATION: "Réalisation validée",
 };
 
+function estAutoValidee(type: TypeObjectif, niveau: number): boolean {
+  return type === "COMPETENCE" && !competenceSoumiseAEvaluation(niveau);
+}
+
 export function statutValidant(
   type: TypeObjectif,
   niveau: number,
 ): StatutJustification {
-  return type === "COMPETENCE" && !competenceSoumiseAEvaluation(niveau)
-    ? "AUTO_VALIDEE"
-    : "VALIDEE";
+  return estAutoValidee(type, niveau) ? "AUTO_VALIDEE" : "VALIDEE";
 }
 
-export function filtreJustificationsValidantes(niveau: number) {
-  return {
-    OR: [
-      {
-        statut: statutValidant("COMPETENCE", niveau),
-        objectif: { type: "COMPETENCE" as const },
-      },
-      {
-        statut: statutValidant("REALISATION", niveau),
-        objectif: { type: "REALISATION" as const },
-      },
-    ],
-  };
+export function justificationALaSoumission(
+  type: TypeObjectif,
+  niveau: number,
+  maintenant: Date,
+): {
+  statut: StatutJustification;
+  valideeAt: Date | null;
+  soumiseAt: Date | null;
+} {
+  return estAutoValidee(type, niveau)
+    ? { statut: "AUTO_VALIDEE", valideeAt: maintenant, soumiseAt: null }
+    : { statut: "SOUMISE", valideeAt: null, soumiseAt: maintenant };
+}
+
+const PREFIXE_ID_TEMPORAIRE = "temp-";
+
+export function creerIdTemporaire(horodatage: number): string {
+  return `${PREFIXE_ID_TEMPORAIRE}${horodatage}`;
+}
+
+export function estIdTemporaire(id: string): boolean {
+  return id.startsWith(PREFIXE_ID_TEMPORAIRE);
+}
+
+export function estJustificationValidante(
+  justification: { statut: StatutJustification; type: TypeObjectif },
+  niveau: number,
+): boolean {
+  return justification.statut === statutValidant(justification.type, niveau);
+}
+
+export type EtatDossier = { estComplet: boolean; estValidee: boolean };
+
+export function estAValider({ estComplet, estValidee }: EtatDossier): boolean {
+  return estComplet && !estValidee;
+}
+
+export function refusDeValidation(input: {
+  type: TypeEtapeAObtenir;
+  aLeDroit: boolean;
+  peutTraiterCeChef: boolean;
+  etat: EtatDossier;
+}): string | null {
+  const { type, aLeDroit, peutTraiterCeChef, etat } = input;
+
+  if (!aLeDroit) {
+    return messageRefusValidation(type);
+  }
+
+  if (!peutTraiterCeChef) {
+    return MESSAGE_AUTO_VALIDATION;
+  }
+
+  if (estAValider(etat)) {
+    return null;
+  }
+
+  return etat.estValidee
+    ? MESSAGE_REVALIDATION_REFUSEE
+    : MESSAGE_DOSSIER_INCOMPLET;
 }
 
 type ObjectifValide = { chefId: string; type: TypeObjectif };

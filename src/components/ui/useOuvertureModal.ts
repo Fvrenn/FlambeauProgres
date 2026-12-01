@@ -9,8 +9,12 @@ import {
   type EtatModal,
 } from "@/lib/ouverture-modal";
 
-export function useOuvertureModal<Cible>() {
-  const [etat, setEtat] = useState<EtatModal<Cible>>(ETAT_MODAL_FERMEE);
+export function useOuvertureModal<Cible>(cibleInitiale?: Cible) {
+  const [etat, setEtat] = useState<EtatModal<Cible>>(() =>
+    cibleInitiale === undefined
+      ? ETAT_MODAL_FERMEE
+      : ouvrirModal(ETAT_MODAL_FERMEE, cibleInitiale),
+  );
 
   return {
     ...etat,

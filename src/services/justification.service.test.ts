@@ -20,10 +20,11 @@ vi.mock("@/lib/prisma", () => {
 });
 
 vi.mock("@/services/etape.service", () => ({
-  EtapeService: {
-    estAccessiblePourChef: vi.fn(),
-    estValideePourChef: vi.fn(),
-  },
+  EtapeService: { verifierAcces: vi.fn() },
+}));
+
+vi.mock("@/services/dossier.service", () => ({
+  estValideePourChef: vi.fn(),
 }));
 
 vi.mock("@/services/prevenir.service", () => ({
@@ -31,7 +32,9 @@ vi.mock("@/services/prevenir.service", () => ({
   supprimerPourEvaluateurs: vi.fn(),
 }));
 
+import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";
 import { prisma } from "@/lib/prisma";
+import { estValideePourChef } from "@/services/dossier.service";
 import { EtapeService } from "@/services/etape.service";
 import { JustificationService } from "@/services/justification.service";
 import {
@@ -41,6 +44,7 @@ import {
 
 const db = vi.mocked(prisma, true);
 const etapeService = vi.mocked(EtapeService, true);
+const lireValidee = vi.mocked(estValideePourChef);
 const prevenirDe = vi.mocked(prevenir);
 const supprimer = vi.mocked(supprimerPourEvaluateurs);
 
@@ -50,13 +54,18 @@ beforeEach(() => {
     cb(db),
   );
   db.message.create.mockResolvedValue({ id: "m1" } as never);
-  etapeService.estAccessiblePourChef.mockResolvedValue(true);
-  etapeService.estValideePourChef.mockResolvedValue(false);
+  etapeService.verifierAcces.mockResolvedValue({ success: true });
+  lireValidee.mockResolvedValue(false);
 });
 
 describe("JustificationService - étape verrouillée", () => {
+  const refus = {
+    success: false as const,
+    error: MESSAGES_REFUS_ACCES["specialite-manquante"],
+  };
+
   beforeEach(() => {
-    etapeService.estAccessiblePourChef.mockResolvedValue(false);
+    etapeService.verifierAcces.mockResolvedValue(refus);
   });
 
   it("refuse une compétence d'une étape verrouillée", async () => {
@@ -75,10 +84,7 @@ describe("JustificationService - étape verrouillée", () => {
       contenu: "txt",
     });
 
-    expect(result).toEqual({
-      success: false,
-      error: "Cette étape n'est pas encore débloquée",
-    });
+    expect(result).toEqual(refus);
     expect(db.justification.create).not.toHaveBeenCalled();
     expect(db.justification.update).not.toHaveBeenCalled();
   });
@@ -442,7 +448,7 @@ describe("JustificationService.annuler", () => {
     db.justification.findUnique.mockResolvedValue(
       justification("AUTO_VALIDEE", "COMPETENCE") as never,
     );
-    etapeService.estValideePourChef.mockResolvedValue(true);
+    lireValidee.mockResolvedValue(true);
 
     const result = await JustificationService.annuler({
       chefId: "c1",

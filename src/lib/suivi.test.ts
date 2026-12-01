@@ -10,6 +10,8 @@ import {
   versCsvARemettre,
 } from "@/lib/suivi";
 
+const MAINTENANT = new Date("2026-11-05T12:00:00Z");
+
 describe("joursDepuis", () => {
   it("compte les jours entiers écoulés", () => {
     expect(
@@ -32,9 +34,9 @@ describe("joursDepuis", () => {
 
 describe("syntheseParEtape", () => {
   const etapes = [
-    { id: "e1", name: "Cuisine", niveau: 2 },
-    { id: "e2", name: "Nature", niveau: 2 },
-    { id: "e3", name: "Formateur", niveau: 3 },
+    { id: "e1", name: "Cuisine", niveau: 2, type: "ETAPE2" as const },
+    { id: "e2", name: "Nature", niveau: 2, type: "ETAPE2" as const },
+    { id: "e3", name: "Formateur", niveau: 3, type: "ETAPE3" as const },
   ];
 
   it("compte chaque élément en attente sur son étape", () => {
@@ -42,7 +44,7 @@ describe("syntheseParEtape", () => {
       syntheseParEtape(etapes, {
         aEvaluer: [{ etape: { id: "e1" } }, { etape: { id: "e1" } }],
         enAttenteDuChef: [{ etape: { id: "e3" } }],
-        aValider: [{ etapeId: "e1" }],
+        aValider: [{ etape: { id: "e1" } }],
       }),
     ).toEqual([
       { ...etapes[0], aEvaluer: 2, enAttenteDuChef: 0, aValider: 1 },
@@ -123,9 +125,22 @@ describe("lignesEnAttente", () => {
     image: null,
     groupe: "COLMAR",
   };
-  const cuisine = { id: "e2", name: "Cuisine", niveau: 2 };
-  const formateur = { id: "e3", name: "Formateur", niveau: 3 };
-  const justification = (id: string, etape: typeof cuisine) => ({
+  const cuisine = {
+    id: "e2",
+    name: "Cuisine",
+    niveau: 2,
+    type: "ETAPE2" as const,
+  };
+  const formateur = {
+    id: "e3",
+    name: "Formateur",
+    niveau: 3,
+    type: "ETAPE3" as const,
+  };
+  const justification = (
+    id: string,
+    etape: typeof cuisine | typeof formateur,
+  ) => ({
     id,
     soumiseAt: new Date("2026-11-01T10:00:00Z"),
     updatedAt: new Date("2026-11-03T10:00:00Z"),
@@ -134,14 +149,13 @@ describe("lignesEnAttente", () => {
     objectif: { code: "C1", description: "Cuisiner" },
   });
   const enAttente = {
-    etapes: [cuisine, formateur],
     aEvaluer: [justification("j1", cuisine)],
     enAttenteDuChef: [justification("j2", formateur)],
-    aValider: [{ chef, etapeId: "e3" }],
+    aValider: [{ chef, etape: formateur }],
   };
 
   it("réunit les trois listes avec leur ancienneté", () => {
-    const lignes = lignesEnAttente(enAttente, "referent");
+    const lignes = lignesEnAttente(enAttente, "referent", MAINTENANT);
 
     expect(
       lignes.map(({ type, objet, depuis }) => [type, objet, depuis]),
@@ -152,20 +166,79 @@ describe("lignesEnAttente", () => {
     ]);
   });
 
+  it("donne l'ancienneté en jours de chaque ligne, sans date pour un dossier complet", () => {
+    const lignes = lignesEnAttente(enAttente, "referent", MAINTENANT);
+
+    expect(lignes.map(({ jours }) => jours)).toEqual([4, 2, null]);
+  });
+
   it("donne au référent un lien vers chaque élément de ses étapes", () => {
-    expect(lignesEnAttente(enAttente, "referent")[0].lien).toBe(
+    expect(lignesEnAttente(enAttente, "referent", MAINTENANT)[0].lien).toBe(
       "/referent/dashboard?etapeId=e2&justification=j1",
     );
   });
 
   it("n'ouvre à l'encadrement que l'Étape 3, qui se traite dans son espace", () => {
-    const lignes = lignesEnAttente(enAttente, "coordination");
+    const lignes = lignesEnAttente(enAttente, "coordination", MAINTENANT);
 
     expect(lignes.map(({ lien }) => lien)).toEqual([
       null,
       "/coordination/validations?justification=j2",
       "/coordination/dossier?chefId=c1&etapeId=e3",
     ]);
+  });
+});
+
+describe("lignesEnAttente — ADR-0004 cas 7 : une Étape 2 vue de la Commission et de la Coordination", () => {
+  const chef = {
+    id: "c1",
+    name: "Jean",
+    email: "jean@x.fr",
+    image: null,
+    groupe: null,
+  };
+  const cuisine = {
+    id: "e2",
+    name: "Cuisine",
+    niveau: 2,
+    type: "ETAPE2" as const,
+  };
+  const justification = (id: string) => ({
+    id,
+    soumiseAt: new Date("2026-11-01T10:00:00Z"),
+    updatedAt: new Date("2026-11-03T10:00:00Z"),
+    chef,
+    etape: cuisine,
+    objectif: { code: "C1", description: "Cuisiner" },
+  });
+  const uneLigneDeChaqueSorte = {
+    aEvaluer: [justification("j1")],
+    enAttenteDuChef: [justification("j2")],
+    aValider: [{ chef, etape: cuisine }],
+  };
+
+  it.each(["commission", "coordination"] as const)(
+    "montre les trois sortes de lignes d'une Étape 2 dans l'espace %s, sans lien",
+    (espace) => {
+      const lignes = lignesEnAttente(uneLigneDeChaqueSorte, espace, MAINTENANT);
+
+      expect(lignes.map(({ type }) => type)).toEqual([
+        "a-evaluer",
+        "attente-chef",
+        "a-valider",
+      ]);
+      expect(lignes.map(({ lien }) => lien)).toEqual([null, null, null]);
+    },
+  );
+
+  it("garde les trois liens ouverts pour le référent de cette Étape 2", () => {
+    const lignes = lignesEnAttente(
+      uneLigneDeChaqueSorte,
+      "referent",
+      MAINTENANT,
+    );
+
+    expect(lignes.every(({ lien }) => lien !== null)).toBe(true);
   });
 });
 

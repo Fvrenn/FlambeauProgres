@@ -173,9 +173,11 @@ d'une justification, les lignes 32 à 35 sur les champs envoyés au navigateur, 
 | 36 | `validerEtape2` ou `validerEtape3` (deux encadrants sur la même page de validation, ou appel direct) | refus ; `valideeParId`, `valideeAt` et `origine` intacts ; aucune notification ni email au chef |
 | 37 | dernière pièce d'un dossier évaluée alors que l'étape est déjà validée pour ce chef (étape auto-déclarée sur la plateforme, objectif ajouté après coup) | « Dossier prêt à valider » n'est **pas** envoyé au Coordinateur National (ADR-0006, évènement 2) |
 
-Règle écrite le 01/12/2026 : l'écran l'applique déjà (`chargerDossier` bloque la validation), **le service ne
-l'applique pas encore** (`validerEtape2/3` et l'envoi de « Dossier prêt à valider »). Elle est à prouver par un
-test qui échoue puis à corriger en zone 4 (`docs/refacto-qualite.md`, bugs 1 et 2).
+Règle écrite le 01/12/2026, **appliquée par le service depuis la zone 4** (`validerEtape2/3`, `autoValiderJalon`
+et l'envoi de « Dossier prêt à valider »), prouvée par des tests écrits d'abord (`docs/refacto-qualite.md`, bugs 1
+et 2). L'écran et le service refusent avec **la même fonction** (`refusDeValidation`, `lib/justification.ts`), donc
+avec le même texte et la même priorité : pas le droit, puis son propre dossier, puis étape déjà validée, puis
+dossier incomplet.
 
 La ligne 21 vaut aussi pour le périmètre de `/referent/suivi`, qui lit la même liste ; ce branchement
 de page n'est pas testable automatiquement (pas de rendu de page en test) et reste à vérifier à la main.

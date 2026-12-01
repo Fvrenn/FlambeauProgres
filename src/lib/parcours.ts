@@ -16,6 +16,26 @@ export type ContexteParcours = {
   etapesValidees: Set<string>;
 };
 
+export type MotifRefus =
+  | "niveau-bloque"
+  | "specialite-manquante"
+  | "specialite-de-l-expert-manquante"
+  | "livret-servir-non-lu";
+
+export type Accessibilite =
+  | { accessible: true }
+  | { accessible: false; motif: MotifRefus };
+
+const ACCESSIBLE: Accessibilite = { accessible: true };
+
+export const MESSAGES_REFUS_ACCES: Record<MotifRefus, string> = {
+  "niveau-bloque": "Tu dois d'abord valider l'étape précédente",
+  "specialite-manquante": "Tu dois d'abord valider une spécialité",
+  "specialite-de-l-expert-manquante":
+    "Tu dois d'abord valider la spécialité de ce profil",
+  "livret-servir-non-lu": "Tu dois d'abord lire le livret « Servir »",
+};
+
 export const NIVEAU_SPECIALITES = 2;
 export const NIVEAU_PROFILS = 3;
 
@@ -114,34 +134,50 @@ export function estProfilExpert(etape: {
   return Boolean(etape.specialiteId);
 }
 
-export function etapeEstAccessible(
+export function accessibilite(
   etape: EtapeParcours,
   contexte: ContexteParcours,
-): boolean {
-  const { niveauMax, specialiteValidee, jalonProfilsValide, etapesValidees } =
-    contexte;
-
-  if (etapesValidees.has(etape.id)) {
-    return true;
+): Accessibilite {
+  if (contexte.etapesValidees.has(etape.id)) {
+    return ACCESSIBLE;
   }
 
-  if (!etapeEstDebloquee(etape.niveau, niveauMax)) {
-    return false;
+  if (!etapeEstDebloquee(etape.niveau, contexte.niveauMax)) {
+    return refus("niveau-bloque");
   }
 
   if (etape.niveau < NIVEAU_PROFILS) {
-    return true;
+    return ACCESSIBLE;
   }
 
   if (etape.type === "JALON") {
-    return specialiteValidee;
+    return contexte.specialiteValidee
+      ? ACCESSIBLE
+      : refus("specialite-manquante");
   }
+
+  return accessibiliteProfil(etape, contexte);
+}
+
+function accessibiliteProfil(
+  etape: EtapeParcours,
+  contexte: ContexteParcours,
+): Accessibilite {
+  const { specialiteValidee, jalonProfilsValide, etapesValidees } = contexte;
 
   if (etape.specialiteId) {
-    return etapesValidees.has(etape.specialiteId) && jalonProfilsValide;
+    if (!etapesValidees.has(etape.specialiteId)) {
+      return refus("specialite-de-l-expert-manquante");
+    }
+  } else if (!specialiteValidee) {
+    return refus("specialite-manquante");
   }
 
-  return specialiteValidee && jalonProfilsValide;
+  return jalonProfilsValide ? ACCESSIBLE : refus("livret-servir-non-lu");
+}
+
+function refus(motif: MotifRefus): Accessibilite {
+  return { accessible: false, motif };
 }
 
 export function estJalonBloquant(etape: {

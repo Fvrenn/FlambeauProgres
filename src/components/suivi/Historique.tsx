@@ -14,7 +14,7 @@ import { Icon } from "@/lib/icons";
 import { parGroupe } from "@/lib/suivi";
 import { ConfirmPopover, EtatVide } from "@/components/ui";
 
-export type RemisePassee = {
+type RemisePassee = {
   id: string;
   nom: string;
   date: Date;

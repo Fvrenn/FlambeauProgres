@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChefAReviser } from "@/types";
+import type { DossierAValider } from "@/types";
 import type { EspaceSuivi } from "@/lib/espaces-suivi";
 
 import React from "react";
@@ -14,8 +14,8 @@ import { BoutonOuvrirLigne } from "@/components/admin/BoutonOuvrirLigne";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
 import { Avatar, Card, CardBody, EtatVide } from "@/components/ui";
 
-type ChefsAReviserListProps = {
-  chefs: ChefAReviser[];
+type DossiersAValiderListProps = {
+  dossiers: DossierAValider[];
   espace: EspaceSuivi;
 };
 
@@ -26,13 +26,13 @@ const columns: Column[] = [
   { key: "actions", label: "ACTIONS" },
 ];
 
-export default function ChefsAReviserList({
-  chefs,
+export default function DossiersAValiderList({
+  dossiers,
   espace,
-}: ChefsAReviserListProps) {
+}: DossiersAValiderListProps) {
   const router = useRouter();
 
-  if (chefs.length === 0) {
+  if (dossiers.length === 0) {
     return (
       <EtatVide
         icone="solar:verified-check-linear"
@@ -41,17 +41,17 @@ export default function ChefsAReviserList({
     );
   }
 
-  const data = chefs.map(({ chef, etapeId, etapeName }) => ({
+  const data = dossiers.map(({ chef, etape }) => ({
     ...chef,
-    id: `${etapeId}-${chef.id}`,
+    id: `${etape.id}-${chef.id}`,
     chefId: chef.id,
     chefName: chef.name,
     chefEmail: chef.email,
-    etapeId,
-    etapeName,
+    etapeId: etape.id,
+    etapeName: etape.name,
   }));
 
-  const reviseHref = (dossier: (typeof data)[number]) =>
+  const hrefDuDossier = (dossier: (typeof data)[number]) =>
     lienDossier(espace, dossier.chefId, dossier.etapeId);
 
   const renderCell = (chef: (typeof data)[number], columnKey: React.Key) => {
@@ -79,7 +79,7 @@ export default function ChefsAReviserList({
         return (
           <BoutonOuvrirLigne
             label="Réviser le dossier"
-            onOuvrir={() => router.push(reviseHref(chef))}
+            onOuvrir={() => router.push(hrefDuDossier(chef))}
           />
         );
       default:
@@ -98,7 +98,7 @@ export default function ChefsAReviserList({
           onRowAction={(key) => {
             const chef = data.find((item) => item.id === key);
 
-            if (chef) router.push(reviseHref(chef));
+            if (chef) router.push(hrefDuDossier(chef));
           }}
         />
       </div>
@@ -109,7 +109,7 @@ export default function ChefsAReviserList({
             key={chef.id}
             isPressable
             className="w-full"
-            onClick={() => router.push(reviseHref(chef))}
+            onClick={() => router.push(hrefDuDossier(chef))}
           >
             <CardBody className="flex-row items-center gap-3">
               <Avatar name={chef.name} size="md" src={chef.image} />

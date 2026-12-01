@@ -76,7 +76,9 @@ Ce qu'un chef dépose pour un objectif, avec son texte, ses fichiers et son stat
 
 **Dossier** :
 L'ensemble du travail d'un chef sur une étape — tous ses objectifs et leurs justifications — vu
-par un encadrant. Il est **complet** quand toutes les compétences et réalisations sont validées.
+par un encadrant. Il est **complet** quand toutes les compétences et réalisations sont validées, et
+**à valider** quand il est complet et que l'étape n'est pas déjà validée pour ce chef : une étape
+validée ne se revalide pas.
 _Éviter_ : révision, revue
 
 **Évaluer** :

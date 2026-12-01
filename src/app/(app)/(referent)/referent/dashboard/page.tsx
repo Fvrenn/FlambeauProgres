@@ -36,7 +36,7 @@ export default async function ReferentDashboardPage({
   }
 
   const [
-    { chefsAReviser, justificationsAValider, justificationsEnAttente },
+    { dossiersAValider, justificationsAValider, justificationsEnAttente },
     signature,
     justificationCiblee,
   ] = await Promise.all([
@@ -52,8 +52,8 @@ export default async function ReferentDashboardPage({
       <RafraichissementArrierePlan />
       <RafraichissementSurNotification signature={signature} />
       <ReferentDashboardClient
-        chefsAReviser={chefsAReviser}
         description="Justifications et dossiers complets de vos chefs à traiter."
+        dossiersAValider={dossiersAValider}
         espace="referent"
         justificationCiblee={justificationCiblee}
         justificationsAValider={justificationsAValider}

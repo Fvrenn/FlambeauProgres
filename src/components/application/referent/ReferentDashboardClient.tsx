@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChefAReviser, JustificationSuivie } from "@/types";
+import type { DossierAValider, JustificationSuivie } from "@/types";
 import type { EspaceSuivi } from "@/lib/espaces-suivi";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import ReferentValidationModal, {
 } from "./ReferentValidationModal";
 import ReferentTabs, { type OngletReferent } from "./ReferentTabs";
 import JustificationsPanel from "./panels/JustificationsPanel";
-import RevisionPanel from "./panels/RevisionPanel";
+import DossiersAValiderList from "./DossiersAValiderList";
 
 import {
   CLASSES_MASQUE_SUR_MOBILE,
@@ -25,7 +25,7 @@ interface ReferentDashboardClientProps {
   description: string;
   justificationsAValider?: JustificationSuivie[];
   justificationsEnAttente?: JustificationSuivie[];
-  chefsAReviser?: ChefAReviser[];
+  dossiersAValider?: DossierAValider[];
   justificationCiblee: JustificationSuivie | null;
   viewer: DiscussionViewer;
   peutEvaluer: boolean;
@@ -37,7 +37,7 @@ export default function ReferentDashboardClient({
   description,
   justificationsAValider,
   justificationsEnAttente,
-  chefsAReviser,
+  dossiersAValider,
   justificationCiblee,
   viewer,
   peutEvaluer,
@@ -51,7 +51,7 @@ export default function ReferentDashboardClient({
     ...(justificationsEnAttente && {
       "attente-du-chef": justificationsEnAttente.length,
     }),
-    ...(chefsAReviser && { "a-reviser": chefsAReviser.length }),
+    ...(dossiersAValider && { "a-reviser": dossiersAValider.length }),
   };
   const onglets = Object.keys(compteurs) as OngletReferent[];
   const [activeTab, setActiveTab] = useState<OngletReferent>(onglets[0]);
@@ -104,8 +104,8 @@ export default function ReferentDashboardClient({
         onJustificationClick={handleJustificationClick}
       />
     ),
-    "a-reviser": chefsAReviser && (
-      <RevisionPanel chefs={chefsAReviser} espace={espace} />
+    "a-reviser": dossiersAValider && (
+      <DossiersAValiderList dossiers={dossiersAValider} espace={espace} />
     ),
   };
 
@@ -137,12 +137,12 @@ export default function ReferentDashboardClient({
             onSelect={() => setActiveTab("attente-du-chef")}
           />
         )}
-        {chefsAReviser && (
+        {dossiersAValider && (
           <StatCard
             icon="solar:verified-check-linear"
             label="Dossiers complets à réviser"
-            tone={chefsAReviser.length > 0 ? "warning" : "success"}
-            value={chefsAReviser.length}
+            tone={dossiersAValider.length > 0 ? "warning" : "success"}
+            value={dossiersAValider.length}
             onSelect={() => setActiveTab("a-reviser")}
           />
         )}

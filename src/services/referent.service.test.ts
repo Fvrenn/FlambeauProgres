@@ -15,85 +15,81 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/services/etape.service", () => ({
-  EtapeService: { estDossierComplet: vi.fn(), estValideePourChef: vi.fn() },
+vi.mock("@/services/dossier.service", () => ({
+  getEtatDossier: vi.fn(),
+  getDossiersAValider: vi.fn(),
 }));
 
 import { prisma } from "@/lib/prisma";
-import { EtapeService } from "@/services/etape.service";
+import {
+  getDossiersAValider,
+  getEtatDossier,
+} from "@/services/dossier.service";
 import {
   MESSAGE_AUTO_VALIDATION,
   MESSAGE_DOSSIER_INCOMPLET,
+  MESSAGE_REVALIDATION_REFUSEE,
 } from "@/lib/justification";
 import { messageRefusValidation } from "@/lib/roles";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 import {
   JUSTIFICATION_SUIVIE_INCLUDE,
-  MESSAGE_ETAPE_VALIDEE,
   ReferentService,
 } from "@/services/referent.service";
 
 const db = vi.mocked(prisma, true);
-const etapeService = vi.mocked(EtapeService, true);
+const lireEtat = vi.mocked(getEtatDossier);
+const lireDossiersAValider = vi.mocked(getDossiersAValider);
 const referent = { id: "ref1", role: "REFERENT" as const };
 
 function etapeEnBase(type: TypeEtape, estAssigne = true) {
   db.etape.findUnique.mockImplementation((async (args: {
     select?: { type?: boolean };
-  }) => (args.select?.type ? { type } : { id: "e1", name: "Étape" })) as never);
+  }) =>
+    args.select?.type
+      ? { type }
+      : { id: "e1", name: "Étape", niveau: 2 }) as never);
   db.etapeReferent.findFirst.mockResolvedValue(
     (estAssigne ? { id: "a1" } : null) as never,
   );
 }
 
+const etapeDuDashboard = {
+  id: "e1",
+  name: "Étape",
+  niveau: 2,
+  type: "ETAPE2" as const,
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
-  db.objectif.groupBy.mockResolvedValue([
-    { type: "COMPETENCE", _count: { id: 1 } },
-    { type: "REALISATION", _count: { id: 1 } },
-  ] as never);
-  db.justification.findMany.mockImplementation((async (args: {
-    select?: unknown;
-  }) =>
-    args.select
-      ? [
-          { chefId: "complet", objectif: { type: "COMPETENCE" } },
-          { chefId: "complet", objectif: { type: "REALISATION" } },
-          { chefId: "dejaValide", objectif: { type: "COMPETENCE" } },
-          { chefId: "dejaValide", objectif: { type: "REALISATION" } },
-          { chefId: "incomplet", objectif: { type: "COMPETENCE" } },
-        ]
-      : []) as never);
-  db.chefEtapeStatut.findMany.mockResolvedValue([
-    { chefId: "dejaValide" },
-  ] as never);
-  db.etape.findUnique.mockResolvedValue({ niveau: 2 } as never);
+  db.etape.findUnique.mockResolvedValue(etapeDuDashboard as never);
   db.user.findMany.mockResolvedValue([] as never);
   db.objectif.findMany.mockResolvedValue([] as never);
-  etapeService.estValideePourChef.mockResolvedValue(false);
+  db.justification.findMany.mockResolvedValue([] as never);
+  lireDossiersAValider.mockResolvedValue([]);
+  lireEtat.mockResolvedValue({ estComplet: false, estValidee: false });
 });
 
 describe("ReferentService.getDashboard", () => {
-  it("ne propose à la révision que les chefs complets pas encore validés", async () => {
-    await ReferentService.getDashboard("e1");
+  it("demande les dossiers à valider de l'étape, avec son niveau et son type", async () => {
+    const dossier = { chef: { id: "complet" }, etape: etapeDuDashboard };
 
-    expect(db.user.findMany).toHaveBeenCalledTimes(1);
-    expect(db.user.findMany).toHaveBeenCalledWith({
-      where: { id: { in: ["complet"] } },
-      select: USER_RESUME_SELECT,
-    });
-  });
-
-  it("ne cherche aucun chef quand personne n'est à réviser", async () => {
-    db.chefEtapeStatut.findMany.mockResolvedValue([
-      { chefId: "complet" },
-      { chefId: "dejaValide" },
-    ] as never);
+    lireDossiersAValider.mockResolvedValue([dossier] as never);
 
     const dashboard = await ReferentService.getDashboard("e1");
 
-    expect(dashboard.chefsAReviser).toEqual([]);
-    expect(db.user.findMany).not.toHaveBeenCalled();
+    expect(lireDossiersAValider).toHaveBeenCalledWith(etapeDuDashboard);
+    expect(dashboard.dossiersAValider).toEqual([dossier]);
+  });
+
+  it("ne cherche aucun dossier quand l'étape n'existe pas", async () => {
+    db.etape.findUnique.mockResolvedValue(null as never);
+
+    const dashboard = await ReferentService.getDashboard("absente");
+
+    expect(dashboard.dossiersAValider).toEqual([]);
+    expect(lireDossiersAValider).not.toHaveBeenCalled();
   });
 
   it("liste les réalisations en attente du chef, les plus anciennes d'abord", async () => {
@@ -110,7 +106,7 @@ describe("ReferentService.getDashboard", () => {
 describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-0001)", () => {
   beforeEach(() => {
     db.user.findUnique.mockResolvedValue({ id: "c1" } as never);
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
   });
 
   it.each(CAS_DROITS_ADR_0001)(
@@ -166,7 +162,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
     expect(dossier.success).toBe(false);
     expect(db.user.findUnique).not.toHaveBeenCalled();
     expect(db.objectif.findMany).not.toHaveBeenCalled();
-    expect(etapeService.estDossierComplet).not.toHaveBeenCalled();
+    expect(lireEtat).not.toHaveBeenCalled();
   });
 
   it("refuse un dossier d'Étape 3 dans l'espace des Étapes 2, même à un admin", async () => {
@@ -238,7 +234,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
   });
 
   it("ADR-0001 ligne 33 : ne charge que le résumé du chef et l'identité de l'étape", async () => {
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
 
     const dossier = await ReferentService.chargerDossier(demande);
 
@@ -248,7 +244,11 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
     });
     expect(db.etape.findUnique).toHaveBeenCalledWith({
       where: { id: "e1" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, niveau: true },
+    });
+    expect(dossier.success && dossier.data.etape).toEqual({
+      id: "e1",
+      name: "Étape",
     });
     expect(dossier.success && dossier.data.peutValider).toBe(true);
   });
@@ -264,7 +264,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
   });
 
   it("bloque la validation tant que le dossier est incomplet", async () => {
-    etapeService.estDossierComplet.mockResolvedValue(false);
+    lireEtat.mockResolvedValue({ estComplet: false, estValidee: false });
 
     const dossier = await ReferentService.chargerDossier(demande);
 
@@ -275,7 +275,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
   });
 
   it("ADR-0001 ligne 15 : un référent assigné ouvre son propre dossier, selon les lignes 1 à 14", async () => {
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
     db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
 
     const dossier = await ReferentService.chargerDossier({
@@ -287,7 +287,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
   });
 
   it("ADR-0001 ligne 15 : bloque la validation de son propre dossier", async () => {
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
     db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
 
     const dossier = await ReferentService.chargerDossier({
@@ -302,7 +302,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
   });
 
   it("ADR-0001 ligne 16 : laisse un admin valider son propre dossier", async () => {
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
     db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
 
     const dossier = await ReferentService.chargerDossier({
@@ -316,7 +316,7 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
 
   it("ADR-0001 ligne 16 : laisse un admin valider son propre dossier d'Étape 3", async () => {
     etapeEnBase("ETAPE3");
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
     db.user.findUnique.mockResolvedValue({ id: "admin1" } as never);
 
     const dossier = await ReferentService.chargerDossier({
@@ -330,20 +330,34 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
   });
 
   it("bloque la validation d'une étape déjà validée", async () => {
-    etapeService.estDossierComplet.mockResolvedValue(true);
-    etapeService.estValideePourChef.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: true });
 
     const dossier = await ReferentService.chargerDossier(demande);
 
     expect(dossier.success && dossier.data.peutValider).toBe(false);
     expect(dossier.success && dossier.data.refusValidation).toBe(
-      MESSAGE_ETAPE_VALIDEE,
+      MESSAGE_REVALIDATION_REFUSEE,
+    );
+  });
+
+  it("dit d'abord que l'acteur n'a pas le droit, même quand l'étape est déjà validée : le même texte que le refus du serveur", async () => {
+    etapeEnBase("ETAPE3");
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: true });
+
+    const dossier = await ReferentService.chargerDossier({
+      ...demande,
+      acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
+      type: "ETAPE3",
+    });
+
+    expect(dossier.success && dossier.data.refusValidation).toBe(
+      messageRefusValidation("ETAPE3"),
     );
   });
 
   it("ADR-0001 ligne 12 : ne laisse pas valider la Commission sur l'Étape 3, qu'elle ouvre et évalue seulement", async () => {
     etapeEnBase("ETAPE3");
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
 
     const dossier = await ReferentService.chargerDossier({
       ...demande,

@@ -41,6 +41,7 @@ export default function ContentAction({
   const contentMap: Record<string, React.ReactNode> = {
     objectif: (
       <ObjectifPanel
+        key={targetSubTab ?? ""}
         selectedEtape={selectedEtape}
         targetSubTab={targetSubTab}
         viewer={viewer}

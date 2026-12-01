@@ -8,7 +8,7 @@ import Image from "next/image";
 import AssignationModal from "./_components/AssignationModal";
 
 import { Icon } from "@/lib/icons";
-import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import { Avatar, PageEntete, PageEnveloppe } from "@/components/ui";
 
 type AssignationsClientPageProps = {

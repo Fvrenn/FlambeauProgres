@@ -10,8 +10,7 @@ import { SuiviOnglets } from "./SuiviOnglets";
 
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { PageEntete, PageEnveloppe } from "@/components/ui";
-import { joursDepuis, lignesEnAttente, syntheseParEtape } from "@/lib/suivi";
-import { SuiviService } from "@/services/suivi.service";
+import { getSuivi } from "@/services/suivi-espace.service";
 
 type SuiviValidationsProps = {
   perimetre: PerimetreSuivi;
@@ -28,17 +27,7 @@ export async function SuiviValidations({
   description,
   statistiques,
 }: SuiviValidationsProps) {
-  const [enAttente, aRemettre, remises, remisesExistantes] = await Promise.all([
-    SuiviService.getEnAttente(perimetre),
-    SuiviService.getARemettre(perimetre),
-    SuiviService.getRemises(perimetre),
-    peutGerer ? SuiviService.getRemisesExistantes() : [],
-  ]);
-  const maintenant = new Date();
-  const lignes = lignesEnAttente(enAttente, espace).map((ligne) => ({
-    ...ligne,
-    jours: ligne.depuis ? joursDepuis(ligne.depuis, maintenant) : null,
-  }));
+  const suivi = await getSuivi({ espace, perimetre, peutGerer });
 
   return (
     <>
@@ -49,27 +38,19 @@ export async function SuiviValidations({
         <SuiviOnglets
           aRemettre={
             <ARemettre
-              ecussons={aRemettre}
+              ecussons={suivi.aRemettre}
               peutGerer={peutGerer}
-              remisesExistantes={remisesExistantes}
+              remisesExistantes={suivi.remisesExistantes}
             />
           }
-          compteurs={{
-            aEvaluer: enAttente.aEvaluer.length,
-            enAttenteDuChef: enAttente.enAttenteDuChef.length,
-            aValider: enAttente.aValider.length,
-            aRemettre: aRemettre.length,
-          }}
+          compteurs={suivi.compteurs}
           enAttente={
-            <EnAttente
-              lignes={lignes}
-              synthese={syntheseParEtape(enAttente.etapes, enAttente)}
-            />
+            <EnAttente lignes={suivi.lignes} synthese={suivi.synthese} />
           }
           historique={
             <Historique
               peutGerer={peutGerer}
-              remises={remises}
+              remises={suivi.remises}
               statistiques={statistiques}
             />
           }

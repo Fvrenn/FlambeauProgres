@@ -64,4 +64,4 @@ Voir une ligne ne fait de personne un destinataire (règle 1) ni un évaluateur 
 | 4 | une étape sans destinataire existe | elle apparaît dans l'alerte de `/admin/dashboard` |
 | 5 | toutes les étapes pourvues | aucune alerte affichée |
 | 6 | Étape 3 dont il ne reste qu'une ligne d'assignation héritée, Commission vide (ADR-0006 ligne 26) | elle apparaît dans l'alerte : une Étape 3 n'a pas d'assignation, la ligne n'est pas lue |
-| 7 | Étape 2 avec une justification à évaluer, une en attente du chef et un dossier complet, dans le suivi de la Commission ou de la Coordination | les trois lignes sont présentes, sans lien (zone 4 : le test de `lib/suivi.test.ts` ne couvre aujourd'hui que la justification à évaluer) |
+| 7 | Étape 2 avec une justification à évaluer, une en attente du chef et un dossier complet, dans le suivi de la Commission ou de la Coordination | les trois lignes sont présentes, sans lien (testé dans `lib/suivi.test.ts` et `services/suivi-espace.service.test.ts`, zone 4) |

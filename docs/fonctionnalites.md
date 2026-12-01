@@ -59,6 +59,13 @@ Ne s'affiche que si `accueilTermineAt` est vide.
       sans branche s'il n'en a pas.
 - [ ] Cliquer un écusson de la chemise sélectionne l'étape et ouvre ses objectifs.
 - [ ] Arriver avec `/?etape=<id>` ouvre directement l'étape correspondante.
+- [ ] **Arriver avec `/?justification=<id>`** (zone 4) ouvre l'étape de cette justification et sa fenêtre
+      (le fil si elle est envoyée), marque comme lues les notifications qui la concernent, et l'adresse de
+      la page est nettoyée (plus de `?justification=` dans la barre).
+- [ ] **Changer d'étape ramène à l'onglet « Objectif »** (zone 4). Un rafraîchissement automatique des
+      données (nouvelle notification) ne change plus l'onglet affiché : on reste sur « Notification » si
+      on y lisait.
+- [ ] Cliquer une notification de réalisation ouvre l'étape sur le sous-onglet « Réalisations » (zone 4).
 - [ ] L'onglet « Objectif » liste les compétences et réalisations de l'étape sélectionnée, avec leur
       statut.
 - [ ] Une étape verrouillée (jalon précédent non validé) n'est pas ouvrable.
@@ -94,6 +101,11 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 - [ ] Un fichier trop gros ou d'un type non autorisé est refusé avec un message lisible
       (`lib/fichiers.ts`).
 - [ ] Après envoi, le statut de l'objectif se met à jour sans rechargement de page.
+- [ ] **Ouvrir un objectif puis un autre** (zone 4) : le texte et le fichier du premier ne restent pas ;
+      rouvrir un objectif déjà envoyé réaffiche son texte.
+- [ ] Le statut affiché juste après l'envoi (« validée » ou « soumise ») est celui que le serveur enregistre
+      une fois la page rechargée : compétence sous le niveau 3 validée d'office, compétence du niveau 3 et
+      réalisation soumises (zone 4, règle unique `justificationALaSoumission`).
 - [ ] Annuler une justification déjà envoyée la retire (`annulerJustification`).
 - [ ] Une justification déjà validée ne peut plus être annulée.
 
@@ -110,7 +122,11 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 ### 1.5 Valider un jalon (`JalonBadge`, `validerJalon`)
 
 - [ ] Un jalon (étape de type jalon) se valide depuis le tableau de bord.
-- [ ] Un jalon déjà validé n'est plus validable.
+- [ ] Un jalon déjà validé n'est plus validable (zone 4 : l'appel direct répond « Tu as déjà validé cette
+      étape », il ne réécrit plus la date).
+- [ ] Sur un écran resté ouvert, un jalon ou une soumission refusés disent **pourquoi** (zone 4, textes de
+      `MESSAGES_REFUS_ACCES`) : « Tu dois d'abord valider l'étape précédente », « … une spécialité », « … la
+      spécialité de ce profil », « … lire le livret « Servir » ».
 - [ ] Une fois le jalon validé, les étapes qu'il débloquait deviennent accessibles
       (`lib/parcours.ts`).
 
@@ -194,6 +210,9 @@ assignées. Il garde tout le §1.
 - [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
       votre propre étape »), alors qu'un `ADMIN` le peut (il essaie l'app de bout en bout).
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
+- [ ] **Une étape déjà validée ne se revalide pas** (zone 4, ADR-0001 ligne 36) : avec deux onglets sur la
+      même page de validation, le second « Valider » répond « Cette étape est déjà validée pour ce chef » ;
+      le chef ne reçoit pas un second « Félicitations » et le nom du valideur ne change pas.
 - [ ] Une étape de niveau 3 n'est pas validable par un référent simple.
 
 ### 2.4 Suivi (`/referent/suivi`)
@@ -202,6 +221,8 @@ assignées. Il garde tout le §1.
 - [ ] Le périmètre est limité aux étapes assignées au référent.
 - [ ] Un référent simple **ne peut pas** marquer un écusson comme remis (droit réservé à
       `ROLES_GESTION_REMISES`).
+- [ ] **Dans « En attente », changer un filtre** (statut, groupe, recherche, clic sur une étape) **revient à la
+      page 1** de la liste (zone 4) ; les compteurs des onglets sont égaux au nombre de lignes de chaque sorte.
 
 ---
 
@@ -237,6 +258,9 @@ Accès : `COMMISSION_FORMATION` et `ADMIN` (`ROLES_ESPACE_COMMISSION`).
 - [ ] La section d'analyse des validations s'affiche (graphiques, classement des groupes, journal).
 - [ ] Les filtres de l'analyse modifient bien les graphiques.
 - [ ] Sans données, les graphiques affichent un état vide explicite (pas un cadre vide).
+- [ ] **Les lignes d'une Étape 2** (justification à évaluer, en attente du chef, dossier complet) restent
+      visibles dans « En attente », sans bouton d'ouverture (ADR-0004, précision du 01/12/2026) ; celles d'une
+      Étape 3 s'ouvrent dans l'espace de la Commission.
 
 ---
 
@@ -252,6 +276,11 @@ Accès : `COORDINATEUR_NATIONAL` et `ADMIN` (`ROLES_ESPACE_COORDINATION`).
 
 - [ ] La page liste les dossiers d'Étape 3 **entièrement évalués par la commission**, à valider.
 - [ ] Un dossier non entièrement évalué n'apparaît pas.
+- [ ] **« Dossier prêt à valider » n'est pas envoyé pour une étape déjà validée** (zone 4, ADR-0001 ligne
+      37) : un chef qui a déclaré un profil sur la plateforme (étape validée d'origine « plateforme ») et dont la
+      Commission évalue la dernière pièce ne déclenche ni notification ni email au Coordinateur.
+- [ ] Un chef dont l'étape est validée ne réapparaît pas dans cette liste, même si un objectif a été ajouté
+      ensuite.
 - [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification **et un email** (même
       texte que pour l'Étape 2, ADR-0006) et voit son étape validée ; le lien de l'email et le clic sur la
       notification ouvrent la fiche de cette étape.

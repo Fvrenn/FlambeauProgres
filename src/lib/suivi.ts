@@ -1,16 +1,18 @@
+import type { Etape } from "@prisma/client";
+
 import { tableauCsv } from "@/lib/csv";
 import {
   type EspaceSuivi,
   lienDiscussion,
   lienDossier,
 } from "@/lib/espaces-suivi";
-import { estNiveauEtape3 } from "@/lib/roles";
+import { estEtape3 } from "@/lib/roles";
 
 const UN_JOUR_MS = 24 * 60 * 60 * 1000;
 
 export const SANS_GROUPE = "Sans groupe";
 
-export type EtapeSuivie = { id: string; name: string; niveau: number };
+export type EtapeSuivie = Pick<Etape, "id" | "name" | "niveau" | "type">;
 
 export type LigneSynthese = EtapeSuivie & {
   aEvaluer: number;
@@ -35,6 +37,7 @@ export type LigneAttente = {
   etape: EtapeSuivie;
   objet: string;
   depuis: Date | null;
+  jours: number | null;
   lien: string | null;
 };
 
@@ -67,7 +70,7 @@ export function syntheseParEtape(
   enAttente: {
     aEvaluer: { etape: { id: string } }[];
     enAttenteDuChef: { etape: { id: string } }[];
-    aValider: { etapeId: string }[];
+    aValider: { etape: { id: string } }[];
   },
 ): LigneSynthese[] {
   const compter = (ids: string[]) =>
@@ -79,7 +82,7 @@ export function syntheseParEtape(
   const enAttenteDuChef = compter(
     enAttente.enAttenteDuChef.map(({ etape }) => etape.id),
   );
-  const aValider = compter(enAttente.aValider.map(({ etapeId }) => etapeId));
+  const aValider = compter(enAttente.aValider.map(({ etape }) => etape.id));
 
   return etapes
     .map((etape) => ({
@@ -141,16 +144,17 @@ export function versCsvARemettre(ecussons: EcussonARemettre[]): string {
 
 export function lignesEnAttente(
   enAttente: {
-    etapes: EtapeSuivie[];
     aEvaluer: JustificationEnAttente[];
     enAttenteDuChef: JustificationEnAttente[];
-    aValider: { chef: ChefSuivi; etapeId: string }[];
+    aValider: { chef: ChefSuivi; etape: EtapeSuivie }[];
   },
   espace: EspaceSuivi,
+  maintenant: Date,
 ): LigneAttente[] {
-  const etapes = new Map(enAttente.etapes.map((etape) => [etape.id, etape]));
   const ouvrable = (etape: EtapeSuivie) =>
-    espace === "referent" || estNiveauEtape3(etape.niveau);
+    espace === "referent" || estEtape3(etape.type);
+  const jours = (depuis: Date | null) =>
+    depuis ? joursDepuis(depuis, maintenant) : null;
   const justification =
     (type: TypeAttente, depuis: (j: JustificationEnAttente) => Date | null) =>
     (j: JustificationEnAttente): LigneAttente => ({
@@ -160,6 +164,7 @@ export function lignesEnAttente(
       etape: j.etape,
       objet: `${j.objectif.code} - ${j.objectif.description}`,
       depuis: depuis(j),
+      jours: jours(depuis(j)),
       lien: ouvrable(j.etape) ? lienDiscussion(espace, j.etape.id, j.id) : null,
     });
 
@@ -168,24 +173,15 @@ export function lignesEnAttente(
     ...enAttente.enAttenteDuChef.map(
       justification("attente-chef", (j) => j.updatedAt),
     ),
-    ...enAttente.aValider.flatMap(({ chef, etapeId }) => {
-      const etape = etapes.get(etapeId);
-
-      return etape
-        ? [
-            {
-              id: `a-valider-${etapeId}-${chef.id}`,
-              type: "a-valider" as const,
-              chef,
-              etape,
-              objet: "Dossier complet",
-              depuis: null,
-              lien: ouvrable(etape)
-                ? lienDossier(espace, chef.id, etapeId)
-                : null,
-            },
-          ]
-        : [];
-    }),
+    ...enAttente.aValider.map(({ chef, etape }) => ({
+      id: `a-valider-${etape.id}-${chef.id}`,
+      type: "a-valider" as const,
+      chef,
+      etape,
+      objet: "Dossier complet",
+      depuis: null,
+      jours: null,
+      lien: ouvrable(etape) ? lienDossier(espace, chef.id, etape.id) : null,
+    })),
   ];
 }

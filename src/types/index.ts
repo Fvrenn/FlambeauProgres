@@ -1,3 +1,4 @@
+import type { EtapeSuivie } from "@/lib/suivi";
 import type { WpProfile } from "@/lib/wordpress-profile";
 import type { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 import type {
@@ -97,11 +98,7 @@ export type NotificationAffichee = Pick<
   mentionTraitement: string;
 };
 
-export type ChefAReviser = {
-  chef: UserResume;
-  etapeId: string;
-  etapeName: string;
-};
+export type DossierAValider = { chef: UserResume; etape: EtapeSuivie };
 
 type ObjectifAnnonce = Pick<Objectif, "code" | "description" | "type">;
 

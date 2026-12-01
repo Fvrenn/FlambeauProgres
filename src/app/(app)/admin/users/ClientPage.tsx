@@ -11,7 +11,7 @@ import UserModal from "./_components/UserModal";
 import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
-import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import {
   Badge,
   Avatar,

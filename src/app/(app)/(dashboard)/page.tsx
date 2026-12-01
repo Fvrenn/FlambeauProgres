@@ -5,12 +5,17 @@ import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { EtapeService } from "@/services/etape.service";
 import { NotificationService } from "@/services/notification.service";
+import { cibleDuLien } from "@/lib/lien-profond";
 import { getWpProfile } from "@/lib/wordpress-profile";
 import { AccueilService } from "@/services/accueil.service";
 import { AccueilPremiereConnexion } from "@/components/application/accueil/AccueilPremiereConnexion";
 import { CLASSES_MASQUE_SUR_MOBILE, PageEntete } from "@/components/ui";
 
-export default async function Home() {
+type HomeProps = {
+  searchParams: Promise<{ etape?: string; justification?: string }>;
+};
+
+export default async function Home({ searchParams }: HomeProps) {
   const user = await getUser();
 
   if (!user) {
@@ -20,6 +25,7 @@ export default async function Home() {
   }
 
   const wp = getWpProfile(user);
+  const parametres = await searchParams;
   const [etapes, notifications, signature, accueil] = await Promise.all([
     EtapeService.getDashboardEtapesForChef(user.id),
     NotificationService.getForUser(user.id),
@@ -41,6 +47,7 @@ export default async function Home() {
         />
         <DashboardClient
           branche={wp?.branche ?? null}
+          cible={cibleDuLien(etapes, parametres)}
           etapes={etapes}
           notifications={notifications}
           viewer={{

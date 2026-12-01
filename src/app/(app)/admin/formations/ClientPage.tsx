@@ -7,7 +7,7 @@ import { Image } from "@heroui/react";
 import FormationModal from "./_components/FormationModal";
 
 import { deleteFormation } from "@/app/(app)/admin/_actions/formation.actions";
-import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import { Icon } from "@/lib/icons";
 import {
   Button,

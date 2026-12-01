@@ -1,14 +1,12 @@
 import "server-only";
 
 import type { Prisma, UserRole } from "@prisma/client";
-import type { ChefAReviser } from "@/types";
+import type { DossierAValider } from "@/types";
 
 import { prisma } from "@/lib/prisma";
 import { peutEvaluerEtape3 } from "@/lib/roles";
-import {
-  chefsAReviserPourEtape,
-  JUSTIFICATION_SUIVIE_INCLUDE,
-} from "@/services/referent.service";
+import { getDossiersAValider } from "@/services/dossier.service";
+import { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 
 export const FILTRE_ETAPES_ETAPE_3 = {
   type: "ETAPE3",
@@ -52,7 +50,7 @@ export class SuiviEtape3Service {
     });
   }
 
-  static getDossiersAValider(): Promise<ChefAReviser[]> {
+  static getDossiersAValider(): Promise<DossierAValider[]> {
     return dossiersCompletsEtape3();
   }
 
@@ -61,12 +59,12 @@ export class SuiviEtape3Service {
   }
 }
 
-async function dossiersCompletsEtape3(): Promise<ChefAReviser[]> {
+async function dossiersCompletsEtape3(): Promise<DossierAValider[]> {
   const etapes = await prisma.etape.findMany({
     where: FILTRE_ETAPES_ETAPE_3,
-    select: { id: true, name: true, niveau: true },
+    select: { id: true, name: true, niveau: true, type: true },
     orderBy: { ordre: "asc" },
   });
 
-  return (await Promise.all(etapes.map(chefsAReviserPourEtape))).flat();
+  return (await Promise.all(etapes.map(getDossiersAValider))).flat();
 }

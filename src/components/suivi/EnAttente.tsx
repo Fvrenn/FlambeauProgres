@@ -30,8 +30,6 @@ import {
   Input,
 } from "@/components/ui";
 
-export type LigneAttenteDatee = LigneAttente & { jours: number | null };
-
 const LIGNES_PAR_PAGE = 15;
 const TOUS = "tous";
 
@@ -69,17 +67,35 @@ const COLONNES_DETAIL = [
 ];
 
 type EnAttenteProps = {
-  lignes: LigneAttenteDatee[];
+  lignes: LigneAttente[];
   synthese: LigneSynthese[];
+};
+
+type Filtres = {
+  statut: TypeAttente | typeof TOUS;
+  etapeId: string;
+  groupe: string;
+  recherche: string;
+  page: number;
+};
+
+const FILTRES_INITIAUX: Filtres = {
+  statut: TOUS,
+  etapeId: TOUS,
+  groupe: TOUS,
+  recherche: "",
+  page: 1,
 };
 
 export function EnAttente({ lignes, synthese }: EnAttenteProps) {
   const router = useRouter();
-  const [statut, setStatut] = React.useState<TypeAttente | typeof TOUS>(TOUS);
-  const [etapeId, setEtapeId] = React.useState<string>(TOUS);
-  const [groupe, setGroupe] = React.useState<string>(TOUS);
-  const [recherche, setRecherche] = React.useState("");
-  const [page, setPage] = React.useState(1);
+  const [filtres, setFiltres] = React.useState(FILTRES_INITIAUX);
+  const { statut, etapeId, groupe, recherche, page } = filtres;
+
+  const modifierFiltre = (changement: Partial<Omit<Filtres, "page">>) =>
+    setFiltres({ ...filtres, ...changement, page: 1 });
+  const changerPage = (nouvellePage: number) =>
+    setFiltres({ ...filtres, page: nouvellePage });
 
   const groupes = React.useMemo(
     () =>
@@ -106,10 +122,6 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
       .sort((a, b) => (b.jours ?? -1) - (a.jours ?? -1));
   }, [lignes, statut, etapeId, groupe, recherche]);
 
-  React.useEffect(() => {
-    setPage(1);
-  }, [statut, etapeId, groupe, recherche]);
-
   const pages = Math.max(1, Math.ceil(filtrees.length / LIGNES_PAR_PAGE));
   const pageCourante = Math.min(page, pages);
   const lignesPage = filtrees.slice(
@@ -135,7 +147,7 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
           onSelectionChange={(cles) => {
             const [cle] = cles === "all" ? [] : [...cles];
 
-            setEtapeId(cle ? String(cle) : TOUS);
+            modifierFiltre({ etapeId: cle ? String(cle) : TOUS });
           }}
         >
           <TableHeader columns={COLONNES_SYNTHESE}>
@@ -176,7 +188,7 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
           <FiltreSegmente
             options={FILTRES_STATUT}
             valeur={statut}
-            onChange={setStatut}
+            onChange={(valeur) => modifierFiltre({ statut: valeur })}
           />
           <Select
             aria-label="Groupe"
@@ -184,7 +196,7 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
             selectedKeys={[groupe]}
             size="sm"
             onSelectionChange={(cles) =>
-              setGroupe(String([...cles][0] ?? TOUS))
+              modifierFiltre({ groupe: String([...cles][0] ?? TOUS) })
             }
           >
             {[TOUS, ...groupes].map((option) => (
@@ -199,15 +211,15 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
             placeholder="Chef, étape, objectif…"
             startContent={<Icon icon="solar:magnifer-linear" />}
             value={recherche}
-            onClear={() => setRecherche("")}
-            onValueChange={setRecherche}
+            onClear={() => modifierFiltre({ recherche: "" })}
+            onValueChange={(valeur) => modifierFiltre({ recherche: valeur })}
           />
           {etapeId !== TOUS && (
             <Button
               size="sm"
               startIcon="solar:close-circle-linear"
               variant="flat"
-              onClick={() => setEtapeId(TOUS)}
+              onClick={() => modifierFiltre({ etapeId: TOUS })}
             >
               Toutes les étapes
             </Button>
@@ -224,7 +236,7 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
                   showControls
                   page={pageCourante}
                   total={pages}
-                  onChange={setPage}
+                  onChange={changerPage}
                 />
               </div>
             )

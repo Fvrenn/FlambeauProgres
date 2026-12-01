@@ -4,12 +4,13 @@ import type { ServiceResult } from "@/types";
 import type { Objectif, TypeEtape, TypeObjectif } from "@prisma/client";
 
 import {
+  justificationALaSoumission,
   LIBELLE_TYPE_OBJECTIF,
-  MESSAGE_ETAPE_DEJA_VALIDEE,
+  MESSAGE_RETOUR_EN_ARRIERE_REFUSE,
   STATUTS_EN_ATTENTE,
 } from "@/lib/justification";
 import { prisma } from "@/lib/prisma";
-import { competenceSoumiseAEvaluation } from "@/lib/roles";
+import { estValideePourChef } from "@/services/dossier.service";
 import { EtapeService } from "@/services/etape.service";
 import {
   DiscussionService,
@@ -20,7 +21,6 @@ import {
   supprimerPourEvaluateurs,
 } from "@/services/prevenir.service";
 
-const ETAPE_VERROUILLEE = "Cette étape n'est pas encore débloquée";
 const TEXTE_OBLIGATOIRE = "La description est obligatoire pour cet objectif";
 
 type Soumission = {
@@ -42,7 +42,13 @@ export class JustificationService {
 
     const { objectif, contenu: trimmed } = preparation.data;
 
-    if (competenceSoumiseAEvaluation(objectif.etape.niveau)) {
+    const soumission = justificationALaSoumission(
+      "COMPETENCE",
+      objectif.etape.niveau,
+      new Date(),
+    );
+
+    if (soumission.statut === "SOUMISE") {
       if (!trimmed) {
         return {
           success: false,
@@ -61,6 +67,7 @@ export class JustificationService {
 
     const existing = await prisma.justification.findFirst({
       where: { objectifId, chefId },
+      select: { id: true },
     });
 
     if (existing) {
@@ -68,8 +75,8 @@ export class JustificationService {
         where: { id: existing.id },
         data: {
           contenu: trimmed || null,
-          statut: "AUTO_VALIDEE",
-          valideeAt: new Date(),
+          statut: soumission.statut,
+          valideeAt: soumission.valideeAt,
         },
       });
     } else {
@@ -79,8 +86,8 @@ export class JustificationService {
           chefId,
           etapeId: objectif.etapeId,
           contenu: trimmed || null,
-          statut: "AUTO_VALIDEE",
-          valideeAt: new Date(),
+          statut: soumission.statut,
+          valideeAt: soumission.valideeAt,
         },
       });
     }
@@ -145,8 +152,8 @@ export class JustificationService {
       return { success: false, error: `Cette ${libelle} n'est pas envoyée` };
     }
 
-    if (await EtapeService.estValideePourChef(chefId, justification.etapeId)) {
-      return { success: false, error: MESSAGE_ETAPE_DEJA_VALIDEE };
+    if (await estValideePourChef(chefId, justification.etapeId)) {
+      return { success: false, error: MESSAGE_RETOUR_EN_ARRIERE_REFUSE };
     }
 
     await prisma.$transaction(async (tx) => {
@@ -193,8 +200,10 @@ async function preparerSoumission(
     };
   }
 
-  if (!(await EtapeService.estAccessiblePourChef(chefId, objectif.etapeId))) {
-    return { success: false as const, error: ETAPE_VERROUILLEE };
+  const acces = await EtapeService.verifierAcces(chefId, objectif.etapeId);
+
+  if (!acces.success) {
+    return { success: false as const, error: acces.error };
   }
 
   const trimmed = contenu.trim();
@@ -217,6 +226,7 @@ async function soumettreAEvaluation(input: {
 
   const existing = await prisma.justification.findFirst({
     where: { objectifId: objectif.id, chefId },
+    select: { id: true, statut: true },
   });
 
   if (existing?.statut === "VALIDEE") {

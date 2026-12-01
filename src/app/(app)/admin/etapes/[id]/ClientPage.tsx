@@ -12,7 +12,7 @@ import { updateEtapeEcusson } from "@/app/(app)/admin/_actions/etape.actions";
 import { deleteObjectif } from "@/app/(app)/admin/_actions/objectif.actions";
 import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
-import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import {
   ConfirmPopover,
   FileDropzone,

@@ -2,6 +2,7 @@
 
 import type { Branche } from "@/lib/wordpress-profile";
 import type { NotificationAffichee } from "@/types";
+import type { CibleDuLien } from "@/lib/lien-profond";
 
 import {
   Etape,
@@ -9,15 +10,20 @@ import {
   Justification,
   OrigineValidation,
 } from "@prisma/client";
-import React, { useState, useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 import ContentChemise from "./contentChemise/contentChemise";
 import ContentAction from "./contentAction/contentAction";
 import JustificationModal from "./contentAction/panels/JustificationModal";
 
-import { markNotificationAsRead } from "@/actions/notification/notification.actions";
+import {
+  markNotificationAsRead,
+  markNotificationsAsReadForJustification,
+} from "@/actions/notification/notification.actions";
+import { creerIdTemporaire } from "@/lib/justification";
 import { estJalonBloquant } from "@/lib/parcours";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
 
 export type ObjectifAvecJustification = Objectif & {
@@ -36,6 +42,7 @@ interface DashboardClientProps {
   notifications: NotificationAffichee[];
   viewer: DiscussionViewer;
   branche: Branche | null;
+  cible: CibleDuLien;
 }
 
 export default function DashboardClient({
@@ -43,9 +50,9 @@ export default function DashboardClient({
   notifications,
   viewer,
   branche,
+  cible,
 }: DashboardClientProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
   const [etapes, setEtapes] = useState<EtapeAvecObjectifs[]>(initialEtapes);
 
@@ -56,70 +63,39 @@ export default function DashboardClient({
     setEtapes(initialEtapes);
   }
 
-  const [selectedEtape, setSelectedEtape] = useState<EtapeAvecObjectifs | null>(
-    null,
+  const [selectedEtapeId, setSelectedEtapeId] = useState<string | null>(
+    cible.etapeId,
   );
   const [activeTab, setActiveTab] = useState<React.Key>("objectif");
   const [targetSubTab, setTargetSubTab] = useState<string | null>(null);
-  const [deepLinkObjectif, setDeepLinkObjectif] =
-    useState<ObjectifAvecJustification | null>(null);
-  const deepLinkConsumed = useRef(false);
+  const modaleLienProfond = useOuvertureModal<ObjectifAvecJustification>(
+    trouverObjectif(initialEtapes, cible.objectifId),
+  );
+  const selectedEtape =
+    etapes.find((etape) => etape.id === selectedEtapeId) ?? null;
+  const etapeDuLienProfond = etapes.find(
+    (etape) => etape.id === modaleLienProfond.cible?.etapeId,
+  );
 
   useEffect(() => {
-    const etapeId = searchParams.get("etape");
-
-    if (!etapeId) {
-      return;
+    if (window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
     }
+  }, []);
 
-    const target = initialEtapes.find((etape) => etape.id === etapeId);
+  useEffect(() => {
+    if (cible.justificationId) {
+      markNotificationsAsReadForJustification(cible.justificationId);
+    }
+  }, [cible.justificationId]);
 
-    if (target) {
-      setSelectedEtape(target);
+  const handleEtapeSelect = (etape: EtapeAvecObjectifs | null) => {
+    setSelectedEtapeId(etape?.id ?? null);
+
+    if (etape) {
       setActiveTab("objectif");
     }
-
-    window.history.replaceState(null, "", window.location.pathname);
-  }, [searchParams, initialEtapes]);
-
-  useEffect(() => {
-    if (deepLinkConsumed.current) {
-      return;
-    }
-
-    const justificationId = searchParams.get("justification");
-
-    if (!justificationId) {
-      return;
-    }
-
-    for (const etape of initialEtapes) {
-      const objectif = etape.objectifs.find((o) =>
-        o.justifications.some((j) => j.id === justificationId),
-      );
-
-      if (objectif) {
-        deepLinkConsumed.current = true;
-        setSelectedEtape(etape);
-        setDeepLinkObjectif(objectif);
-        break;
-      }
-    }
-
-    window.history.replaceState(null, "", window.location.pathname);
-  }, [searchParams, initialEtapes]);
-
-  useEffect(() => {
-    if (selectedEtape) {
-      setActiveTab("objectif");
-
-      const updatedSelectedEtape =
-        etapes.find((e) => e.id === selectedEtape.id) || null;
-
-      setSelectedEtape(updatedSelectedEtape);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedEtape?.id, etapes]);
+  };
 
   const updateJustification = (
     objectifId: string,
@@ -134,7 +110,7 @@ export default function DashboardClient({
             const updatedJustification = existingJustification
               ? { ...existingJustification, ...justification }
               : ({
-                  id: "temp-" + Date.now(),
+                  id: creerIdTemporaire(Date.now()),
                   ...justification,
                 } as Justification);
 
@@ -168,8 +144,7 @@ export default function DashboardClient({
     const etapeFound = etapes.find((etape) => etape.id === destination.etapeId);
 
     if (etapeFound) {
-      setSelectedEtape(etapeFound);
-      setActiveTab("objectif");
+      handleEtapeSelect(etapeFound);
       setTargetSubTab(destination.sousOnglet);
     }
   };
@@ -187,7 +162,7 @@ export default function DashboardClient({
         targetSubTab={targetSubTab}
         unreadCount={notifications.filter((n) => !n.lue).length}
         viewer={viewer}
-        onEtapeSelect={setSelectedEtape}
+        onEtapeSelect={handleEtapeSelect}
         onNotificationClick={handleNotificationClick}
         onUpdateJustification={updateJustification}
       />
@@ -206,20 +181,24 @@ export default function DashboardClient({
       </div>
 
       <JustificationModal
-        etapeValidee={Boolean(
-          etapes.find((etape) => etape.id === deepLinkObjectif?.etapeId)
-            ?.isValidated,
-        )}
-        isOpen={!!deepLinkObjectif}
-        niveauEtape={
-          etapes.find((etape) => etape.id === deepLinkObjectif?.etapeId)
-            ?.niveau ?? 0
-        }
-        objectif={deepLinkObjectif}
+        key={modaleLienProfond.cle}
+        etapeValidee={Boolean(etapeDuLienProfond?.isValidated)}
+        isOpen={modaleLienProfond.estOuverte}
+        niveauEtape={etapeDuLienProfond?.niveau ?? 0}
+        objectif={modaleLienProfond.cible}
         viewer={viewer}
-        onOpenChange={() => setDeepLinkObjectif(null)}
+        onOpenChange={modaleLienProfond.fermer}
         onUpdateJustification={updateJustification}
       />
     </div>
   );
+}
+
+function trouverObjectif(
+  etapes: EtapeAvecObjectifs[],
+  objectifId: string | null,
+): ObjectifAvecJustification | undefined {
+  return etapes
+    .flatMap((etape) => etape.objectifs)
+    .find((objectif) => objectif.id === objectifId);
 }

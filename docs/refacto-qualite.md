@@ -1689,8 +1689,194 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
    message du service doit correspondre au motif rendu par `lib/parcours.ts`, comparé à des constantes
    nommées (les messages actuels ne sont protégés par aucun test, voir Q1).
 
-- [ ] Zone 4 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 4 terminée — **code et tests faits le 01/12/2026 ; passe manuelle à faire** (règle 9 : les cases de
+      `docs/fonctionnalites.md` §1.2, §1.3, §1.5, §1.6, §2.1, §2.3, §2.4, §3.3, §4.1 et §4.3, dont les nouvelles
+      marquées « zone 4 »).
+
+      ✅ Fait — **Quoi.** La règle de déblocage, la règle « dossier complet » et l'assemblage du suivi existent
+      chacune en **un seul endroit** ; les deux bugs d'étape revalidée sont corrigés ; le tableau de bord du chef
+      n'a plus d'effet qui recopie des props dans le state. Un seul commit : les parties se recouvrent
+      (`lib/justification.ts`, `lib/suivi.ts`), le découpage en 4a et 4b ci-dessous sert à la lecture.
+
+      **Où — 4a, cartes C et D (les règles).**
+      - `lib/parcours.ts` : `etapeEstAccessible` (booléen) devient `accessibilite(etape, contexte)` →
+        `{ accessible: true } | { accessible: false, motif }`, quatre motifs dans l'ordre de priorité figé par un test
+        (niveau, spécialité, livret Servir) ; `MESSAGES_REFUS_ACCES` (un texte par motif, `Record<MotifRefus, string>` :
+        un motif sans texte ne compile pas). Rien d'autre n'a été touché dans ce fichier.
+      - `services/etape.service.ts` : `autoValiderJalon` ne réécrit plus la règle (traduit le motif) ;
+        `estAccessiblePourChef` devient `verifierAcces` → `ServiceResult` avec le texte du motif, que
+        `preparerSoumission` (`justification.service.ts`) renvoie à la place de « Cette étape n'est pas encore
+        débloquée ». `estDossierComplet` et `estValideePourChef` quittent `EtapeService`.
+      - `services/dossier.service.ts` (nouveau, **module de fonctions**, + test) : `getEtatDossier(chefId, etape)` →
+        `{ estComplet, estValidee }`, `estValideePourChef`, `getChefsAValider(etape)`, `getDossiersAValider(etape)`.
+        **Une seule implémentation** de « complet » (`chefsAvecDossierComplet`), deux entrées (un chef, ou tous les
+        chefs de l'étape). Il n'importe ni `EtapeService` ni `ReferentService` : plus de cycle.
+      - `lib/justification.ts` : `estJustificationValidante(justification, niveau)` remplace
+        `filtreJustificationsValidantes` (le fragment `where` Prisma quitte `lib/`, que six composants client
+        importent : la requête lit les justifications aux deux statuts validants et le filtre « strict selon le
+        niveau » se fait en JavaScript, testé) ; `estAValider(etat)` (complet **et** pas déjà validée) et
+        **`refusDeValidation({ type, aLeDroit, peutTraiterCeChef, etat })`** : le texte de refus de la validation
+        d'une étape, **une seule fonction** appelée par `verifierValidation` (serveur) et par `chargerDossier`
+        (écran), donc même texte et même priorité des deux côtés ; elle renvoie `null` exactement quand le dossier
+        est à valider. `MESSAGE_ETAPE_VALIDEE` descend de `referent.service.ts` (cycle) et s'appelle
+        `MESSAGE_REVALIDATION_REFUSEE` ; `MESSAGE_ETAPE_DEJA_VALIDEE` s'appelle `MESSAGE_RETOUR_EN_ARRIERE_REFUSE`
+        (les deux noms disent le contexte, voir plus bas).
+      - `referent.service.ts` : `chefsAReviserPourEtape` disparaît (`getDashboard` appelle `getDossiersAValider`) ;
+        `lireContenuDossier` lit l'étape d'abord (son niveau), puis le reste en parallèle. `discussion.service.ts` :
+        `prevenirSiDossierAValider` (ex-`prevenirSiDossierComplet`) n'envoie plus « Dossier prêt à valider » pour une
+        étape déjà validée. `suivi.service.ts` et `suivi-etape3.service.ts` appellent `getDossiersAValider`.
+      - Contrat (carte H, fait ici parce que `getDossiersAValider` le produit) : `ChefAReviser { chef, etapeId,
+        etapeName }` devient `DossierAValider { chef, etape: { id, name, niveau, type } }` ; `type` rejoint
+        `ETAPE_SUIVI_SELECT`. `lignesEnAttente` n'a plus de `Map` ni de `flatMap`, et `ouvrable` se décide par le
+        **type** de l'étape (`estEtape3`). Renommages (glossaire : « un dossier à valider », pas « révision ») :
+        `DossiersAValiderList`, prop `dossiersAValider` ; `RevisionPanel`, simple passe-plat, est supprimé.
+
+      **Où — 4b, carte H et effets.**
+      - `services/suivi-espace.service.ts` (nouveau, + test) : `getSuivi({ espace, perimetre, peutGerer })` porte
+        les quatre lectures et les calculs (`lignesEnAttente`, `syntheseParEtape`, compteurs) ; `SuiviValidations`
+        n'affiche plus que le résultat. `LigneAttente` porte son ancienneté (`jours`), donc `LigneAttenteDatee`
+        disparaît. Knip : `EcussonARemettreLigne`, `LigneAttenteDatee`, `RemisePassee` n'ont plus d'export.
+      - Statut à la soumission (Q6) : `justificationALaSoumission(type, niveau, maintenant)` (`lib/justification.ts`)
+        est appelée par `submitCompetence` **et** par `JustificationModal` (statut optimiste) : la règle n'est plus
+        écrite que là. `creerIdTemporaire` / `estIdTemporaire` remplacent trois `"temp-"` en dur.
+      - Effets supprimés (ESLint 17 → 8 erreurs) : `DashboardClient` (3 effets et une directive sans raison),
+        `JustificationModal`, `ObjectifPanel`, `contentChemise`, `EnAttente` (+ le `useMemo` de `chemiseModel`).
+        Comment : la sélection d'étape est un **identifiant** (l'étape se déduit de `etapes`) ; les liens profonds
+        `?etape=` et `?justification=` sont lus par la **page serveur** (`cibleDuLien`, `lib/lien-profond.ts`, +
+        test) et passés en props ; `JustificationModal` est rendue avec `key={modale.cle}` (`useOuvertureModal`,
+        déplacé de `components/admin/` à `components/ui/` puisqu'il sert hors admin) et le marquage « lu » est dans
+        le gestionnaire d'ouverture (`marquerNotificationsLues`) ou, pour le lien profond, un effet **sans
+        `setState`** ; `ObjectifPanel` reçoit `key={targetSubTab}` ; `EnAttente` range ses filtres **et** la page
+        dans un seul état (changer un filtre revient à la page 1 par construction) ; `contentChemise` déduit
+        « déployé » de l'étape pour laquelle il l'a été.
+
+      **Comment les bugs sont prouvés (règle 2).**
+      1. *Étape revalidable (ADR-0001 ligne 36).* Test d'abord, **sur le code d'avant** : avec
+         `chefEtapeStatut.findUnique` qui renvoie `VALIDE`, `validerEtape2` et `validerEtape3` répondaient
+         `{ success: true }`, `upsert` et `prevenir` étaient appelés (2 échecs) ; `autoValiderJalon` réécrivait un
+         Jalon déjà validé (1 échec). Après : refus `MESSAGE_REVALIDATION_REFUSEE` (étapes) ou `MESSAGE_JALON_DEJA_VALIDE`
+         (Jalon), ni `upsert` ni `prevenir`. Le contrôle est le même pour les deux : `getEtatDossier` pour les étapes
+         à obtenir, l'ensemble des étapes déjà lues par `getParcoursDuChef` pour le Jalon (aucune requête de plus).
+      2. *« Dossier prêt à valider » pour une étape déjà validée (ADR-0001 ligne 37).* Test d'abord : la condition
+         passée à `prevenirSi` valait `true` pour un dossier complet d'étape déjà validée (1 échec). Après : `false`.
+      3. *Ligne de suivi perdue (carte H).* **Non atteignable** : `aValider` est calculé sur la liste d'étapes dans
+         laquelle `lignesEnAttente` le recherchait ensuite. Refermé par le contrat (le dossier porte son étape), pas
+         par un test rouge ; `suivi.service.test.ts` verrouille le contrat (l'étape de chaque dossier à valider figure
+         dans `etapes`) et `suivi-espace.service.test.ts` que chaque compteur d'onglet égale le nombre de lignes de
+         sa sorte.
+      4. *Règle de déblocage testée deux fois.* `parcours.test.ts` porte la règle et la priorité des motifs ;
+         `etape.service.test.ts` ne teste plus que la **traduction** du motif en message, comparée à
+         `MESSAGES_REFUS_ACCES`. L'invariant de la carte D (« le service accepte ⟺ le chef figure dans la liste ») est
+         dans `dossier.service.test.ts`, avec **une seule fixture** et cinq chefs (complet, déjà validé, incomplet,
+         objectif ajouté après la validation, statut qui ne compte pas).
+
+      **Caractérisations ajoutées (décisions déjà prises, figées).** Étape sans objectif jamais complète ; égalité
+      stricte (plus de validations que d'objectifs ≠ complet) ; un objectif ajouté après la validation rend le
+      dossier incomplet sans défaire la validation (Q3, hors zone) ; une spécialité déclarée sur la plateforme débloque
+      le Jalon Servir (Q5) ; les trois sortes de lignes d'une Étape 2 sont visibles sans lien à la Commission et à la
+      Coordination (Q4 a, ADR-0004).
+
+      **Écarts au plan, avec leur raison.**
+      - **Le module prend `{ id, niveau }` et non `etapeId`** : tous les appelants ont déjà lu l'étape, passer l'`id`
+        seul coûtait une requête de plus par étape (3 → 4) dans `getEnAttente("tout")` et dans le compteur du layout
+        du Coordinateur, que la zone voulait garder à son coût. `verifierValidation`, `lireContenuDossier` et
+        `getJustificationANotifier` ajoutent `niveau` à leur `select`, que le navigateur ne reçoit jamais
+        (`chargerDossier` ne renvoie toujours que `{ id, name }`, ADR-0001 ligne 33).
+      - **`getEtatDossier` renvoie deux booléens et non un état unique** : « validée mais incomplète » existe (Q3).
+      - **Deux constantes « déjà validée » gardées, renommées par leur contexte** (décision de la zone, la
+        relecture a demandé qu'elle soit écrite) : `MESSAGE_REVALIDATION_REFUSEE` (« Cette étape est déjà validée pour
+        ce chef » : on ne revalide pas) et `MESSAGE_RETOUR_EN_ARRIERE_REFUSE` (« …on ne peut plus revenir en arrière » :
+        on n'annule rien après la validation). Une troisième, `MESSAGE_JALON_DEJA_VALIDE` (« Tu as déjà validé cette
+        étape »), vit dans `etape.service.ts` avec les textes de Jalon : le Jalon se lit côté chef, au tutoiement
+        comme `MESSAGES_REFUS_ACCES`, et n'a pas de dossier.
+      - **Deux lectures de « déjà validée », pas une** : pour les étapes à obtenir, `getEtatDossier` (le dossier) ;
+        pour un Jalon, l'ensemble des étapes validées que `getParcoursDuChef` a déjà lu (aucune requête de plus, un
+        Jalon n'a pas de dossier). Les deux lisent la même ligne `ChefEtapeStatut` `VALIDE`.
+      - **Priorité du texte de refus, décidée ici** : pas le droit, puis son propre dossier, puis étape déjà validée,
+        puis dossier incomplet (celle du serveur, qui ne dit rien de l'état à qui n'a pas le droit). L'écran
+        l'adopte : un acteur sans droit sur une étape déjà validée lit désormais le refus de droit, plus
+        « déjà validée » (changement visible n° 6 ci-dessous). ADR-0001 mis à jour.
+      - **Un cinquième texte hors motif** : `verifierAcces` répond `MESSAGE_ETAPE_INTROUVABLE` pour une étape qui n'existe
+        pas (avant : le texte « pas encore débloquée »). `accessibilite` ne produit que les quatre motifs.
+      - **`chargerDossier` reste dans `referent.service.ts`** (la zone 1 prévoyait « il suivra le module Dossier » : il
+        l'appelle maintenant, `acces.service` ne devait pas importer `dossier.service`).
+      - **Le type `Dossier` de `referent.service.ts` n'est pas renommé** : le module nouveau n'exporte que des
+        fonctions, il n'y a pas de collision.
+      - **`estJalonBloquant` reste dans `progression/page.tsx`** : ce sont deux filtres d'une ligne sur une liste déjà
+        chargée, la règle est dans `lib/parcours.ts`, et la sortir ne supprimait aucune copie.
+      - **Clé d'onglet `a-reviser` et texte « Dossiers complets à réviser » gardés** : la clé est dans une URL
+        (`lib/espaces-suivi.ts`), comme la route `/referent/revision` ; le texte est visible (règle 1).
+      - **`getDashboardEtapesForChef` n'est pas resserré** (règle 10, vérifié) : il envoie les lignes complètes `Etape`,
+        `Objectif` et `Justification` **du chef lui-même**, rien d'un autre utilisateur ; les resserrer demande de
+        réécrire `EtapeAvecObjectifs` (`Etape & …`), utilisé par une dizaine de composants : zone 7.
+      - **Selects resserrés** : `JUSTIFICATION_SUIVIE_INCLUDE.objectif` (`id`, `code`, `description`, `type` ; le
+        typage montre que rien d'autre n'était lu), les deux `findFirst` de `justification.service.ts`.
+
+      **Changements visibles voulus (règle 1), à vérifier à la main.**
+      1. Une étape déjà validée refuse une seconde validation (écran périmé, deux onglets, appel direct) ; un Jalon
+         déjà validé aussi.
+      2. Un refus de déblocage dit **pourquoi** (quatre textes, dont deux nouveaux) au lieu de « pas encore débloquée »
+         pour la soumission.
+      3. Le Coordinateur ne reçoit plus « Dossier prêt à valider » pour une étape déjà validée.
+      4. **Sur le tableau de bord, un rafraîchissement des données ne ramène plus à l'onglet « Objectif »** : l'ancien
+         effet le forçait à chaque changement de `etapes`, y compris quand une nouvelle notification déclenchait le
+         rafraîchissement pendant qu'on lisait l'onglet « Notification ». Choisir une étape (ou recliquer la même)
+         ramène à « Objectif ». Un lien profond (`?etape=`, `?justification=`) n'est appliqué qu'à l'arrivée sur la
+         page, plus quand elle est déjà affichée (aucun lien de l'app ne pointe vers `/?…` depuis `/`).
+      5. Dans le suivi, changer un filtre ramène à la page 1 (c'était déjà le cas ; ce n'est plus un effet).
+      6. Sur la page d'un dossier, un acteur qui n'a **pas le droit** de valider lit le refus de droit (« Seul le
+         référent assigné… », « Seul le Coordinateur National… ») même quand l'étape est déjà validée, au lieu de
+         « Cette étape est déjà validée pour ce chef » : l'écran suit la priorité du serveur.
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - Toute question « ce dossier est-il complet / à valider / validé ? » passe par `services/dossier.service.ts` et
+        `estAValider` : ne jamais recompter dans un service ou un composant. Un test qui mocke `EtapeService` pour ces
+        trois questions n'a plus rien à mocker : il mocke `@/services/dossier.service`.
+      - Un nouveau motif de refus de déblocage = une valeur de `MotifRefus`, un texte dans `MESSAGES_REFUS_ACCES`
+        (compile-time), un cas dans `parcours.test.ts`.
+      - Un lien profond du tableau de bord passe par `cibleDuLien` (page serveur), jamais par un effet de
+        `DashboardClient`. **Zone 5** : le 3e mécanisme de fraîcheur (`RafraichirSiDejaAffiche`) n'a pas bougé ; le
+        `revalidatePath` des actions de justification (« / » seulement) est inchangé.
+      - `useOuvertureModal` est dans `components/ui/` (guide §1 et §5 mis à jour).
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille ; quatre MOYEN, tous traités.** (1) Le texte
+      « pourquoi on ne peut pas valider » était écrit deux fois avec deux priorités (écran et serveur) : une seule
+      fonction, `refusDeValidation`, testée sur les quatre états du dossier et sur la priorité, et un test sur le
+      service **et** un sur l'écran figent « le droit d'abord, même sur une étape déjà validée ». (2) « Un seul
+      contrôle déjà validée » n'était pas tenu ni la différence des constantes écrite : décision consignée
+      ci-dessus, constantes renommées par contexte. (3) Le test d'invariant disait « le service de validation » mais
+      n'appelait que `getEtatDossier` : il appelle maintenant aussi `refusDeValidation`, sur les cinq chefs de la
+      fixture unique. (4) Une garde « déjà validée » qui repose sur une lecture avant l'écriture laisse une fenêtre :
+      **voir « Restent ouverts »**. MINEUR corrigés : deux avertissements `jsx-sort-props` ; la forme d'étape
+      `{ id, name, niveau, type }` n'est plus écrite qu'une fois (`EtapeSuivie`, dérivée de `Etape`) ; `EtapeDuDossier`
+      n'est plus exportée ; `refusAcces` → `buildResultatAcces` ; `reviseHref` → `hrefDuDossier` ; titre « ADR-0004
+      cas 7 » ; docs vivantes (`etape-3-profils.md`, ADR-0001, ADR-0004, glossaire : « dossier à valider »).
+      **Laissés, avec leur raison :** `getChefsAValider` reste exporté (l'invariant du test l'appelle, c'est une entrée
+      du module) ; le test de la ligne 37 vérifie la **condition** passée à `prevenirSi`, pas l'absence d'envoi de
+      bout en bout (le `try/catch` de `prevenirSi` est prouvé avec la vraie interface par les tests ADR-0006) ;
+      `verifierValidation` (40 lignes) et `preparerSoumission` (34) étaient déjà au-dessus du seuil avant la zone,
+      aucune fonction ne l'a franchi à cause d'elle (`lignesEnAttente` passe de 49 à 43) ; `lireContenuDossier` lit
+      l'étape avant le reste (un aller-retour en série de plus, son niveau est nécessaire à `getEtatDossier`) ; docs
+      historiques (`etape-3-profils.md` §« Fait », `espaces-commission-coordination.md`) qui nomment encore
+      `etapeEstAccessible` et `chefsAReviserPourEtape` : ce sont des journaux de phases terminées.
+
+      **Restent ouverts.**
+      - **Deux validations vraiment simultanées passent toutes les deux la garde** : « déjà validée » est une lecture
+        avant l'écriture, et `enregistrerValidation` reste un `upsert` inconditionnel. Deux encadrants à dix secondes
+        d'écart sont refusés ; deux requêtes à quelques millisecondes ne le sont pas. Remède, non fait ici : une
+        écriture conditionnelle (`updateMany` avec `statut: { not: "VALIDE" }` puis `create`, en contrôlant le
+        compte), ce qui change les tests qui lisent `upsert`. À décider avec la zone 7 si le risque paraît réel.
+      - Règles de guide proposées par la relecture, **non appliquées** : un texte de refus affiché et renvoyé par une
+        seule fonction pure ; un test qui annonce « A ⟺ B » appelle les deux entrées réelles ; une garde « déjà fait »
+        se pose dans l'écriture conditionnelle.
+      - Le texte visible « Dossiers complets à réviser » et la clé d'URL `a-reviser` (vocabulaire du glossaire)
+        restent à décider.
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle, et neuf de moins.** `tsc` OK ; ESLint **8 erreurs**
+      (17 au départ : les neuf de la zone sont parties, directive sans raison de `DashboardClient` comprise ; les 8
+      restantes sont celles de la zone 7, `ReferentDashboardClient.tsx:74` comprise) et 78 avertissements (82) ;
+      Knip **3** (6 : les trois exports morts de la zone) ; Vitest **926 verts** (870 au départ) ; `next build` OK.
+      `npm run check` s'arrête donc encore à ESLint, comme au départ, pour les erreurs de la zone 7.
 
 ---
 
@@ -1857,15 +2043,18 @@ de `name` par le repli email), il est noté ici puis corrigé.
 - **Longues fonctions restantes** : 74 au départ ; les plus grosses hors zones déjà traitées
   (`ContextSwitcher` 274, `sidebar.tsx:64` anonyme 271, `JournalTable` 192, `AdminDataTable` 180,
   `AccueilModal` 172, `UsersClientPage` 160).
-- **Directives sans raison** (§3.1, 3 erreurs) : `DashboardClient.tsx:120`, `sidebar.tsx:219` et
-  `:274` → un `-- <raison>` chacune, ou la directive disparaît.
+- **Directives sans raison** (§3.1, 2 erreurs) : `sidebar.tsx:219` et `:274` → un `-- <raison>` chacune, ou
+  la directive disparaît (celle de `DashboardClient.tsx` a disparu avec son effet, zone 4).
 - **Autres erreurs React** : `react-hooks/immutability` sur
   `components/discussion/MessageList.tsx:77` (`lastDay` réassignée après le rendu),
   `set-state-in-effect` restants (`signaler-un-bug/ClientPage.tsx:82`,
   `components/analyse/JournalTable.tsx:125`, `ReferentDashboardClient.tsx:70`).
 - **`select` Prisma non ciblés — le reliquat.** Les 16 lectures de l'audit (§5.2 point 1) sont
   réparties dans les zones propriétaires (règle 10) ; il reste ici celles qu'aucune zone n'ouvre :
-  `formation.service.ts:13`, `suivi-etape3.service.ts:23/50`, `analytics.service.ts:120`. Plus la
+  `formation.service.ts:13`, `suivi-etape3.service.ts:23/50` (leur `JUSTIFICATION_SUIVIE_INCLUDE` est resserré
+  depuis la zone 4), `analytics.service.ts:120`, `etape.service.ts` `getDashboardEtapesForChef` (vérifié en
+  zone 4 : lignes complètes `Etape`, `Objectif` et `Justification` **du chef lui-même**, aucune donnée d'un
+  autre utilisateur ; les resserrer demande de réécrire `EtapeAvecObjectifs`). Plus la
   **passe finale** : vérifier qu'il ne reste aucune lecture non ciblée, et pour chacune se demander
   **si la donnée part vers un composant client** — c'est à vérifier cas par cas, pas à supposer.
 - **Code mort Knip restant** : `LIBELLE_SANS_GROUPE` et `libelleGroupe` (`lib/groupes.ts:3` et `:11`),

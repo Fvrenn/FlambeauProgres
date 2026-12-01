@@ -44,9 +44,11 @@ verrouillage passe par la règle d'accès ci-dessous, pas par le type de l'objec
 
 ## Règle d'accès
 
-`etapeEstAccessible` (`src/lib/parcours.ts`) prend un `ContexteParcours` et applique, dans l'ordre :
+`accessibilite` (`src/lib/parcours.ts`) prend un `ContexteParcours` et applique, dans l'ordre :
 le déblocage par jalons déjà en place, puis pour le niveau 3 **au moins une spécialité de niveau 2
-validée**, puis pour les profils **le jalon « Servir » validé**.
+validée**, puis pour les profils **le jalon « Servir » validé**. Elle renvoie un **motif de refus**
+(`niveau-bloque`, `specialite-manquante`, `specialite-de-l-expert-manquante`, `livret-servir-non-lu`), dans cet
+ordre de priorité, que les services traduisent par `MESSAGES_REFUS_ACCES`.
 
 Une étape **déjà validée reste toujours accessible**, même si le prérequis n'est pas rempli. Sans
 cette garantie, un chef qui coche « Leader » sur la plateforme sans avoir de spé verrait une étape
@@ -129,13 +131,13 @@ justifications, des statuts, des fils et des notifications ne change pas.
 
 ### Ce que cela change dans le code
 
-Le seul point qui n'existe pas : **relier un Expert à sa spécialité**. `etapeEstAccessible` n'exige
+Le seul point qui n'existe pas : **relier un Expert à sa spécialité**. `accessibilite` n'exigeait
 aujourd'hui qu'« au moins une spé validée » (`specialiteValidee`, booléen global). Pour l'Expert, la
 règle devient « **sa** spé validée ».
 
 - `Etape.specialiteId String?` : auto-relation vers l'étape de niveau 2 correspondante (nulle pour
   tout le reste). Migration écrite à la main, voir `CLAUDE.md`.
-- `ContexteParcours` expose les étapes validées (`etapesValidees` y est déjà) ; `etapeEstAccessible`
+- `ContexteParcours` expose les étapes validées (`etapesValidees` y est déjà) ; `accessibilite`
   ajoute une branche : une étape avec `specialiteId` exige `etapesValidees.has(specialiteId)` et
   `jalonProfilsValide`. Fonction pure, testée dans `parcours.test.ts`.
 - Dashboard : l'onglet « Étape 3 » liste Formateur, Leader et seulement les Experts dont la spé est
@@ -249,14 +251,15 @@ validation ». Dans l'app, pour une étape de niveau ≥ 3 :
 3. **Le Coordinateur National est prévenu** (notification `DOSSIER_A_VALIDER` et email) dès que la
    commission valide la dernière pièce d'un dossier (évènement `DOSSIER_A_VALIDER` de `prevenir`, `services/prevenir.service.ts`).
 4. **Il ne peut valider qu'un dossier complet** : `EtapeService.validerEtape` refuse tant que
-   toutes les compétences et réalisations ne sont pas validées (`estDossierComplet`). La règle vaut
+   toutes les compétences et réalisations ne sont pas validées (`getEtatDossier`, `services/dossier.service.ts`). La règle vaut
    aussi pour l'étape 2, où le référent validait jusqu'ici sans contrôle serveur.
 5. **Personne ne valide son propre travail** : une réalisation, une compétence ou une étape.
 
-Ce qui « compte » comme validé dépend du niveau : `statutValidant` / `filtreJustificationsValidantes`
+Ce qui « compte » comme validé dépend du niveau : `statutValidant` / `estJustificationValidante`
 (`src/lib/justification.ts`) — compétence d'étape 2 `AUTO_VALIDEE`, compétence d'étape 3 et toute
-réalisation `VALIDEE`. Le tableau de bord référent, la page de révision et `estDossierComplet`
-partagent ce filtre.
+réalisation `VALIDEE`. Le tableau de bord référent, la page de révision, la liste des dossiers à valider et
+`validerEtape2` / `validerEtape3` passent tous par `services/dossier.service.ts` : **un dossier est « à valider »
+s'il est complet et que l'étape n'est pas déjà validée**.
 
 **Pas d'assignation sur l'étape 3 ni sur les jalons** : `etapeSeGereParAssignation` et
 `FILTRE_ETAPES_PAR_ASSIGNATION` (`src/lib/roles.ts`) limitent la page Assignations, le refus serveur

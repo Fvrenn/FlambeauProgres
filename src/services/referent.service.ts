@@ -1,24 +1,20 @@
 import "server-only";
 
 import type { Etape, Prisma } from "@prisma/client";
-import type { Acteur, ChefAReviser, ServiceResult, UserResume } from "@/types";
+import type { Acteur, ServiceResult, UserResume } from "@/types";
 
-import {
-  chefsAyantToutValide,
-  compterParType,
-  filtreJustificationsValidantes,
-  MESSAGE_AUTO_VALIDATION,
-  MESSAGE_DOSSIER_INCOMPLET,
-} from "@/lib/justification";
+import { type EtatDossier, refusDeValidation } from "@/lib/justification";
 import { prisma } from "@/lib/prisma";
 import {
   type DroitsSurEtape,
-  messageRefusValidation,
   peutTraiterDossierDe,
   type TypeEtapeAObtenir,
 } from "@/lib/roles";
 import { droitsSurEtapeDeType } from "@/services/acces.service";
-import { EtapeService } from "@/services/etape.service";
+import {
+  getDossiersAValider,
+  getEtatDossier,
+} from "@/services/dossier.service";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 
 type ObjectifAvecJustifications = Prisma.ObjectifGetPayload<{
@@ -35,14 +31,12 @@ export type Dossier = {
   refusValidation: string;
 };
 
-export const MESSAGE_ETAPE_VALIDEE =
-  "Cette étape est déjà validée pour ce chef";
 const MESSAGE_DOSSIER_INACCESSIBLE = "Dossier introuvable ou accès refusé";
 
 export const JUSTIFICATION_SUIVIE_INCLUDE = {
   chef: { select: USER_RESUME_SELECT },
   etape: { select: { name: true } },
-  objectif: true,
+  objectif: { select: { id: true, code: true, description: true, type: true } },
   messages: { select: { auteurId: true } },
 } satisfies Prisma.JustificationInclude;
 
@@ -50,17 +44,12 @@ export class ReferentService {
   static async getDashboard(etapeId: string) {
     const etape = await prisma.etape.findUnique({
       where: { id: etapeId },
-      select: { niveau: true, name: true },
+      select: { id: true, name: true, niveau: true, type: true },
     });
-    const niveau = etape?.niveau ?? 0;
 
-    const [chefsAReviser, justificationsAValider, justificationsEnAttente] =
+    const [dossiersAValider, justificationsAValider, justificationsEnAttente] =
       await Promise.all([
-        chefsAReviserPourEtape({
-          id: etapeId,
-          name: etape?.name ?? "",
-          niveau,
-        }),
+        etape ? getDossiersAValider(etape) : [],
         prisma.justification.findMany({
           where: { etapeId, statut: "SOUMISE" },
           include: JUSTIFICATION_SUIVIE_INCLUDE,
@@ -73,7 +62,11 @@ export class ReferentService {
         }),
       ]);
 
-    return { chefsAReviser, justificationsAValider, justificationsEnAttente };
+    return {
+      dossiersAValider,
+      justificationsAValider,
+      justificationsEnAttente,
+    };
   }
 
   static getJustificationSuivie(justificationId: string, etapeId: string) {
@@ -128,34 +121,30 @@ function conditionsDeValidation(input: {
   chefId: string;
   type: TypeEtapeAObtenir;
   droits: DroitsSurEtape;
-  contenu: { estComplet: boolean; estValidee: boolean };
+  contenu: EtatDossier;
 }) {
   const { acteur, chefId, type, droits, contenu } = input;
-  const { estComplet, estValidee } = contenu;
-  const peutValiderCeChef = peutTraiterDossierDe(
-    acteur.role,
-    acteur.id,
-    chefId,
-  );
+  const refus = refusDeValidation({
+    type,
+    aLeDroit: droits.peutValider,
+    peutTraiterCeChef: peutTraiterDossierDe(acteur.role, acteur.id, chefId),
+    etat: contenu,
+  });
 
-  return {
-    peutValider:
-      droits.peutValider && peutValiderCeChef && estComplet && !estValidee,
-    refusValidation: motifRefusValidation({
-      type,
-      aLeDroit: droits.peutValider,
-      peutValiderCeChef,
-      estValidee,
-    }),
-  };
+  return { peutValider: refus === null, refusValidation: refus ?? "" };
 }
 
 async function lireContenuDossier(chefId: string, etapeId: string) {
-  const [etape, chef, objectifs, estComplet, estValidee] = await Promise.all([
-    prisma.etape.findUnique({
-      where: { id: etapeId },
-      select: { id: true, name: true },
-    }),
+  const etape = await prisma.etape.findUnique({
+    where: { id: etapeId },
+    select: { id: true, name: true, niveau: true },
+  });
+
+  if (!etape) {
+    return null;
+  }
+
+  const [chef, objectifs, etat] = await Promise.all([
     prisma.user.findUnique({
       where: { id: chefId },
       select: USER_RESUME_SELECT,
@@ -165,84 +154,10 @@ async function lireContenuDossier(chefId: string, etapeId: string) {
       include: { justifications: { where: { chefId } } },
       orderBy: { code: "asc" },
     }),
-    EtapeService.estDossierComplet(chefId, etapeId),
-    EtapeService.estValideePourChef(chefId, etapeId),
+    getEtatDossier(chefId, etape),
   ]);
 
-  return etape && chef
-    ? { chef, etape, objectifs, estComplet, estValidee }
+  return chef
+    ? { chef, etape: { id: etape.id, name: etape.name }, objectifs, ...etat }
     : null;
-}
-
-function motifRefusValidation(input: {
-  type: TypeEtapeAObtenir;
-  aLeDroit: boolean;
-  peutValiderCeChef: boolean;
-  estValidee: boolean;
-}): string {
-  const { type, aLeDroit, peutValiderCeChef, estValidee } = input;
-
-  if (estValidee) {
-    return MESSAGE_ETAPE_VALIDEE;
-  }
-
-  if (!aLeDroit) {
-    return messageRefusValidation(type);
-  }
-
-  return peutValiderCeChef
-    ? MESSAGE_DOSSIER_INCOMPLET
-    : MESSAGE_AUTO_VALIDATION;
-}
-
-export async function chefsAReviserPourEtape(etape: {
-  id: string;
-  name: string;
-  niveau: number;
-}): Promise<ChefAReviser[]> {
-  const [totaux, validations, statutsValides] = await Promise.all([
-    prisma.objectif.groupBy({
-      by: ["type"],
-      where: { etapeId: etape.id },
-      _count: { id: true },
-    }),
-    prisma.justification.findMany({
-      where: {
-        etapeId: etape.id,
-        ...filtreJustificationsValidantes(etape.niveau),
-      },
-      select: { chefId: true, objectif: { select: { type: true } } },
-    }),
-    prisma.chefEtapeStatut.findMany({
-      where: { etapeId: etape.id, statut: "VALIDE" },
-      select: { chefId: true },
-    }),
-  ]);
-
-  const dejaValides = new Set(statutsValides.map(({ chefId }) => chefId));
-  const chefsIds = chefsAyantToutValide(
-    validations.map(({ chefId, objectif }) => ({
-      chefId,
-      type: objectif.type,
-    })),
-    {
-      competences: compterParType(totaux, "COMPETENCE"),
-      realisations: compterParType(totaux, "REALISATION"),
-    },
-  ).filter((chefId) => !dejaValides.has(chefId));
-
-  if (chefsIds.length === 0) {
-    return [];
-  }
-
-  const chefs = await prisma.user.findMany({
-    where: { id: { in: chefsIds } },
-    select: USER_RESUME_SELECT,
-  });
-
-  return chefs.map((chef) => ({
-    chef,
-    etapeId: etape.id,
-    etapeName: etape.name,
-  }));
 }

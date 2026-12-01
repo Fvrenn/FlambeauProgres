@@ -11,7 +11,7 @@ import EtapeModal from "./_components/EtapeModal";
 
 import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
-import { useOuvertureModal } from "@/components/admin/useOuvertureModal";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import {
   Button,
   Card,

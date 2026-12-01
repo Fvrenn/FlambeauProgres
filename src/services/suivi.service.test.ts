@@ -19,8 +19,6 @@ vi.mock("@/lib/prisma", () => {
   return { prisma };
 });
 
-vi.mock("@/services/etape.service", () => ({ EtapeService: {} }));
-
 import { prisma } from "@/lib/prisma";
 import { SuiviService } from "@/services/suivi.service";
 
@@ -79,9 +77,9 @@ describe("SuiviService.getEnAttente", () => {
   });
 
   it("ajoute le groupe de chaque chef dont le dossier est à valider", async () => {
-    db.etape.findMany.mockResolvedValue([
-      { id: "e1", name: "Cuisine", niveau: 2 },
-    ] as never);
+    const cuisine = { id: "e1", name: "Cuisine", niveau: 2, type: "ETAPE2" };
+
+    db.etape.findMany.mockResolvedValue([cuisine] as never);
     db.objectif.groupBy.mockResolvedValue([
       { type: "COMPETENCE", _count: { id: 1 } },
     ] as never);
@@ -89,7 +87,13 @@ describe("SuiviService.getEnAttente", () => {
       select?: { chefId?: boolean };
     }) =>
       args.select?.chefId
-        ? [{ chefId: "c1", objectif: { type: "COMPETENCE" } }]
+        ? [
+            {
+              chefId: "c1",
+              statut: "AUTO_VALIDEE",
+              objectif: { type: "COMPETENCE" },
+            },
+          ]
         : []) as never);
     db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
     db.user.findMany.mockImplementation((async (args: {
@@ -99,15 +103,15 @@ describe("SuiviService.getEnAttente", () => {
         ? [{ id: "c1", groupe: "COLMAR" }]
         : [{ id: "c1", name: "Jean" }]) as never);
 
-    const { aValider } = await SuiviService.getEnAttente("tout");
+    const { aValider, etapes } = await SuiviService.getEnAttente("tout");
 
     expect(aValider).toEqual([
       {
         chef: { id: "c1", name: "Jean", groupe: "COLMAR" },
-        etapeId: "e1",
-        etapeName: "Cuisine",
+        etape: cuisine,
       },
     ]);
+    expect(etapes).toContainEqual(aValider[0].etape);
   });
 });
 

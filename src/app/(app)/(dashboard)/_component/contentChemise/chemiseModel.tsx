@@ -299,7 +299,7 @@ export const ChemiseModel = ({
   onCharge,
 }: ChemiseModelProps) => {
   const { ambient, directional, spot, point } = LIGHTING_CONFIG;
-  const isLowEnd = useMemo(detectLowEndDevice, []);
+  const isLowEnd = useMemo(() => detectLowEndDevice(), []);
   const isMobile = useIsMobile();
   const distance = isMobile
     ? CAMERA_CONFIG.distance.mobile

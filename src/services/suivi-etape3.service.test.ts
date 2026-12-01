@@ -10,8 +10,6 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/services/etape.service", () => ({ EtapeService: {} }));
-
 import { prisma } from "@/lib/prisma";
 import { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 import {
@@ -20,6 +18,13 @@ import {
 } from "@/services/suivi-etape3.service";
 
 const db = vi.mocked(prisma, true);
+const expertCuisine = {
+  id: "x1",
+  name: "Expert Cuisine",
+  niveau: 3,
+  type: "ETAPE3",
+};
+const formateur = { id: "f1", name: "Formateur", niveau: 3, type: "ETAPE3" };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -32,15 +37,20 @@ beforeEach(() => {
   }) =>
     args.select
       ? [
-          { chefId: "complet", objectif: { type: "COMPETENCE" } },
-          { chefId: "complet", objectif: { type: "REALISATION" } },
+          {
+            chefId: "complet",
+            statut: "VALIDEE",
+            objectif: { type: "COMPETENCE" },
+          },
+          {
+            chefId: "complet",
+            statut: "VALIDEE",
+            objectif: { type: "REALISATION" },
+          },
         ]
       : []) as never);
   db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
-  db.etape.findMany.mockResolvedValue([
-    { id: "x1", name: "Expert Cuisine", niveau: 3 },
-    { id: "f1", name: "Formateur", niveau: 3 },
-  ] as never);
+  db.etape.findMany.mockResolvedValue([expertCuisine, formateur] as never);
   db.user.findMany.mockResolvedValue([{ id: "complet" }] as never);
 });
 
@@ -90,8 +100,8 @@ describe("SuiviEtape3Service.getJustificationSuivie", () => {
 describe("SuiviEtape3Service.getDossiersAValider", () => {
   it("rattache chaque dossier complet à son étape, tous profils confondus", async () => {
     expect(await SuiviEtape3Service.getDossiersAValider()).toEqual([
-      { chef: { id: "complet" }, etapeId: "x1", etapeName: "Expert Cuisine" },
-      { chef: { id: "complet" }, etapeId: "f1", etapeName: "Formateur" },
+      { chef: { id: "complet" }, etape: expertCuisine },
+      { chef: { id: "complet" }, etape: formateur },
     ]);
     expect(db.etape.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: FILTRE_ETAPES_ETAPE_3 }),

@@ -3,33 +3,23 @@ import "server-only";
 import type { Acteur, ServiceResult } from "@/types";
 import type { OrigineValidation, TypeEtape } from "@prisma/client";
 
+import { refusDeValidation, STATUTS_VALIDES } from "@/lib/justification";
 import {
-  chefsAyantToutValide,
-  compterParType,
-  filtreJustificationsValidantes,
-  MESSAGE_AUTO_VALIDATION,
-  MESSAGE_DOSSIER_INCOMPLET,
-  STATUTS_VALIDES,
-} from "@/lib/justification";
-import {
-  auMoinsUneSpecialiteValidee,
+  type Accessibilite,
+  accessibilite,
   construireContexteParcours,
-  etapeEstAccessible,
-  etapeEstDebloquee,
-  NIVEAU_PROFILS,
-  niveauMaxDebloque,
+  MESSAGES_REFUS_ACCES,
 } from "@/lib/parcours";
 import { prisma } from "@/lib/prisma";
-import {
-  type DroitsSurEtape,
-  messageRefusValidation,
-  peutTraiterDossierDe,
-  type TypeEtapeAObtenir,
-} from "@/lib/roles";
+import { peutTraiterDossierDe, type TypeEtapeAObtenir } from "@/lib/roles";
 import { droitsSurEtape } from "@/services/acces.service";
+import { getEtatDossier } from "@/services/dossier.service";
 import { prevenir } from "@/services/prevenir.service";
 
 export const MESSAGE_ETAPE_OU_CHEF_INTROUVABLE = "Étape ou Chef introuvable";
+export const MESSAGE_ETAPE_INTROUVABLE = "Étape introuvable";
+export const MESSAGE_JALON_DEJA_VALIDE = "Tu as déjà validé cette étape";
+const MESSAGE_JALON_INTROUVABLE = "Étape introuvable ou non auto-validable";
 
 type ValidationEtapeInput = {
   chefId: string;
@@ -93,40 +83,27 @@ export class EtapeService {
       type: etape.type,
       done: doneByEtape.get(etape.id) ?? 0,
       total: etape._count.objectifs,
-      verrouille: !etapeEstAccessible(etape, contexte),
+      verrouille: !accessibilite(etape, contexte).accessible,
       isValidated: etapesValidees.has(etape.id),
       origineValidation: originesParEtape.get(etape.id) ?? null,
     }));
   }
 
-  static async estAccessiblePourChef(
+  static async verifierAcces(
     chefId: string,
     etapeId: string,
-  ): Promise<boolean> {
+  ): Promise<ServiceResult> {
     const { etapes, etapesValidees } = await getParcoursDuChef(chefId);
 
     const etape = etapes.find((candidate) => candidate.id === etapeId);
 
     if (!etape) {
-      return false;
+      return { success: false, error: MESSAGE_ETAPE_INTROUVABLE };
     }
 
-    return etapeEstAccessible(
-      etape,
-      construireContexteParcours(etapes, etapesValidees),
+    return buildResultatAcces(
+      accessibilite(etape, construireContexteParcours(etapes, etapesValidees)),
     );
-  }
-
-  static async estValideePourChef(
-    chefId: string,
-    etapeId: string,
-  ): Promise<boolean> {
-    const statut = await prisma.chefEtapeStatut.findUnique({
-      where: { chefId_etapeId: { chefId, etapeId } },
-      select: { statut: true },
-    });
-
-    return statut?.statut === "VALIDE";
   }
 
   static async getDashboardEtapesForChef(chefId: string) {
@@ -148,7 +125,7 @@ export class EtapeService {
       ...etape,
       isValidated: etapesValidees.has(etape.id),
       origineValidation: originesParEtape.get(etape.id) ?? null,
-      verrouille: !etapeEstAccessible(etape, contexte),
+      verrouille: !accessibilite(etape, contexte).accessible,
     }));
   }
 
@@ -160,44 +137,6 @@ export class EtapeService {
     return validerEtape("ETAPE3", input);
   }
 
-  static async estDossierComplet(
-    chefId: string,
-    etapeId: string,
-  ): Promise<boolean> {
-    const etape = await prisma.etape.findUnique({
-      where: { id: etapeId },
-      select: { niveau: true },
-    });
-
-    if (!etape) {
-      return false;
-    }
-
-    const [totaux, validations] = await Promise.all([
-      prisma.objectif.groupBy({
-        by: ["type"],
-        where: { etapeId },
-        _count: { id: true },
-      }),
-      prisma.justification.findMany({
-        where: {
-          chefId,
-          etapeId,
-          ...filtreJustificationsValidantes(etape.niveau),
-        },
-        select: { chefId: true, objectif: { select: { type: true } } },
-      }),
-    ]);
-
-    return chefsAyantToutValide(
-      validations.map(({ objectif }) => ({ chefId, type: objectif.type })),
-      {
-        competences: compterParType(totaux, "COMPETENCE"),
-        realisations: compterParType(totaux, "REALISATION"),
-      },
-    ).includes(chefId);
-  }
-
   static async autoValiderJalon(
     chefId: string,
     etapeId: string,
@@ -207,36 +146,31 @@ export class EtapeService {
     const etape = etapes.find((candidate) => candidate.id === etapeId);
 
     if (!etape || etape.type !== "JALON") {
-      return {
-        success: false,
-        error: "Étape introuvable ou non auto-validable",
-      };
+      return { success: false, error: MESSAGE_JALON_INTROUVABLE };
     }
 
-    const jalons = etapes.filter((candidate) => candidate.type === "JALON");
-    const niveauMax = niveauMaxDebloque(jalons, etapesValidees);
-
-    if (!etapeEstDebloquee(etape.niveau, niveauMax)) {
-      return {
-        success: false,
-        error: "Tu dois d'abord valider l'étape précédente",
-      };
+    if (etapesValidees.has(etapeId)) {
+      return { success: false, error: MESSAGE_JALON_DEJA_VALIDE };
     }
 
-    if (
-      etape.niveau >= NIVEAU_PROFILS &&
-      !auMoinsUneSpecialiteValidee(etapes, etapesValidees)
-    ) {
-      return {
-        success: false,
-        error: "Tu dois d'abord valider une spécialité",
-      };
+    const acces = buildResultatAcces(
+      accessibilite(etape, construireContexteParcours(etapes, etapesValidees)),
+    );
+
+    if (!acces.success) {
+      return acces;
     }
 
     await enregistrerValidation(chefId, etapeId, null);
 
     return { success: true };
   }
+}
+
+function buildResultatAcces(acces: Accessibilite): ServiceResult {
+  return acces.accessible
+    ? { success: true }
+    : { success: false, error: MESSAGES_REFUS_ACCES[acces.motif] };
 }
 
 async function validerEtape(
@@ -262,23 +196,6 @@ async function validerEtape(
   return { success: true };
 }
 
-function refusDeValidation(input: {
-  type: TypeEtapeAObtenir;
-  valideur: Acteur;
-  chefId: string;
-  droits: DroitsSurEtape;
-}): string | null {
-  const { type, valideur, chefId, droits } = input;
-
-  if (!droits.peutValider) {
-    return messageRefusValidation(type);
-  }
-
-  return peutTraiterDossierDe(valideur.role, valideur.id, chefId)
-    ? null
-    : MESSAGE_AUTO_VALIDATION;
-}
-
 async function verifierValidation(
   type: TypeEtapeAObtenir,
   input: ValidationEtapeInput,
@@ -290,7 +207,7 @@ async function verifierValidation(
   const [etape, chef, droits] = await Promise.all([
     prisma.etape.findUnique({
       where: { id: etapeId },
-      select: { name: true, type: true },
+      select: { name: true, type: true, niveau: true },
     }),
     prisma.user.findUnique({
       where: { id: chefId },
@@ -303,14 +220,15 @@ async function verifierValidation(
     return { success: false, error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE };
   }
 
-  const refus = refusDeValidation({ type, valideur, chefId, droits });
+  const refus = refusDeValidation({
+    type,
+    aLeDroit: droits.peutValider,
+    peutTraiterCeChef: peutTraiterDossierDe(valideur.role, valideur.id, chefId),
+    etat: await getEtatDossier(chefId, { id: etapeId, niveau: etape.niveau }),
+  });
 
   if (refus) {
     return { success: false, error: refus };
-  }
-
-  if (!(await EtapeService.estDossierComplet(chefId, etapeId))) {
-    return { success: false, error: MESSAGE_DOSSIER_INCOMPLET };
   }
 
   return { success: true, data: { nomEtape: etape.name, chef } };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Modal,
   ModalContent,
@@ -18,7 +18,11 @@ import { ObjectifAvecJustification } from "../../DashboardClient";
 
 import { Icon } from "@/lib/icons";
 import { REGLES_JUSTIFICATION } from "@/lib/fichiers";
-import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
+import {
+  estIdTemporaire,
+  justificationALaSoumission,
+  LONGUEUR_MAX_CONTENU,
+} from "@/lib/justification";
 import { ConfirmPopover, FileDropzone } from "@/components/ui";
 import { CLASSES_MODALE_DISCUSSION } from "@/components/discussion/types";
 import DiscussionThread, {
@@ -53,27 +57,12 @@ export default function JustificationModal({
   onUpdateJustification,
 }: JustificationModalProps) {
   const router = useRouter();
-  const [contenu, setContenu] = useState("");
+  const [contenu, setContenu] = useState(
+    objectif?.justifications[0]?.contenu ?? "",
+  );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (isOpen && objectif) {
-      const existingJustification = objectif.justifications[0];
-
-      setContenu(existingJustification?.contenu || "");
-      setSelectedFile(null);
-      setErreur(null);
-
-      if (
-        existingJustification &&
-        !existingJustification.id.startsWith("temp-")
-      ) {
-        markNotificationsAsReadForJustification(existingJustification.id);
-      }
-    }
-  }, [isOpen, objectif]);
 
   const handleAnnuler = async () => {
     const justification = objectif?.justifications[0];
@@ -103,8 +92,6 @@ export default function JustificationModal({
 
     const isCompetence = objectif.type === "COMPETENCE";
     const isRealisation = objectif.type === "REALISATION";
-    const estAutoValidee =
-      isCompetence && !competenceSoumiseAEvaluation(niveauEtape);
 
     if (isRealisation && !selectedFile) {
       setErreur("Ajoute un fichier de preuve pour ta réalisation");
@@ -117,9 +104,7 @@ export default function JustificationModal({
 
     onUpdateJustification(objectif.id, {
       contenu,
-      statut: estAutoValidee ? "AUTO_VALIDEE" : "SOUMISE",
-      valideeAt: estAutoValidee ? new Date() : null,
-      soumiseAt: estAutoValidee ? null : new Date(),
+      ...justificationALaSoumission(objectif.type, niveauEtape, new Date()),
     });
 
     try {
@@ -173,12 +158,12 @@ export default function JustificationModal({
     isCompetence &&
     !etapeValidee &&
     existingJustification?.statut === "AUTO_VALIDEE" &&
-    !existingJustification.id.startsWith("temp-");
+    !estIdTemporaire(existingJustification.id);
   const showThread =
     (!isCompetence || competenceAEvaluer) &&
     !!existingJustification &&
     existingJustification.statut !== "BROUILLON" &&
-    !existingJustification.id.startsWith("temp-");
+    !estIdTemporaire(existingJustification.id);
 
   return (
     <Modal
@@ -368,4 +353,12 @@ export default function JustificationModal({
       </ModalContent>
     </Modal>
   );
+}
+
+export function marquerNotificationsLues(objectif: ObjectifAvecJustification) {
+  const justification = objectif.justifications[0];
+
+  if (justification && !estIdTemporaire(justification.id)) {
+    markNotificationsAsReadForJustification(justification.id);
+  }
 }

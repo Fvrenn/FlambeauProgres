@@ -26,7 +26,7 @@ import { comparerGroupes, nomGroupe, versCsvARemettre } from "@/lib/suivi";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
 import { Button, CLASSES_TABLEAU, Input } from "@/components/ui";
 
-export type EcussonARemettreLigne = {
+type EcussonARemettreLigne = {
   id: string;
   valideeAt: Date | null;
   chef: {

@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import { Justification } from "@prisma/client";
-import { Tabs, Tab, useDisclosure } from "@heroui/react";
+import { Tabs, Tab } from "@heroui/react";
 import { Divider } from "@heroui/divider";
 
 import {
@@ -12,11 +12,14 @@ import {
 } from "../../DashboardClient";
 
 import ObjectifLigne from "./ObjectifLigne";
-import JustificationModal from "./JustificationModal";
+import JustificationModal, {
+  marquerNotificationsLues,
+} from "./JustificationModal";
 
 import { Icon } from "@/lib/icons";
 import { DEFAULT_ETAPE_COLOR, getReadableTextColor } from "@/lib/color";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 
 interface ObjectifPanelProps {
   selectedEtape: EtapeAvecObjectifs | null;
@@ -34,20 +37,14 @@ export default function ObjectifPanel({
   targetSubTab,
   viewer,
 }: ObjectifPanelProps) {
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
-  const [selectedObjectif, setSelectedObjectif] =
-    useState<ObjectifAvecJustification | null>(null);
-  const [activeTab, setActiveTab] = useState<React.Key>("competence");
-
-  useEffect(() => {
-    if (targetSubTab) {
-      setActiveTab(targetSubTab);
-    }
-  }, [targetSubTab]);
+  const modale = useOuvertureModal<ObjectifAvecJustification>();
+  const [activeTab, setActiveTab] = useState<React.Key>(
+    targetSubTab ?? "competence",
+  );
 
   const handleOpenModal = (objectif: ObjectifAvecJustification) => {
-    setSelectedObjectif(objectif);
-    onOpen();
+    modale.modifier(objectif);
+    marquerNotificationsLues(objectif);
   };
 
   if (!selectedEtape) {
@@ -137,12 +134,13 @@ export default function ObjectifPanel({
       </div>
 
       <JustificationModal
+        key={modale.cle}
         etapeValidee={Boolean(selectedEtape.isValidated)}
-        isOpen={isOpen}
+        isOpen={modale.estOuverte}
         niveauEtape={selectedEtape.niveau}
-        objectif={selectedObjectif}
+        objectif={modale.cible}
         viewer={viewer}
-        onOpenChange={onOpenChange}
+        onOpenChange={modale.fermer}
         onUpdateJustification={onUpdateJustification}
       />
     </div>

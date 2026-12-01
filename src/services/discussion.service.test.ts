@@ -19,8 +19,9 @@ vi.mock("@/services/acces.service", async (importOriginal) => ({
   peutOuvrirJustification: vi.fn(),
 }));
 
-vi.mock("@/services/etape.service", () => ({
-  EtapeService: { estDossierComplet: vi.fn(), estValideePourChef: vi.fn() },
+vi.mock("@/services/dossier.service", () => ({
+  estValideePourChef: vi.fn(),
+  getEtatDossier: vi.fn(),
 }));
 
 vi.mock("@/services/storage.service", () => ({
@@ -43,7 +44,7 @@ import {
   DiscussionService,
   MESSAGE_FIL_INCLUDE,
 } from "@/services/discussion.service";
-import { EtapeService } from "@/services/etape.service";
+import { estValideePourChef, getEtatDossier } from "@/services/dossier.service";
 import {
   marquerTraiteePourEvaluateurs,
   prevenir,
@@ -52,7 +53,8 @@ import {
 import { StorageService } from "@/services/storage.service";
 
 const db = vi.mocked(prisma, true);
-const etapeService = vi.mocked(EtapeService, true);
+const lireValidee = vi.mocked(estValideePourChef);
+const lireEtat = vi.mocked(getEtatDossier);
 const canAccess = vi.mocked(peutOuvrirJustification);
 const storage = vi.mocked(StorageService, true);
 const prevenirDe = vi.mocked(prevenir);
@@ -100,7 +102,7 @@ beforeEach(() => {
   );
   db.message.create.mockResolvedValue({ id: "m1" } as never);
   db.justification.update.mockResolvedValue({} as never);
-  etapeService.estValideePourChef.mockResolvedValue(false);
+  lireValidee.mockResolvedValue(false);
 });
 
 describe("DiscussionService.addMessage", () => {
@@ -471,7 +473,7 @@ describe("DiscussionService.validateRealisation - dossier", () => {
   it("prévient le Coordinateur National sous la condition que le dossier soit complet", async () => {
     justificationEnBase(justificationEtape3 as never);
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
 
     await DiscussionService.validateRealisation(validationParLaCommission);
 
@@ -484,13 +486,23 @@ describe("DiscussionService.validateRealisation - dossier", () => {
     const condition = prevenirSiDe.mock.calls[0][0];
 
     expect(await condition()).toBe(true);
-    expect(etapeService.estDossierComplet).toHaveBeenCalledWith("c1", "e3");
+    expect(lireEtat).toHaveBeenCalledWith("c1", { id: "e3", niveau: 3 });
   });
 
   it("la condition reste fausse tant que le dossier est incomplet", async () => {
     justificationEnBase(justificationEtape3 as never);
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
-    etapeService.estDossierComplet.mockResolvedValue(false);
+    lireEtat.mockResolvedValue({ estComplet: false, estValidee: false });
+
+    await DiscussionService.validateRealisation(validationParLaCommission);
+
+    expect(await prevenirSiDe.mock.calls[0][0]()).toBe(false);
+  });
+
+  it("ADR-0001 ligne 37 : la condition reste fausse quand l'étape est déjà validée pour ce chef, même si son dossier est complet", async () => {
+    justificationEnBase(justificationEtape3 as never);
+    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: true });
 
     await DiscussionService.validateRealisation(validationParLaCommission);
 
@@ -782,7 +794,7 @@ describe("DiscussionService.annulerValidation", () => {
   it("refuse quand l'étape du chef est déjà validée", async () => {
     justificationEnBase(justificationValidee as never);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
-    etapeService.estValideePourChef.mockResolvedValue(true);
+    lireValidee.mockResolvedValue(true);
 
     const result = await DiscussionService.annulerValidation({
       referentId: "ref1",
@@ -1118,7 +1130,7 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
   it("ADR-0006 ligne 15 : si la vérification du dossier complet échoue, la validation reste un succès et l'échec est journalisé", async () => {
     justificationEnBase(justificationEtape3 as never);
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
-    etapeService.estDossierComplet.mockRejectedValue(panne);
+    lireEtat.mockRejectedValue(panne);
 
     const result = await DiscussionService.validateRealisation({
       referentId: "cf1",
@@ -1137,7 +1149,7 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
   it("ADR-0006 : la notification du Coordinateur National qui échoue ne fait pas échouer la validation", async () => {
     justificationEnBase(justificationEtape3 as never);
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
-    etapeService.estDossierComplet.mockResolvedValue(true);
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
 
     const result = await DiscussionService.validateRealisation({
       referentId: "cf1",

@@ -32,8 +32,8 @@ export default async function ValidationsPage({
       <RafraichissementArrierePlan />
       <RafraichissementSurNotification signature={signature} />
       <ReferentDashboardClient
-        chefsAReviser={dossiersAValider}
         description="Dossiers de l'Étape 3 entièrement évalués par la commission Formation, à valider."
+        dossiersAValider={dossiersAValider}
         espace="coordination"
         justificationCiblee={justificationCiblee}
         peutEvaluer={false}

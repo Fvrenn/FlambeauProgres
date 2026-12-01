@@ -1,4 +1,4 @@
-import type { ContexteParcours } from "@/lib/parcours";
+import type { ContexteParcours, MotifRefus } from "@/lib/parcours";
 
 import { describe, it, expect } from "vitest";
 
@@ -8,7 +8,8 @@ import {
   jalonsImplicites,
   auMoinsUneSpecialiteValidee,
   construireContexteParcours,
-  etapeEstAccessible,
+  accessibilite,
+  MESSAGES_REFUS_ACCES,
   jalonProfilsEstValide,
   estJalonBloquant,
   estEtapeAObtenir,
@@ -140,7 +141,13 @@ describe("jalonProfilsEstValide", () => {
   });
 });
 
-describe("etapeEstAccessible", () => {
+const ACCESSIBLE = { accessible: true };
+
+function refuse(motif: MotifRefus) {
+  return { accessible: false, motif };
+}
+
+describe("accessibilite", () => {
   const contexte = (surcharge: Partial<ContexteParcours> = {}) => ({
     niveauMax: Number.POSITIVE_INFINITY,
     specialiteValidee: true,
@@ -151,21 +158,23 @@ describe("etapeEstAccessible", () => {
 
   it("verrouille un profil sans specialite validee", () => {
     expect(
-      etapeEstAccessible(profil, contexte({ specialiteValidee: false })),
-    ).toBe(false);
+      accessibilite(profil, contexte({ specialiteValidee: false })),
+    ).toEqual(refuse("specialite-manquante"));
   });
 
   it("ouvre un profil des qu'une specialite est validee", () => {
-    expect(etapeEstAccessible(profil, contexte())).toBe(true);
+    expect(accessibilite(profil, contexte())).toEqual(ACCESSIBLE);
   });
 
   it("n'ouvre pas un profil si le niveau reste bloque par un jalon", () => {
-    expect(etapeEstAccessible(profil, contexte({ niveauMax: 1 }))).toBe(false);
+    expect(accessibilite(profil, contexte({ niveauMax: 1 }))).toEqual(
+      refuse("niveau-bloque"),
+    );
   });
 
   it("laisse toujours visible un profil deja valide", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         profil,
         contexte({
           niveauMax: 0,
@@ -173,44 +182,74 @@ describe("etapeEstAccessible", () => {
           etapesValidees: new Set(["3c"]),
         }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
   });
 
   it("n'impose pas de specialite aux etapes de niveau inferieur", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         { id: "2h", niveau: 2, type: "ETAPE2" },
         contexte({ specialiteValidee: false }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
   });
 
   it("verrouille un profil tant que le livret Servir n'est pas lu", () => {
     expect(
-      etapeEstAccessible(profil, contexte({ jalonProfilsValide: false })),
-    ).toBe(false);
+      accessibilite(profil, contexte({ jalonProfilsValide: false })),
+    ).toEqual(refuse("livret-servir-non-lu"));
   });
 
   it("laisse le jalon Servir accessible avant sa propre validation", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         { id: "3", niveau: 3, type: "JALON" },
         contexte({ jalonProfilsValide: false }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
   });
 
   it("verrouille le jalon Servir sans specialite validee", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         { id: "3", niveau: 3, type: "JALON" },
         contexte({ specialiteValidee: false, jalonProfilsValide: false }),
       ),
-    ).toBe(false);
+    ).toEqual(refuse("specialite-manquante"));
+  });
+
+  describe("priorité des motifs quand plusieurs conditions échouent", () => {
+    const toutEchoue = contexte({
+      niveauMax: 1,
+      specialiteValidee: false,
+      jalonProfilsValide: false,
+    });
+
+    it("le niveau d'abord", () => {
+      expect(accessibilite(profil, toutEchoue)).toEqual(
+        refuse("niveau-bloque"),
+      );
+    });
+
+    it("puis la specialite", () => {
+      expect(
+        accessibilite(profil, { ...toutEchoue, niveauMax: Infinity }),
+      ).toEqual(refuse("specialite-manquante"));
+    });
+
+    it("puis le livret Servir", () => {
+      expect(
+        accessibilite(profil, {
+          ...toutEchoue,
+          niveauMax: Infinity,
+          specialiteValidee: true,
+        }),
+      ).toEqual(refuse("livret-servir-non-lu"));
+    });
   });
 });
 
-describe("etapeEstAccessible — profil Expert", () => {
+describe("accessibilite — profil Expert", () => {
   const expertCuisine = {
     id: "3a-2h",
     niveau: 3,
@@ -226,42 +265,57 @@ describe("etapeEstAccessible — profil Expert", () => {
   });
 
   it("ouvre l'Expert d'une specialite validee", () => {
-    expect(etapeEstAccessible(expertCuisine, contexte())).toBe(true);
+    expect(accessibilite(expertCuisine, contexte())).toEqual(ACCESSIBLE);
   });
 
-  it("verrouille l'Expert quand seule une autre specialite est validee", () => {
+  it("verrouille l'Expert quand seule une autre specialite est validee, et dit que c'est la sienne qui manque", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         expertCuisine,
         contexte({ etapesValidees: new Set(["2f"]) }),
       ),
-    ).toBe(false);
+    ).toEqual(refuse("specialite-de-l-expert-manquante"));
   });
 
   it("verrouille l'Expert tant que le livret Servir n'est pas lu", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(expertCuisine, contexte({ jalonProfilsValide: false })),
+    ).toEqual(refuse("livret-servir-non-lu"));
+  });
+
+  it("annonce la specialite de l'Expert avant le livret Servir", () => {
+    expect(
+      accessibilite(
         expertCuisine,
-        contexte({ jalonProfilsValide: false }),
+        contexte({ etapesValidees: new Set(), jalonProfilsValide: false }),
       ),
-    ).toBe(false);
+    ).toEqual(refuse("specialite-de-l-expert-manquante"));
   });
 
   it("ouvre chaque Expert independamment des autres", () => {
     const expertNature = { ...expertCuisine, id: "3a-2l", specialiteId: "2l" };
     const validees = contexte({ etapesValidees: new Set(["2h", "2l"]) });
 
-    expect(etapeEstAccessible(expertCuisine, validees)).toBe(true);
-    expect(etapeEstAccessible(expertNature, validees)).toBe(true);
+    expect(accessibilite(expertCuisine, validees)).toEqual(ACCESSIBLE);
+    expect(accessibilite(expertNature, validees)).toEqual(ACCESSIBLE);
   });
 
   it("laisse visible un Expert deja valide", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         expertCuisine,
         contexte({ etapesValidees: new Set(["3a-2h"]) }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
+  });
+});
+
+describe("MESSAGES_REFUS_ACCES", () => {
+  it("donne un texte distinct à chaque motif de refus", () => {
+    const textes = Object.values(MESSAGES_REFUS_ACCES);
+
+    expect(new Set(textes).size).toBe(textes.length);
+    expect(textes.every((texte) => texte.length > 0)).toBe(true);
   });
 });
 
