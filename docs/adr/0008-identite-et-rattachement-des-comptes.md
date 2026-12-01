@@ -44,8 +44,11 @@ le seed le fait. Un non-membre est redirigé vers `/non-membre` **avant tout acc
 **L'effacement et l'anonymisation (RGPD) sont reportés, pas refusés** : le propriétaire du projet les traitera plus tard,
 avec une gestion plus stricte des données ; cette décision se rouvre alors.
 Conséquence assumée, la même que celle de l'ADR-0003 : **un référent qui n'est plus membre garde son rôle et ses
-assignations**, donc continue de recevoir les emails de ses étapes. Rien ne le signale ; un admin le repasse `CHEF` dans
-`/admin/users`, ce qui retire ses assignations (ADR-0005, ligne 22).
+assignations**, donc continue de recevoir les emails de ses étapes. L'app **ne peut pas savoir** qu'il a quitté la
+plateforme (elle ne lit WordPress que pour la personne connectée) : elle ne voit que ceux qu'on ne voit plus. Une alerte de
+`/admin/dashboard` liste les référents assignés **pas vus depuis 6 mois** (`DELAI_ABSENCE_REFERENT_MOIS`, d'après
+`wpProgressionSyncAt`) ; son texte dit « pas vu depuis », jamais « n'est plus membre ». Un admin repasse ensuite la personne
+`CHEF` dans `/admin/users`, ce qui retire ses assignations (ADR-0005, ligne 22).
 
 **4. L'email identifie la personne : le compte WordPress qui se connecte reprend la ligne qui porte son email.** La
 plateforme refuse deux comptes avec le même email (WordPress le fait à la création, `existing_user_email`, sauf import ou
@@ -64,8 +67,14 @@ l'unicité de `users.email` : aujourd'hui `getUser()` lève à chaque requête d
 d'erreur. À la place, l'app **garde l'ancien email**, **journalise** l'évènement avec les identifiants des deux lignes, et
 **l'admin le voit** sur `/admin/dashboard`. Tant que le conflit dure, les emails de l'app partent à l'ancienne adresse
 (`prevenir` écrit à l'email enregistré). Le plantage est d'abord **prouvé par un test qui échoue** (ligne 13), puis corrigé.
-La forme de l'alerte est proposée dans la zone 6 de `docs/refacto-qualite.md` ; elle est **à valider avant d'être
-implémentée**.
+**Les autres champs suivent** : le nom, l'avatar et le groupe sont enregistrés même quand l'email est refusé (ligne 14), pour
+que la personne ne perde pas ce que WordPress lui a changé d'autre.
+**L'alerte** (forme validée le 01/12/2026, zone 6 de `docs/refacto-qualite.md`) s'appuie sur une colonne
+`User.emailPlateformeEnConflit`, posée au conflit et effacée dès que l'adresse est libre (migration écrite à la main).
+**Il n'y a aucun écran pour changer un email** (décision 1) : la résolution est une procédure,
+`docs/conflit-email-compte.md`, que l'alerte nomme. L'admin demande à la personne de reprendre une autre adresse sur la
+plateforme ; si l'ancien compte en conflit est clairement obsolète, un administrateur technique libère son adresse en base
+par une requête documentée (jamais en supprimant la ligne : la cascade effacerait son travail).
 
 ## Ce que cet ADR ne tranche pas
 
@@ -76,17 +85,15 @@ implémentée**.
   partageraient une ligne (rôle compris), chaque connexion la rendant à l'une puis à l'autre. La décision tombe alors. La
   question est posée à l'administrateur de la plateforme par le mainteneur ; elle est inscrite en tête de la zone 6 comme
   point à confirmer avant la phase 2.
-- **La forme de l'alerte de la décision 5**, et ce que l'admin peut faire d'un conflit d'email : l'app n'a aucun écran pour
-  changer un email (décision 1). Proposés dans la zone 6, à valider.
 - **Une liste vide venue de la plateforme** est lue comme « tout décoché » (décision 2). La règle ne distingue pas ce cas d'un
   incident côté plateforme.
 
 ## Cas à tester (zone 6)
 
 Un test par ligne, qui vérifie la **requête** envoyée à Prisma (le `data` de l'`update`, les identifiants du `deleteMany`) ;
-le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux. Toutes les lignes
-**passent sur le code actuel**, sauf les lignes 5 et 13 : elles s'écrivent avant le changement, échouent, puis passent avec
-lui.
+le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux. Les lignes 1 à 4 et 6 à 12
+**passent sur le code actuel** ; les lignes 5 et 13 à 18 s'écrivent avant le changement (ou avant l'alerte), échouent, puis
+passent avec lui.
 
 | # | Cas | Attendu |
 | --- | --- | --- |
@@ -103,3 +110,8 @@ lui.
 | 11 | ligne `PLATEFORME` d'une étape sans `wpValue`, hors Jalon | la ligne est conservée |
 | 12 | ligne `APP` absente de la plateforme, écriture active | elle est renvoyée à la plateforme (test existant d'`envoyerValidationsManquantes`, renommé) |
 | 13 | l'email annoncé par WordPress est déjà porté par une autre ligne (`prisma.user.update` rejette une vraie `PrismaClientKnownRequestError` P2002) | la connexion **aboutit** sans lever, l'email enregistré reste l'ancien, l'évènement est journalisé avec les deux identifiants |
+| 14 | email refusé (même cas que la ligne 13) | le nom, l'avatar et le groupe sont quand même enregistrés (un `update` sans `email`) ; la ligne garde son ancien email |
+| 15 | email refusé, puis l'adresse se libère | `emailPlateformeEnConflit` est posée avec l'adresse refusée, puis effacée quand la mise à jour de l'email réussit |
+| 16 | `/admin/dashboard`, une ligne porte `emailPlateformeEnConflit` ; puis aucune ne la porte | l'alerte liste la personne, l'adresse gardée, l'adresse annoncée et le porteur de l'adresse, et nomme `docs/conflit-email-compte.md` ; puis aucune alerte. Les adresses ne s'affichent qu'à qui gère l'administration (`peutGererAdministration`), les autres voient les noms |
+| 17 | un référent qui a des assignations, dont `wpProgressionSyncAt` est vide ou date de plus de 6 mois (`DELAI_ABSENCE_REFERENT_MOIS`) | il apparaît dans l'alerte « pas vu depuis », avec ses étapes ; le texte, constante nommée comparée par le test, ne dit jamais « n'est plus membre » |
+| 18 | un référent vu depuis moins de 6 mois, une personne sans assignation, ou personne | aucune ligne pour eux ; aucune alerte quand la liste est vide |
