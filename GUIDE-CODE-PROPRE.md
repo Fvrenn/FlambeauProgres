@@ -244,13 +244,15 @@ Règles associées :
 - **Code serveur uniquement** : `lib/prisma.ts`, `lib/auth-server.ts`, `lib/wordpress-auth.ts` et chaque fichier de `services/` commencent par `import "server-only"`. Un import depuis un composant client fait échouer le build. Les fonctions pures de `lib/` n'en ont pas besoin.
 - **Formulaires** : `react-hook-form` + `zodResolver` + schéma Zod ; la même contrainte est **revalidée côté serveur** dans l'action (le client n'est jamais cru). Enveloppe de modal : `components/admin/FormModal.tsx`. Ouverture et remise à zéro : `components/ui/useOuvertureModal.ts` (aussi utilisé hors admin, par la modale d'une justification du chef) donne une `key` neuve (`modale.cle`) à chaque ouverture, les valeurs initiales viennent de `useForm({ defaultValues })`, et fermer ne vide pas la cible (le titre reste le même pendant l'animation de sortie). Pas de deuxième approche (`useActionState`, `<form action>`) en parallèle.
 - **Actions côté client** : `useTransition` (`isPending`, `startTransition(async () => …)`), lecture de `result.success`, message d'erreur affiché.
-- **Effets** : `useEffect` sert **uniquement** à se synchroniser avec un système externe (API du navigateur, widget non-React, abonnement), avec une fonction de cleanup. Jamais pour :
+- **Effets** : `useEffect` sert **uniquement** à se synchroniser avec un système externe (API du navigateur, widget non-React, abonnement), avec une fonction de cleanup quand il y a quelque chose à nettoyer. Jamais pour :
   - calculer une valeur dérivée de props ou d'un state → la calculer pendant le rendu ;
   - réagir à un clic ou un envoi → le code va dans le `handle…` ;
   - réinitialiser un state quand une prop change → une `key` sur le composant (modèle : `useOuvertureModal`) ;
   - charger des données → la page serveur (§4).
   Test rapide : si un effet ne fait qu'un `setState` à partir d'autres props ou states, on le supprime. (Référence : react.dev, « You Might Not Need an Effect ».)
-  Seule exception admise : journaliser l'erreur dans un `error.tsx` (`ErreurPage`), motif donné par la doc de Next (`error.md`) ; il n'y a rien à nettoyer.
+  Exceptions admises, **sans `setState`** et sans rien à nettoyer :
+  - journaliser l'erreur dans un `error.tsx` (`ErreurPage`), motif donné par la doc de Next (`error.md`) ;
+  - un effet joué **parce que le composant s'affiche**, pas à cause d'une action de l'utilisateur : nettoyer l'adresse après un lien profond (`window.history.replaceState`, API History que Next intègre à son routeur) et marquer « lu » ce que l'arrivée par ce lien a montré (`markNotificationsAsReadForJustification`). Modèle : les deux effets de `DashboardClient`. Aucun clic ne les porte, donc il n'y a pas de `handle…` où les mettre ; l'échec du marquage ne se montre pas (l'utilisateur n'a rien à corriger, comme un effet après le commit, §3.5).
 - **State** : au plus près de là où il sert ; une valeur calculable à partir d'un autre state n'est pas un state ; un filtre ou un onglet qui doit survivre au rechargement va dans les `searchParams`.
 - **Mémoïsation** : si le React Compiler est activé (`next.config`), pas de `useMemo`, `useCallback` ni `memo()` par défaut ; sinon, seulement pour un calcul réellement coûteux. Dans les deux cas, une exception porte sa raison dans le nom ou dans `docs/`.
 - **React 19** : `ref` est une prop normale (plus de `forwardRef`) ; un contexte se fournit avec `<MonContexte value={…}>` (plus de `.Provider`).

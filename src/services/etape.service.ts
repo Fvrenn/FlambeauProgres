@@ -3,7 +3,13 @@ import "server-only";
 import type { Acteur, ServiceResult } from "@/types";
 import type { OrigineValidation, TypeEtape } from "@prisma/client";
 
-import { refusDeValidation, STATUTS_VALIDES } from "@/lib/justification";
+import { Prisma } from "@prisma/client";
+
+import {
+  MESSAGE_REVALIDATION_REFUSEE,
+  refusDeValidation,
+  STATUTS_VALIDES,
+} from "@/lib/justification";
 import {
   type Accessibilite,
   accessibilite,
@@ -161,10 +167,23 @@ export class EtapeService {
       return acces;
     }
 
-    await enregistrerValidation(chefId, etapeId, null);
-
-    return { success: true };
+    return validerLeJalon(chefId, etapeId);
   }
+}
+
+async function validerLeJalon(
+  chefId: string,
+  etapeId: string,
+): Promise<ServiceResult> {
+  const estEnregistree = await enregistrerSiPasDejaValidee(
+    chefId,
+    etapeId,
+    null,
+  );
+
+  return estEnregistree
+    ? { success: true }
+    : { success: false, error: MESSAGE_JALON_DEJA_VALIDE };
 }
 
 function buildResultatAcces(acces: Accessibilite): ServiceResult {
@@ -185,7 +204,15 @@ async function validerEtape(
 
   const { chefId, etapeId, valideur } = input;
 
-  await enregistrerValidation(chefId, etapeId, valideur.id);
+  const estEnregistree = await enregistrerSiPasDejaValidee(
+    chefId,
+    etapeId,
+    valideur.id,
+  );
+
+  if (!estEnregistree) {
+    return { success: false, error: MESSAGE_REVALIDATION_REFUSEE };
+  }
 
   await prevenir({
     nom: "ETAPE_VALIDEE",
@@ -259,11 +286,11 @@ async function getValidationsDuChef(chefId: string) {
   };
 }
 
-function enregistrerValidation(
+async function enregistrerSiPasDejaValidee(
   chefId: string,
   etapeId: string,
   valideeParId: string | null,
-) {
+): Promise<boolean> {
   const validation = {
     statut: "VALIDE" as const,
     origine: "APP" as const,
@@ -271,9 +298,36 @@ function enregistrerValidation(
     valideeParId,
   };
 
-  return prisma.chefEtapeStatut.upsert({
-    where: { chefId_etapeId: { chefId, etapeId } },
-    update: validation,
-    create: { chefId, etapeId, ...validation },
+  const { count } = await prisma.chefEtapeStatut.updateMany({
+    where: { chefId, etapeId, statut: { not: "VALIDE" } },
+    data: validation,
   });
+
+  return count > 0 || (await creerSansDoublon(chefId, etapeId, validation));
+}
+
+async function creerSansDoublon(
+  chefId: string,
+  etapeId: string,
+  validation: Omit<
+    Prisma.ChefEtapeStatutUncheckedCreateInput,
+    "chefId" | "etapeId"
+  >,
+): Promise<boolean> {
+  try {
+    await prisma.chefEtapeStatut.create({
+      data: { ...validation, chefId, etapeId },
+    });
+
+    return true;
+  } catch (erreur) {
+    if (
+      erreur instanceof Prisma.PrismaClientKnownRequestError &&
+      erreur.code === "P2002"
+    ) {
+      return false;
+    }
+
+    throw erreur;
+  }
 }

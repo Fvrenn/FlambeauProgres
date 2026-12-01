@@ -1869,8 +1869,8 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
       portés ci-dessous.** Corrigé : `contentChemise` déduisait « déployé » en comparant l'identifiant, ce qui oubliait
       le retour sur la même étape (sélectionner A, déployer, désélectionner, resélectionner A : le panneau revenait
       déployé) ; il se remet maintenant à zéro par ajustement pendant le rendu. Porté : (a) les deux effets de
-      `DashboardClient` (nettoyer l'adresse, marquer « lu » pour le lien profond) n'ont pas de nettoyage et ne figurent
-      pas dans les exceptions du guide : fond acceptable, **règle à ajouter** (proposée ci-dessous) ; (b) le bouton
+      `DashboardClient` (nettoyer l'adresse, marquer « lu » pour le lien profond) ne figuraient pas dans les
+      exceptions du guide : **exception ajoutée au guide** (§5 « Effets ») ; (b) le bouton
       « Précédent » après un lien profond (voir « Restent ouverts »). MINEUR corrigés : `key={targetSubTab ?? ""}`
       remontait le panneau pour un sous-onglet `null` (régression sur mobile) : remplacé par l'ajustement pendant le
       rendu, qui ignore `null` comme l'ancien effet ; `LigneAttente.depuis`, devenu mort, supprimé ; `marquerNotificationsLues`
@@ -1882,22 +1882,37 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
       `cibleDuLien` parcourt les étapes même sans `?justification=` (sans coût) ; un `selectedEtapeId` d'étape
       disparue n'est pas effacé et se resélectionne si l'étape revient (cas sans exemple réel).
 
+      **Course entre deux validations (double clic) : corrigée après la relecture, sur décision du mainteneur.**
+      « Déjà validée » ne reposait que sur une lecture avant l'écriture, et `enregistrerValidation` était un `upsert`
+      inconditionnel : deux requêtes simultanées passaient toutes les deux et le chef recevait deux « Félicitations ».
+      `enregistrerSiPasDejaValidee` (`etape.service.ts`) écrit maintenant **de façon conditionnelle** :
+      `updateMany` sur les lignes dont le statut n'est pas `VALIDE`, puis `create` si rien n'a été mis à jour ; la
+      contrainte `@@unique([chefId, etapeId])` fait échouer la seconde requête avec `P2002`, lue comme « déjà validée »
+      (toute autre erreur remonte). `validerEtape` et `autoValiderJalon` refusent alors (`MESSAGE_REVALIDATION_REFUSEE`,
+      `MESSAGE_JALON_DEJA_VALIDE`) et `prevenir` n'est appelé que pour l'écriture qui a eu lieu. **Pas de transaction
+      `Serializable`** : un `updateMany` conditionnel et un `create` sous contrainte d'unicité sont déjà atomiques côté
+      base, alors qu'une transaction sérialisable aurait fait perdre la seconde requête par un *deadlock* (message
+      d'erreur générique, comme pour les rôles en zone 1) au lieu d'un refus lisible. Prouvé à deux niveaux : trois
+      tests d'abord rouges sur le code d'avant (deux validations simultanées d'une étape et d'un Jalon réussissaient
+      toutes les deux, le chef était prévenu deux fois ; une autre panne de base était avalée), puis verts, avec une
+      base simulée qui n'accepte qu'une écriture ; et `lib/contraintes-schema.integration.test.ts` vérifie sur la
+      **vraie** base (transaction annulée) que la mise à jour conditionnelle ne touche pas une ligne `VALIDE` (0 ligne)
+      et que le doublon est refusé par `P2002`. Le test d'intégration ne tourne qu'avec la base locale démarrée. Le
+      statut d'une étape déjà `EN_COURS` est mis à jour sans `create`, comme l'ancien `upsert` (cas couvert par le
+      test de la mise à jour).
+
       **Restent ouverts.**
       - **Bouton « Précédent » après un lien profond (non prouvé, à tester).** Les liens profonds ne sont plus lus dans
         l'adresse vivante mais dans les props de la page serveur, une seule fois ; `next.config.ts` fixe
         `staleTimes.dynamic: 300`. Si Next rejoue l'arbre mis en cache de `/?justification=<id>` au retour, la fenêtre
         pourrait se rouvrir. Remède si confirmé : garder le lien dans un état initialisé, jamais relu.
-      - **Règles de guide proposées par la relecture 4b, non appliquées :** §5 « Effets » — déclarer l'exception « effet
-        joué parce que le composant s'affiche, sans `setState` » (nettoyer l'adresse, marquer « lu » pour un lien
-        profond) et préciser « un nettoyage quand il y a quelque chose à nettoyer » ; §5 « State » — un état lié à
+      - **Règles de guide proposées par la relecture 4b : la première est appliquée** (décision du mainteneur,
+        01/12/2026) — §5 « Effets » déclare l'exception « effet joué parce que le composant s'affiche, sans
+        `setState` » (nettoyer l'adresse, marquer « lu » pour un lien profond : les deux effets de `DashboardClient`)
+        et précise « un nettoyage quand il y a quelque chose à nettoyer ». **Non appliquées :** §5 « State » — un état lié à
         l'identifiant d'une sélection se remet à zéro par ajustement pendant le rendu, pas par une comparaison
         d'identifiant qui oublie le retour à la même valeur ; §3.5 — ce que fait un composant d'une Server Action lancée
         sans clic dont il ignore le résultat ; §1 / §4 — où vit un hook partagé (`components/ui/`).
-      - **Deux validations vraiment simultanées passent toutes les deux la garde** : « déjà validée » est une lecture
-        avant l'écriture, et `enregistrerValidation` reste un `upsert` inconditionnel. Deux encadrants à dix secondes
-        d'écart sont refusés ; deux requêtes à quelques millisecondes ne le sont pas. Remède, non fait ici : une
-        écriture conditionnelle (`updateMany` avec `statut: { not: "VALIDE" }` puis `create`, en contrôlant le
-        compte), ce qui change les tests qui lisent `upsert`. À décider avec la zone 7 si le risque paraît réel.
       - Règles de guide proposées par la relecture, **non appliquées** : un texte de refus affiché et renvoyé par une
         seule fonction pure ; un test qui annonce « A ⟺ B » appelle les deux entrées réelles ; une garde « déjà fait »
         se pose dans l'écriture conditionnelle.
@@ -1907,7 +1922,7 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
       **`npm run check`, règle de la zone : aucune erreur nouvelle, et neuf de moins.** `tsc` OK ; ESLint **8 erreurs**
       (17 au départ : les neuf de la zone sont parties, directive sans raison de `DashboardClient` comprise ; les 8
       restantes sont celles de la zone 7, `ReferentDashboardClient.tsx:74` comprise) et 78 avertissements (82) ;
-      Knip **3** (6 : les trois exports morts de la zone) ; Vitest **929 verts** (870 au départ) ; `next build` OK.
+      Knip **3** (6 : les trois exports morts de la zone) ; Vitest **933 verts** dont 3 d'intégration (870 au départ) ; `next build` OK.
       `npm run check` s'arrête donc encore à ESLint, comme au départ, pour les erreurs de la zone 7.
 
 ---

@@ -1,5 +1,6 @@
 import type { TypeEtape, UserRole } from "@prisma/client";
 
+import { Prisma } from "@prisma/client";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
@@ -8,7 +9,8 @@ vi.mock("@/lib/prisma", () => {
     chefEtapeStatut: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
-      upsert: vi.fn(),
+      updateMany: vi.fn(),
+      create: vi.fn(),
     },
     justification: { groupBy: vi.fn(), findMany: vi.fn() },
     objectif: { groupBy: vi.fn() },
@@ -89,6 +91,7 @@ const etapes = [
 beforeEach(() => {
   vi.resetAllMocks();
   db.etape.findMany.mockResolvedValue(etapes as never);
+  db.chefEtapeStatut.updateMany.mockResolvedValue({ count: 1 } as never);
 });
 
 describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
@@ -231,7 +234,7 @@ describe("EtapeService.autoValiderJalon", () => {
     const result = await EtapeService.autoValiderJalon("c1", "b1");
 
     expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuse un Jalon déjà validé, sans le réécrire", async () => {
@@ -244,7 +247,7 @@ describe("EtapeService.autoValiderJalon", () => {
       success: false,
       error: MESSAGE_JALON_DEJA_VALIDE,
     });
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuse l'Étape 1 tant que l'Allume-feu n'est pas validé, avec le texte du motif niveau-bloque", async () => {
@@ -257,25 +260,20 @@ describe("EtapeService.autoValiderJalon", () => {
       success: false,
       error: MESSAGES_REFUS_ACCES["niveau-bloque"],
     });
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
   });
 
   it("valide l'Allume-feu en auto-déclaré (valideeParId null) pour un chef qui débute", async () => {
     db.etape.findMany.mockResolvedValue(catalogue as never);
     db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
-    db.chefEtapeStatut.upsert.mockResolvedValue({} as never);
 
     const result = await EtapeService.autoValiderJalon("c1", "af");
 
     expect(result.success).toBe(true);
-    expect(db.chefEtapeStatut.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({
-          statut: "VALIDE",
-          valideeParId: null,
-        }),
-      }),
-    );
+    expect(db.chefEtapeStatut.updateMany).toHaveBeenCalledWith({
+      where: { chefId: "c1", etapeId: "af", statut: { not: "VALIDE" } },
+      data: expect.objectContaining({ statut: "VALIDE", valideeParId: null }),
+    });
   });
 
   it("refuse le jalon Servir tant qu'aucune spécialité n'est validée", async () => {
@@ -291,7 +289,7 @@ describe("EtapeService.autoValiderJalon", () => {
       success: false,
       error: MESSAGES_REFUS_ACCES["specialite-manquante"],
     });
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
   });
 
   it("valide le jalon Servir dès qu'une spécialité est validée", async () => {
@@ -301,12 +299,11 @@ describe("EtapeService.autoValiderJalon", () => {
       { etapeId: "e1" },
       { etapeId: "b1" },
     ] as never);
-    db.chefEtapeStatut.upsert.mockResolvedValue({} as never);
 
     const result = await EtapeService.autoValiderJalon("c1", "servir");
 
     expect(result.success).toBe(true);
-    expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+    expect(db.chefEtapeStatut.updateMany).toHaveBeenCalled();
   });
 });
 
@@ -358,7 +355,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: MESSAGE_DOSSIER_INCOMPLET,
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
       expect(prevenirDe).not.toHaveBeenCalled();
     });
 
@@ -373,7 +370,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: MESSAGE_REVALIDATION_REFUSEE,
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
       expect(prevenirDe).not.toHaveBeenCalled();
     });
 
@@ -381,7 +378,7 @@ describe("validation d'une étape", () => {
       const result = await EtapeService.validerEtape3(validation);
 
       expect(result.success).toBe(true);
-      expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).toHaveBeenCalled();
       expect(prevenirDe).toHaveBeenCalledWith({
         nom: "ETAPE_VALIDEE",
         chef: { id: "c1", email: "chef@x.fr" },
@@ -407,7 +404,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: MESSAGE_AUTO_VALIDATION,
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("ADR-0001 ligne 16 : laisse un admin valider sa propre étape, pour essayer l'app de bout en bout", async () => {
@@ -448,7 +445,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: messageRefusValidation("ETAPE3"),
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("refuse une étape inexistante", async () => {
@@ -476,7 +473,7 @@ describe("validation d'une étape", () => {
           success: false,
           error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
         });
-        expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+        expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
       },
     );
 
@@ -489,7 +486,7 @@ describe("validation d'une étape", () => {
       });
 
       expect(result.success).toBe(false);
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -513,7 +510,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: MESSAGE_REVALIDATION_REFUSEE,
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
       expect(prevenirDe).not.toHaveBeenCalled();
     });
 
@@ -535,7 +532,7 @@ describe("validation d'une étape", () => {
       const result = await EtapeService.validerEtape2(validation);
 
       expect(result.success).toBe(true);
-      expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).toHaveBeenCalled();
       expect(prevenirDe).toHaveBeenCalledWith({
         nom: "ETAPE_VALIDEE",
         chef: { id: "c1", email: "chef@x.fr" },
@@ -556,7 +553,7 @@ describe("validation d'une étape", () => {
       const result = await EtapeService.validerEtape2(validation);
 
       expect(result).toEqual({ success: true });
-      expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).toHaveBeenCalled();
       expect(console.error).toHaveBeenCalledWith(
         expect.stringContaining("ETAPE_VALIDEE, chef c1, étape e1"),
         panne,
@@ -569,7 +566,7 @@ describe("validation d'une étape", () => {
       const result = await EtapeService.validerEtape2(validation);
 
       expect(result.success).toBe(false);
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("refuse un référent non assigné", async () => {
@@ -581,7 +578,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: messageRefusValidation("ETAPE2"),
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("laisse un admin valider une étape 2 sans assignation", async () => {
@@ -616,7 +613,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: MESSAGE_AUTO_VALIDATION,
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("ADR-0001 ligne 16 : laisse un admin valider sa propre étape 2", async () => {
@@ -664,7 +661,7 @@ describe("validation d'une étape", () => {
           success: false,
           error: MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
         });
-        expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+        expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
       },
     );
 
@@ -677,7 +674,7 @@ describe("validation d'une étape", () => {
       });
 
       expect(result.success).toBe(false);
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("ADR-0005 ligne 44 : assignée à l'étape, la commission ne valide pas son propre dossier", async () => {
@@ -691,7 +688,7 @@ describe("validation d'une étape", () => {
         success: false,
         error: MESSAGE_AUTO_VALIDATION,
       });
-      expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
     });
 
     it("refuse un chef inexistant", async () => {
@@ -701,5 +698,98 @@ describe("validation d'une étape", () => {
 
       expect(result.success).toBe(false);
     });
+  });
+});
+
+describe("deux validations simultanées (double clic)", () => {
+  const unicite = () =>
+    new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+      code: "P2002",
+      clientVersion: "test",
+    });
+
+  function laBaseAccepteUneSeuleEcriture() {
+    let dejaEcrite = false;
+
+    db.chefEtapeStatut.updateMany.mockResolvedValue({ count: 0 } as never);
+    db.chefEtapeStatut.create.mockImplementation((async () => {
+      if (dejaEcrite) {
+        throw unicite();
+      }
+
+      dejaEcrite = true;
+    }) as never);
+  }
+
+  beforeEach(() => {
+    db.etape.findUnique.mockResolvedValue({
+      id: "e1",
+      name: "Étape",
+      type: "ETAPE2",
+      niveau: 2,
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+    db.user.findUnique.mockResolvedValue({
+      id: "c1",
+      email: "chef@x.fr",
+    } as never);
+    db.objectif.groupBy.mockResolvedValue([
+      { type: "REALISATION", _count: { id: 1 } },
+    ] as never);
+    db.justification.findMany.mockResolvedValue([
+      { chefId: "c1", statut: "VALIDEE", objectif: { type: "REALISATION" } },
+    ] as never);
+    laBaseAccepteUneSeuleEcriture();
+  });
+
+  it("ADR-0001 ligne 36 : deux validations d'étape qui passent la lecture ensemble n'en écrivent qu'une, et le chef n'est prévenu qu'une fois", async () => {
+    const validation = {
+      chefId: "c1",
+      etapeId: "e1",
+      valideur: { id: "ref1", role: "REFERENT" as const },
+    };
+
+    const resultats = await Promise.all([
+      EtapeService.validerEtape2(validation),
+      EtapeService.validerEtape2(validation),
+    ]);
+
+    expect(resultats).toContainEqual({ success: true });
+    expect(resultats).toContainEqual({
+      success: false,
+      error: MESSAGE_REVALIDATION_REFUSEE,
+    });
+    expect(prevenirDe).toHaveBeenCalledTimes(1);
+  });
+
+  it("ADR-0001 ligne 36 : deux validations d'un Jalon simultanées n'en écrivent qu'une", async () => {
+    db.etape.findMany.mockResolvedValue([
+      { id: "af", niveau: 0, type: "JALON" },
+    ] as never);
+    db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
+
+    const resultats = await Promise.all([
+      EtapeService.autoValiderJalon("c1", "af"),
+      EtapeService.autoValiderJalon("c1", "af"),
+    ]);
+
+    expect(resultats).toContainEqual({ success: true });
+    expect(resultats).toContainEqual({
+      success: false,
+      error: MESSAGE_JALON_DEJA_VALIDE,
+    });
+  });
+
+  it("ne masque pas une autre panne de base : seule la violation d'unicité est lue comme « déjà validée »", async () => {
+    db.chefEtapeStatut.create.mockRejectedValue(new Error("panne de base"));
+
+    await expect(
+      EtapeService.validerEtape2({
+        chefId: "c1",
+        etapeId: "e1",
+        valideur: { id: "ref1", role: "REFERENT" },
+      }),
+    ).rejects.toThrow("panne de base");
+    expect(prevenirDe).not.toHaveBeenCalled();
   });
 });

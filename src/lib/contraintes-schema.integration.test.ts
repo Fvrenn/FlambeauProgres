@@ -165,3 +165,83 @@ describe("contraintes du schéma sur les justifications (ADR-0005, ligne 42)", (
     DELAI_MS,
   );
 });
+
+type ObservationsStatut = {
+  miseAJourConditionnelle: number;
+  doublon: unknown;
+  residu: number;
+};
+
+class AnnulationStatut extends Error {
+  constructor(readonly observations: Omit<ObservationsStatut, "residu">) {
+    super("Transaction annulée volontairement");
+  }
+}
+
+async function essayerUneSecondeValidation(): Promise<ObservationsStatut> {
+  const email = `test-${randomUUID()}@exemple.fr`;
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const etape = await tx.etape.create({
+          data: {
+            number: email,
+            name: "Étape de test",
+            description: "Étape créée puis annulée par un test",
+            ordre: 9999,
+          },
+        });
+        const chef = await tx.user.create({ data: { email, name: "Chef" } });
+        const cle = { chefId: chef.id, etapeId: etape.id };
+
+        await tx.chefEtapeStatut.create({
+          data: { ...cle, statut: "VALIDE", origine: "APP" },
+        });
+
+        const { count } = await tx.chefEtapeStatut.updateMany({
+          where: { ...cle, statut: { not: "VALIDE" } },
+          data: { statut: "VALIDE", valideeAt: new Date() },
+        });
+        const doublon = await tx.chefEtapeStatut
+          .create({ data: { ...cle, statut: "VALIDE", origine: "APP" } })
+          .then(
+            () => null,
+            (echec: unknown) => echec,
+          );
+
+        throw new AnnulationStatut({ miseAJourConditionnelle: count, doublon });
+      },
+      { timeout: DELAI_MS },
+    );
+  } catch (erreur) {
+    if (erreur instanceof AnnulationStatut) {
+      return {
+        ...erreur.observations,
+        residu: await prisma.user.count({ where: { email } }),
+      };
+    }
+
+    throw erreur;
+  }
+
+  throw new Error("La transaction de test aurait dû être annulée");
+}
+
+describe("contraintes du schéma sur les validations d'étape (ADR-0001, ligne 36)", () => {
+  it(
+    "ADR-0001 ligne 36 : une étape déjà validée n'est ni réécrite par la mise à jour conditionnelle ni recréée en double",
+    async (contexte) => {
+      if (raisonDuSaut) {
+        contexte.skip(raisonDuSaut);
+      }
+
+      const observations = await essayerUneSecondeValidation();
+
+      expect(observations.miseAJourConditionnelle).toBe(0);
+      expect(observations.doublon).toMatchObject({ code: "P2002" });
+      expect(observations.residu).toBe(0);
+    },
+    DELAI_MS,
+  );
+});

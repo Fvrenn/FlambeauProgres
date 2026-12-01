@@ -219,7 +219,8 @@ assignées. Il garde tout le §1.
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
 - [ ] **Une étape déjà validée ne se revalide pas** (zone 4, ADR-0001 ligne 36) : avec deux onglets sur la
       même page de validation, le second « Valider » répond « Cette étape est déjà validée pour ce chef » ;
-      le chef ne reçoit pas un second « Félicitations » et le nom du valideur ne change pas.
+      le chef ne reçoit pas un second « Félicitations » et le nom du valideur ne change pas. Un **double clic** sur
+      « Valider » donne un seul « Félicitations » (écriture conditionnelle, zone 4).
 - [ ] Une étape de niveau 3 n'est pas validable par un référent simple.
 
 ### 2.4 Suivi (`/referent/suivi`)
