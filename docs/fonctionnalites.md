@@ -509,21 +509,29 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         valide : le message, puis « fil clôturé », apparaissent en quelques secondes sans que le chef touche
         à rien ; fermer la modale arrête les requêtes (onglet Réseau). Envoyer un message ne paraît pas
         plus lent qu'avant : la barre latérale est maintenant revalidée à chaque envoi ;
-  - [ ] **Retour sur un écran déjà visité** : il s'affiche d'abord tel qu'il était, puis se corrige seul en
-        environ une seconde, sans bandeau ni scintillement, sur toutes les pages de l'app (y compris
-        « Remonter un bug »). L'identité d'un écran est son **adresse complète** : passer d'une étape du menu
-        référent à une autre (`?etapeId=A`, `?etapeId=B`) puis revenir à la première la rafraîchit aussi ;
+  - [ ] **Navigation entre pages** : chaque arrivée sur une page, **première visite comprise**, s'affiche puis se
+        corrige seule en environ une seconde (une requête de rafraîchissement apparaît dans l'onglet Réseau), sans
+        bandeau ni scintillement, sur toutes les pages de l'app (y compris « Remonter un bug »). Rien ne se rafraîchit
+        au chargement complet de la page. Passer d'une étape du menu référent à une autre (`?etapeId=A`, puis `B`)
+        rafraîchit aussi ;
   - [ ] **Lien profond après une visite** : visiter `/`, aller sur une autre page, puis ouvrir une notification qui
         mène à `/?justification=…` : la fenêtre de la justification reste ouverte, l'étape et le sous-onglet visés
-        restent sélectionnés, et l'adresse est nettoyée (le nettoyage peut déclencher un rafraîchissement
-        redondant, qui ne doit rien remettre à zéro) ;
+        restent sélectionnés, et l'adresse est nettoyée (le nettoyage déclenche un rafraîchissement, qui ne
+        doit rien remettre à zéro) ;
   - [ ] **Accueil** (ligne 10) : terminer l'accueil en déclarant des étapes met à jour `/progression` et
         `/profil` ; passer l'accueil le ferme sans rechargement ;
   - [ ] **Étape créée ou renommée par l'admin** (ligne 14) : elle apparaît dans le menu « Étapes suivies »
         de la barre latérale sans recharger la page ;
-  - [ ] **Compteur et liste** (cas 25, ADR-0007 décision 4, **toujours ouverte**) : le compteur
-        « Évaluations » de la barre latérale et la liste de `/commission/evaluations` affichent le même
-        nombre après une navigation. **Cas à constater** : charger l'app sur le compte Commission (rechargement complet), faire soumettre une justification d'Étape 3 par un autre compte, puis ouvrir « Évaluations » **pour la première fois** depuis la barre latérale : compteur et liste doivent afficher le même nombre. Le retour sur une page déjà visitée est déjà constaté conforme.
+  - [ ] **Compteur et liste** (cas 25, ADR-0007 décision 4 ; constaté en défaut le 01/12/2026 : liste 11, compteur 10,
+        correction faite, **à revérifier**) : le compteur « Évaluations » de la barre latérale et la liste de
+        `/commission/evaluations` affichent le même nombre dès la **première** visite de la page. Pas à pas :
+    1. avec le compte Commission, recharger l'app complètement (F5), puis rester sur l'accueil (la chemise) ;
+    2. avec un compte chef, soumettre une réalisation d'Étape 3 ;
+    3. avec le compte Commission, **sans recharger ni passer par une autre page**, cliquer « Évaluations » dans la barre
+       latérale ;
+    4. attendre environ une seconde : le compteur de la barre latérale égale le nombre de lignes de la liste (au moment
+       du clic, le compteur peut encore être l'ancien : c'est le rafraîchissement qui le corrige) ;
+    5. recommencer sur « Validations » avec le compte Coordination (une étape d'Étape 3 complète).
 - [ ] **États vides** : chaque liste vide affiche un texte explicite.
 - [ ] **Titres de page** (zone 2) : chaque page a un titre de même taille et de même style (tableau de
       bord du chef, progression, formation, profil, remonter un bug, suivi, dashboards référent /

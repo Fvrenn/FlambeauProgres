@@ -1,24 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  adresseDeLEcran,
-  type AdressesVisitees,
-  NB_MAX_ADRESSES_GARDEES,
-  visiter,
-} from "./rafraichissement";
+import { adresseDeLEcran, doitRafraichir } from "./rafraichissement";
 
 function naviguer(adresses: string[]) {
-  let visites: AdressesVisitees = new Set();
-  const rafraichissements: boolean[] = [];
+  let precedente: string | null = null;
 
-  for (const adresse of adresses) {
-    const suite = visiter(visites, adresse);
+  return adresses.map((adresse) => {
+    const rafraichir = doitRafraichir(precedente, adresse);
 
-    visites = suite.visites;
-    rafraichissements.push(suite.rafraichir);
-  }
+    precedente = adresse;
 
-  return { visites, rafraichissements };
+    return rafraichir;
+  });
 }
 
 describe("adresseDeLEcran : l'identité d'un écran est son adresse complète", () => {
@@ -33,61 +26,44 @@ describe("adresseDeLEcran : l'identité d'un écran est son adresse complète", 
   });
 });
 
-describe("visiter : revoir un écran déjà affiché le rafraîchit", () => {
-  it("ne rafraîchit pas une première visite", () => {
-    expect(naviguer(["/progression"]).rafraichissements).toEqual([false]);
+describe("doitRafraichir : chaque navigation rafraîchit, pas la première charge", () => {
+  it("ne rafraîchit pas la première charge, que le serveur vient de rendre", () => {
+    expect(naviguer(["/progression"])).toEqual([false]);
   });
 
-  it("rafraîchit le retour sur une adresse déjà visitée, pas l'arrivée sur une autre", () => {
-    const { rafraichissements } = naviguer(["/", "/progression", "/"]);
-
-    expect(rafraichissements).toEqual([false, false, true]);
-  });
-
-  it("rafraîchit le retour sur une étape du menu référent, que seul le paramètre distingue", () => {
-    const { rafraichissements } = naviguer([
-      "/referent/dashboard?etapeId=A",
-      "/referent/dashboard?etapeId=B",
-      "/referent/dashboard?etapeId=A",
+  it("ADR-0007 décision 4 : l'arrivée sur une adresse jamais ouverte rafraîchit, sinon le compteur de la barre latérale reste périmé", () => {
+    expect(naviguer(["/commission/suivi", "/commission/evaluations"])).toEqual([
+      false,
+      true,
     ]);
-
-    expect(rafraichissements).toEqual([false, false, true]);
   });
 
-  it("ne modifie pas l'ensemble reçu", () => {
-    const visites: AdressesVisitees = new Set(["/"]);
-
-    visiter(visites, "/progression");
-
-    expect([...visites]).toEqual(["/"]);
+  it("rafraîchit aussi le retour sur une adresse déjà visitée", () => {
+    expect(naviguer(["/", "/progression", "/"])).toEqual([false, true, true]);
   });
 
-  it("ADR-0007 cas 22 : mille navigations entre trois écrans ne grossissent pas l'ensemble", () => {
+  it("rafraîchit un changement de paramètre seul, comme dans le menu des étapes du référent", () => {
+    expect(
+      naviguer([
+        "/referent/dashboard?etapeId=A",
+        "/referent/dashboard?etapeId=B",
+        "/referent/dashboard?etapeId=A",
+      ]),
+    ).toEqual([false, true, true]);
+  });
+
+  it("ne rafraîchit pas une adresse inchangée (second passage d'un effet en développement)", () => {
+    expect(naviguer(["/profil", "/profil"])).toEqual([false, false]);
+  });
+
+  it("ADR-0007 cas 22 : mille navigations rafraîchissent chacune, sans rien garder", () => {
     const adresses = Array.from(
       { length: 1000 },
       (_, i) => ["/", "/progression", "/profil"][i % 3],
     );
+    const rafraichissements = naviguer(adresses);
 
-    expect(naviguer(adresses).visites.size).toBe(3);
-  });
-
-  it("ADR-0007 cas 22 : mille adresses distinctes restent sous la borne", () => {
-    const adresses = Array.from(
-      { length: 1000 },
-      (_, i) => `/admin/etapes/${i}`,
-    );
-
-    expect(naviguer(adresses).visites.size).toBe(NB_MAX_ADRESSES_GARDEES);
-  });
-
-  it("oublie d'abord l'adresse visitée il y a le plus longtemps", () => {
-    const adresses = Array.from(
-      { length: NB_MAX_ADRESSES_GARDEES + 1 },
-      (_, i) => `/etapes/${i}`,
-    );
-    const { visites } = naviguer(adresses);
-
-    expect(visites.has("/etapes/0")).toBe(false);
-    expect(visites.has("/etapes/1")).toBe(true);
+    expect(rafraichissements[0]).toBe(false);
+    expect(rafraichissements.slice(1).every(Boolean)).toBe(true);
   });
 });

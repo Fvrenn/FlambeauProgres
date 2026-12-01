@@ -12,7 +12,7 @@ import {
   SidebarNavItemClassNames,
 } from "@/components/application/sidebar/sidebar";
 import { SidebarContent } from "@/components/application/sidebar/SidebarContent";
-import { RafraichirSiDejaAffiche } from "@/components/application/rafraichissement/RafraichirSiDejaAffiche";
+import { RafraichirALaNavigation } from "@/components/application/rafraichissement/RafraichirALaNavigation";
 import { SidebarDrawer } from "@/components/application/sidebar/SidebarDrawer";
 import { MobileNavbar } from "@/components/application/sidebar/MobileNavbar";
 import { COOKIE_DERNIERE_VUE, vueDepuisChemin } from "@/lib/vue";
@@ -104,7 +104,7 @@ export default function AppClientLayout({
 
   return (
     <div className="h-screen min-h-[48rem] flex flex-col md:flex-row">
-      <RafraichirSiDejaAffiche />
+      <RafraichirALaNavigation />
       <MobileNavbar isMenuOpen={isMenuOpen} onMenuOpenChange={setIsMenuOpen} />
 
       <SidebarDrawer

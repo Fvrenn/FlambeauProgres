@@ -2061,8 +2061,8 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
    doc de Next, **à vérifier à l'écran avant d'implémenter** : si le constat se confirme, le compteur et
    la liste doivent venir du même instant à chaque navigation.
 
-- [ ] Zone 5 terminée — **code fait, passe manuelle faite, case laissée ouverte** : la décision 4 (bug 3) n'est constatée
-      que pour un retour sur une page déjà visitée (voir « Restent ouverts »). Cocher quand une première visite l'est aussi.
+- [ ] Zone 5 terminée — **code fait, passe manuelle faite, case laissée ouverte** : la décision 4 (bug 3) est corrigée
+      (rafraîchissement à chaque navigation) mais **à revérifier à l'écran** (cas 25). Cocher après cette vérification.
       🟡 Code fait — **Quoi.** Une écriture a **une** liste d'écrans, écrite une fois ; les actions la lisent au lieu de
       la recopier. Le mécanisme de rafraîchissement n'est plus monté écran par écran, la sonde de 30 s est partie, le
       fil de discussion se recharge sans les deux erreurs ESLint.
@@ -2081,9 +2081,9 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
       - `eslint.config.mjs` : `next/cache` / `revalidatePath` restreint dans **les deux** blocs `no-restricted-imports` (ils
         s'écrasent), avec les restrictions factorisées en constantes ; un troisième bloc garde aux tests d'`app/` et d'`actions/`
         les restrictions Prisma et email sans `next/cache`. Le tableau §6 du guide est mis à jour.
-      - Socle : `components/application/rafraichissement/RafraichirSiDejaAffiche.tsx` (sans props, `usePathname` et `useSearchParams`) monté **une fois**
+      - Socle : `components/application/rafraichissement/RafraichirALaNavigation.tsx` (ex-`RafraichirSiDejaAffiche`, sans props, `usePathname` et `useSearchParams`) monté **une fois**
         dans `(app)/AppClientLayout.tsx` ; `lib/rafraichissement.ts` (+ test) : `adresseDeLEcran(chemin, parametres)` et
-        `visiter(visites, adresse)`, ensemble des adresses affichées, borné à 200. Supprimés : `RafraichissementArrierePlan`, les 16 montages (pages, `SuiviValidations`,
+        `doitRafraichir(adressePrecedente, adresse)`, sans ensemble gardé (voir « Correction après la passe manuelle »). Supprimés : `RafraichissementArrierePlan`, les 16 montages (pages, `SuiviValidations`,
         `DossierEtape3`), et douze fragments devenus inutiles.
       - Sonde de 30 s retirée : `RafraichissementSurNotification`, `getSignatureNotifications`, `NotificationService.getSignature`
         (+ ses 2 tests), la `signature` des 4 pages, 5 `vi.mock` ; `docs/fonctionnalites.md` §1.2 et §3.1 perdent leur promesse.
@@ -2102,9 +2102,9 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
       par l'étape validée et l'accueil terminé, trois routes d'espace revalidées pour rien par la notification lue) sont
       tenus par ces listes, sans test qui échoue avant : ce sont des **valeurs de liste**, qu'aucun test sans navigateur ne
       peut observer sur l'ancien code.
-      Bug 2 : `lib/rafraichissement.test.ts` (cas 22 : mille navigations entre trois écrans, mille chemins distincts,
-      oubli de la plus ancienne, retour entre deux étapes du menu référent) et `montage.test.ts` (cas 21 : seul `AppClientLayout` monte le mécanisme, plus aucune sonde).
-      **Bug 3 : non corrigé dans cette zone** (voir « Restent ouverts »).
+      Bug 2 : `lib/rafraichissement.test.ts` (cas 22 : mille navigations rafraîchissent chacune sans rien garder,
+      arrivée sur une adresse jamais ouverte, changement de paramètre seul) et `montage.test.ts` (cas 21 : seul `AppClientLayout` monte le mécanisme, plus aucune sonde).
+      **Bug 3 : corrigé après la passe manuelle** (voir « Correction après la passe manuelle »), à revérifier à l'écran.
 
       **Écarts au plan, avec leur raison.**
       - **Lignes 3 et 4 de l'ADR : un identifiant, pas deux.** `DiscussionService.postMessage` décide seul de qui est le chef
@@ -2115,7 +2115,7 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
       - **`passerAccueil` revalide maintenant** (« terminé ou passé », ligne 10) ; il ne revalidait rien.
       - **L'identifiant du mécanisme est l'adresse complète de la page (chemin et paramètres), pas un identifiant de rendu** : voir l'ADR-0007, « Précisions de
         la zone 5 ». Un identifiant tamponné par le serveur ne peut pas vivre dans le socle (`template.md`, `staleTimes.md`).
-        **Coût assumé** : un retour sur un écran qui n'était pas en cache déclenche aussi un rafraîchissement redondant.
+        **Étendu ensuite** (forme initiale : seulement le retour sur une adresse déjà vue) : voir « Correction après la passe manuelle ».
       - **La barre latérale vide le cache de l'acteur** (`revalidatePath("/", "layout")`, dans le module seulement) : seule
         prise sur les compteurs tant que la décision 4 est ouverte.
       - **Pas de `useEffectEvent`** dans le hook : la fermeture d'un gestionnaire lit `viewer` du rendu courant, sans effet.
@@ -2172,18 +2172,26 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
       exception d'effet du rechargement périodique, identité d'un écran par son adresse complète). **Non vérifié, reporté à la
       passe finale (§4)** : l'accueil avec des étapes déclarées.
 
+      **Correction après la passe manuelle (mainteneur, 01/12/2026) : la décision 4 était réelle.** Compte Commission sur
+      l'accueil, un chef soumet une réalisation d'Étape 3, puis la Commission ouvre « Évaluations » depuis la barre
+      latérale : la liste affiche 11 (à jour), le compteur 10, jusqu'à un aller-retour par une autre page. Le mécanisme
+      livré ne rafraîchissait que le retour sur une adresse déjà visitée ; le rendu serveur d'une navigation ne re-rend
+      pas un layout partagé (`renderComponentsOnThisLevel`), donc une première visite montrait un compteur périmé.
+      - **Prouvé d'abord** : le test « l'arrivée sur une adresse jamais ouverte rafraîchit » échouait sur le code
+        d'avant (`[false, false]` au lieu de `[false, true]`).
+      - **Corrigé** : `RafraichirALaNavigation` appelle `router.refresh()` à **chaque changement d'adresse**, sauf à la
+        première charge. Plus aucun ensemble d'adresses gardé (`lib/rafraichissement.ts` : `adresseDeLEcran`,
+        `doitRafraichir`), donc la borne du cas 22 tient par construction. Le composant est **renommé** (« si déjà affiché »
+        était devenu faux, guide §3.2), ainsi que ses mentions dans le guide et l'ADR ; l'historique de la zone garde
+        l'ancien nom là où il décrit l'état d'avant.
+      - **Coût accepté par le mainteneur** : une requête de plus par navigation, et un rafraîchissement redondant quand
+        la page vient d'être rendue (nettoyage de l'adresse après un lien profond).
+      - **Reste à faire** : revérifier à l'écran (cas 25, `fonctionnalites.md` §6, pas à pas) ; la case de la zone ne se
+        coche qu'après.
+
       **Restent ouverts.**
-      - **Décision 4 (bug 3) : le compteur de la barre latérale et la liste peuvent se contredire.** Lu dans la doc de Next
-        (`staleTimes.md` : un layout partagé n'est pas rechargé à chaque navigation). Constat du mainteneur (01/12/2026) : un chef soumet une justification d'Étape 3 ; sur le compte
-        Commission, après navigation, le compteur « Évaluations » égale le nombre de lignes de la liste. **Ce que ce constat
-        ne distingue pas** : une navigation vers une adresse **jamais ouverte** dans l'onglet. Le rendu serveur ne démarre
-        qu'au premier segment qui ne correspond pas à l'état du routeur, et un layout partagé n'est re-rendu que sur un
-        `refetch` explicite (`walk-tree-with-flight-router-state.js`, `renderComponentsOnThisLevel`, lignes 58 à 61) : or le
-        mécanisme de la décision 5 n'appelle `router.refresh()` qu'au **retour** sur une adresse déjà visitée. Une première
-        visite après l'écriture d'un autre peut donc encore afficher un compteur périmé. **Non tranché** : à constater avec
-        le cas décrit dans `fonctionnalites.md` §6 (« Compteur et liste »). Pistes : un template de segment ne se re-rend pas pour
-        une navigation plus basse ; un slot parallèle `@compteurs/[[...chemin]]` forcerait un rendu par navigation, **non
-        vérifié**. Aucune n'est implémentée.
+      - **Décision 4 (bug 3) : corrigée, à revérifier à l'écran** (cas 25). Un slot parallèle `@compteurs/[[...chemin]]`,
+        envisagé plus tôt, n'est pas nécessaire.
       - **`router.refresh()` encore appelés après une action qui revalide** : `JustificationModal` (2), `Historique`,
         `ARemettre`, `AccueilModal`. Ils sont redondants avec la liste de l'écriture et le guide les déconseille (§4), mais
         les retirer sans passe manuelle risque une régression silencieuse : à retirer **après** la passe.

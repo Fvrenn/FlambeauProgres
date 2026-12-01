@@ -9,7 +9,7 @@ const COMPOSANT = join(
   "components",
   "application",
   "rafraichissement",
-  "RafraichirSiDejaAffiche.tsx",
+  "RafraichirALaNavigation.tsx",
 );
 
 function sourcesDeProduction(): { chemin: string; texte: string }[] {
@@ -31,16 +31,16 @@ function fichiersQuiMentionnent(motif: string): string[] {
 
 describe("le rafraîchissement d'un écran déjà affiché appartient au socle", () => {
   it("ADR-0007 cas 21 : seul le layout client de l'app monte le mécanisme", () => {
-    expect(fichiersQuiMentionnent("<RafraichirSiDejaAffiche").sort()).toEqual([
+    expect(fichiersQuiMentionnent("<RafraichirALaNavigation").sort()).toEqual([
       LAYOUT_DE_L_APP,
     ]);
   });
 
   it("ADR-0007 cas 21 : aucun fichier hors du composant et du layout ne l'importe", () => {
     expect(
-      fichiersQuiMentionnent("rafraichissement/RafraichirSiDejaAffiche").sort(),
+      fichiersQuiMentionnent("rafraichissement/RafraichirALaNavigation").sort(),
     ).toEqual([LAYOUT_DE_L_APP]);
-    expect(fichiersQuiMentionnent("RafraichirSiDejaAffiche").sort()).toEqual(
+    expect(fichiersQuiMentionnent("RafraichirALaNavigation").sort()).toEqual(
       [COMPOSANT, LAYOUT_DE_L_APP].sort(),
     );
   });

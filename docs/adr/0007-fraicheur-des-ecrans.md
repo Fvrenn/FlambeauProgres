@@ -57,11 +57,18 @@ périmé fait écrire dans le vide ; une modale de conversation fait attendre un
 
 **4. Le compteur et la liste d'un écran viennent du même instant à chaque navigation.** Les compteurs « Évaluations »
 et « Validations » de la barre latérale sont calculés dans `(app)/layout.tsx`, que Next ne recharge pas à chaque
-navigation : sur un écran, le compteur peut dire 3 pendant que la liste, rechargée, en montre 4. **Exigence**, pas
-constat : l'effet est lu dans la doc, il reste **à vérifier à l'écran avant d'implémenter**. Le mécanisme de la
-décision 5 ne la garantit pas (il ne rafraîchit que le retour sur une page en cache, pas une navigation neuve).
+navigation : sur un écran, le compteur peut dire 3 pendant que la liste, rechargée, en montre 4. **Exigence** ; l'effet, lu dans la doc, a été
+constaté à l'écran le 01/12/2026 (constat ci-dessous). Le mécanisme de la décision 5, dans sa première forme, ne la
+garantissait pas (il ne rafraîchissait que le retour sur une page en cache, pas une navigation neuve).
 Alternative écartée : laisser le compteur périmé jusqu'au rechargement complet, ce qui fait se contredire deux chiffres
 côte à côte.
+
+**Constat du 01/12/2026 (zone 5) : l'effet est réel.** Compte Commission sur l'accueil, un chef soumet une réalisation
+d'Étape 3, puis la Commission ouvre « Évaluations » depuis la barre latérale : la liste affiche 11 (à jour) et le
+compteur 10, jusqu'à un aller-retour par une autre page. Un premier constat, fait après un retour sur une page déjà
+visitée, était conforme et ne permettait pas de conclure. **Correction** : la décision 5 est étendue, le mécanisme
+rafraîchit à **chaque changement d'adresse**, première visite comprise (voir « Précisions de la zone 5 »). Coût accepté :
+une requête de plus par navigation. **À revérifier à l'écran** (cas 25).
 
 **5. Un écran qui montre d'abord la copie en cache se corrige seul, en environ une seconde, sans bandeau, et aucun
 écran ne choisit ce rafraîchissement.** Le cache de 5 minutes est gardé. La garantie vient du socle, pas de montages à la
@@ -70,7 +77,7 @@ main : un test échoue si un écran sort de la règle. Le **mécanisme est conse
 borne le `Set` de `RafraichirSiDejaAffiche`), et son montage passe dans le socle. Alternatives écartées : retirer le cache
 (chaque navigation attendrait le serveur, et seuls `(dashboard)` et `(referent)` ont un écran de chargement) ; un
 bandeau « données du 14:01, actualiser » (du bruit pour une seconde de vieux). Ce qu'un autre a changé reste donc vu
-périmé au plus une seconde au retour sur un écran ; ce que l'acteur change lui-même est couvert par la décision 1.
+périmé au plus une seconde à l'arrivée sur un écran (retour ou première visite) ; ce que l'acteur change lui-même est couvert par la décision 1.
 
 ## Les seize écritures
 
@@ -145,24 +152,24 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
   layout.
 - **Une route à paramètre** (`/admin/etapes/[id]`) est revalidée comme motif de page
   (`revalidatePath(chemin, "page")`), ce que `revalidatePath.md` exige pour un segment dynamique.
-- **Décision 5, l'identifiant du mécanisme.** « Son identifiant ne doit plus être régénéré à chaque rendu serveur »
-  est tenu en prenant **l'adresse complète de la page** (chemin et paramètres) comme identifiant :
-  `RafraichirSiDejaAffiche` (sans props, monté une fois dans `AppClientLayout`) garde l'ensemble des adresses déjà
-  affichées (`lib/rafraichissement.ts`, au plus 200, la plus ancienne oubliée d'abord) et rafraîchit au retour sur
-  l'une d'elles. Le chemin seul ne suffit pas : le menu « Étapes suivies » du référent, les liens de dossier et les
-  onglets du suivi ne changent que les paramètres (`?etapeId=`, `?chefId=`, `?onglet=`), et le cache du routeur est
-  indexé par l'URL complète (relevé par la relecture de la zone 5). Un identifiant tamponné par le serveur ne
-  peut pas vivre dans le socle : un layout et son template ne sont pas rendus de nouveau quand on navigue dans un
-  segment plus bas (`template.md`, `staleTimes.md`), donc il resterait le même toute la session. **Coût** : un
-  retour sur un écran dont la copie n'était pas en cache (cache de 5 minutes expiré, ou vidé par une écriture)
-  déclenche aussi un rafraîchissement, redondant mais sans effet visible.
-
-- **Décision 4, constat partiel du 01/12/2026.** Avec la barre latérale revalidée comme cible nommée, un chef soumet
-  une justification d'Étape 3 ; sur le compte Commission, après navigation, le compteur « Évaluations » égale la liste.
-  Le constat ne distingue pas la **première visite** d'une adresse : un layout partagé n'est re-rendu que sur un
-  `refetch` explicite (`renderComponentsOnThisLevel`, `walk-tree-with-flight-router-state.js`), et le mécanisme de la
-  décision 5 ne rafraîchit qu'au retour sur une adresse déjà visitée. La décision 4 reste **ouverte** jusqu'à un
-  constat sur une page jamais ouverte dans l'onglet (cas 25).
+- **Décision 5, le mécanisme et son identifiant.** `RafraichirALaNavigation` (ex-`RafraichirSiDejaAffiche`, sans props, monté
+  une fois dans `AppClientLayout`) appelle `router.refresh()` à **chaque changement d'adresse** (chemin ou paramètres),
+  sauf à la première charge de la page, que le serveur vient de rendre (`lib/rafraichissement.ts`, `doitRafraichir`).
+  Il ne garde plus aucun ensemble d'adresses : la borne du cas 22 tient par construction. « Son identifiant ne doit plus
+  être régénéré à chaque rendu serveur » est donc tenu sans identifiant du tout. Pourquoi pas un identifiant tamponné par
+  le serveur : un layout et son template ne sont pas rendus de nouveau quand on navigue dans un segment plus bas
+  (`template.md`, `staleTimes.md`), donc il resterait le même toute la session. Pourquoi pas seulement le retour sur une
+  adresse déjà visitée (première forme de la zone 5) : le rendu serveur démarre au premier segment qui ne correspond pas
+  à l'état du routeur, et un layout partagé n'est re-rendu que sur un `refetch` explicite
+  (`renderComponentsOnThisLevel`, `walk-tree-with-flight-router-state.js`) ; une première visite montrait donc un compteur
+  périmé (constat de la décision 4). L'identité d'un écran est son **adresse complète** : le menu « Étapes suivies » du
+  référent, les liens de dossier et les onglets du suivi ne changent que les paramètres (`?etapeId=`, `?chefId=`,
+  `?onglet=`). **Coût accepté par le mainteneur** : une requête de plus par navigation, et un rafraîchissement redondant
+  quand la page vient d'être rendue (le nettoyage de l'adresse après un lien profond en déclenche un ; il ne remet rien à
+  zéro, car l'étape, la fenêtre du lien et le sous-onglet sont des états initiaux de `DashboardClient`).
+- **Décision 4, état.** Constat du 01/12/2026 : première visite d'« Évaluations », liste 11 et compteur 10. Correction
+  faite en zone 5 (rafraîchissement à chaque navigation). **Pas encore revérifié à l'écran** : la case de la zone ne se
+  coche qu'après le cas 25.
 
 ## Cas à tester
 
@@ -177,7 +184,7 @@ Un test par ligne ; son titre commence par « ADR-0007 ligne N : ». Les lignes 
 | 19 | Message, validation et annulation de validation, dans `discussion.actions.ts` | chacune revalide la liste de son écriture (lignes 3 à 5) |
 | 20 | Toute action qui écrit | aucun `revalidatePath("/", "layout")` ni route écrite en dur : elle passe par le module (verrouillé par ESLint ou par un test, au choix de la zone) |
 | 21 | Chaque page de `src/app/(app)` | couverte par le rafraîchissement du socle sans le monter elle-même ; un test échoue sinon |
-| 22 | Mille navigations successives | l'ensemble des rendus gardés par le mécanisme ne grossit pas d'une entrée par navigation |
+| 22 | Mille navigations successives | le mécanisme ne garde aucune liste d'adresses et rafraîchit chaque navigation, sauf la première charge (`doitRafraichir`) |
 
 À vérifier **à la main** (l'environnement de test n'a ni jsdom ni effets, `GUIDE-CODE-PROPRE.md` §5) :
 
@@ -185,4 +192,4 @@ Un test par ligne ; son titre commence par « ADR-0007 ligne N : ». Les lignes 
 | --- | --- | --- |
 | 23 | Modale de B2 ouverte chez le chef, le référent écrit puis valide | le message, puis « fil clôturé », apparaissent en quelques secondes ; fermer la modale arrête les requêtes |
 | 24 | Un référent sur `/referent/dashboard`, un chef soumet une justification | rien ne bouge seul ; à la navigation suivante, la justification est là |
-| 25 | Un membre de la Commission change d'écran après une soumission d'Étape 3 | le compteur « Évaluations » et la liste affichent le même nombre (décision 4, à confirmer à l'écran avant d'implémenter) |
+| 25 | Un membre de la Commission change d'écran après une soumission d'Étape 3 | le compteur « Évaluations » et la liste affichent le même nombre, **y compris à la première visite de la page** (constaté en défaut le 01/12/2026 : 10 contre 11 ; correction faite, à revérifier) |
