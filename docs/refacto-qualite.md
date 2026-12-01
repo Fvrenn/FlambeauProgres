@@ -1175,7 +1175,9 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
    chemin notification / WordPress ; si elles s'avèrent toutes du côté `wp-progression`, elles
    basculent en zone 6 — à noter alors ici.)
 
-- [x] Zone 3 terminée — code et tests faits le 01/12/2026 ; **passe manuelle faite, tout est conforme**
+- [x] Zone 3 terminée — code et tests faits le 01/12/2026 ; **passe manuelle faite, tout est conforme** :
+      soumission du chef sans erreur, alerte qui apparaît et disparaît correctement, chef qui soumet sans
+      erreur sur une étape sans référent
       (règle 9 : les cases de `docs/fonctionnalites.md` §1.2, §2.3, §4.1, §5.1, §6 « Notifications » et
       « Emails », dont les deux nouvelles : « Alerte » et « Notification et email partent ensemble »).
 
@@ -1354,7 +1356,9 @@ section « Qui a traité, et où mène un clic ». Un seul préalable, à la cha
 
 - [x] **Constat vérifié à la main dans le navigateur** : cliquer sur une notification d'évaluateur
       (référent, Commission, Coordinateur) ne mène nulle part aujourd'hui. Constat lu dans le code
-      (`DashboardClient.tsx:152`), vérifié à la main le 01/12/2026 avec la passe manuelle de la zone 3.
+      (`DashboardClient.tsx:152`). **Vérifié à la main le 01/12/2026, en tant que référent** : cliquer sur la
+      notification « Nouvelle réalisation à valider » ne fait rien, aucune navigation. Les cas de la Commission
+      et du Coordinateur National n'ont pas été essayés : ils restent lus dans le code.
 
 ### Fichiers concernés
 
