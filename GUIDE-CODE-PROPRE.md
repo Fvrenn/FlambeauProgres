@@ -16,7 +16,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 | Sujet | Fichiers (sous `src/`) |
 |---|---|
 | Server Action | `actions/profil/progression.actions.ts`, `actions/etape/etape.actions.ts` (`validerJalon`) |
-| Service (logique métier + Prisma) | `services/etape.service.ts` (+ `.test.ts`), `services/formation.service.ts` (CRUD simple) |
+| Service (logique métier + Prisma) | `services/etape.service.ts` (+ `.test.ts`), `services/formation.service.ts` (CRUD simple) ; **module de fonctions, modèle de tout nouveau service** : `services/acces.service.ts`, `services/destinataires.service.ts` (+ `.test.ts`) |
 | Contrôle d'accès | `lib/auth-guards.ts` (+ `.test.ts`), `lib/roles.ts` (+ `.test.ts`), `services/acces.service.ts` (+ `.test.ts`) |
 | Fonctions pures métier | `lib/parcours.ts` (+ `.test.ts`), `lib/wp-redirect.ts` (+ `.test.ts`) |
 | Page serveur → composant client | `app/(app)/(compte)/profil/page.tsx` → `ClientPage.tsx` |
@@ -109,7 +109,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
   | `…Schema` | schéma Zod | `validerJalonSchema`, `formationSchema` |
   | `…Input` / `…FormData` | données entrantes d'un service / d'un formulaire | `FormationInput`, `FormationFormData` |
   | `…Props` | props d'un composant | `FormationModalProps` |
-  | `…Service` | classe de `src/services/` | `EtapeService` |
+  | `…Service` | classe de `src/services/` pour un domaine déjà existant ; un nouveau module exporte des **fonctions**, sans suffixe dans leur nom (§2 : pas de classe là où une fonction suffit) | `EtapeService`, `droitsSurEtape`, `prevenir` |
 - **Chargement / envoi** : `isPending` (issu de `useTransition` ou d'un state), pas `loading`.
 - **Pas de mots vides** (`Data` seul, `Info`, `Manager`, `Helper`), **pas d'encodage** (`_champ`, `IInterface`).
 - **Pas de valeur magique** : une constante nommée déclarée une fois (`NIVEAU_ETAPE_3`, `ROLES_ADMIN`) ; un ensemble fixe de valeurs → l'`enum` Prisma (`UserRole`, `TypeEtape`), jamais la chaîne brute retapée.
@@ -143,7 +143,8 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 - **Un service ne connaît pas l'écran** : il renvoie un `ServiceResult` (`src/types`, `{ success: true }` ou `{ success: false, error }`) pour une erreur métier attendue, ou laisse remonter l'exception.
 - **Une Server Action ne lève jamais vers le client** : elle attrape, fait `console.error` avec contexte, et renvoie `{ success: false, error: "message pour l'utilisateur" }`. Exception : `redirect()` / `notFound()`, appelés **hors** du `try` (ils fonctionnent en levant une exception).
 - **Erreur de chargement (page serveur) → dans la page** : `error.tsx` du segment pour l'inattendu, un état vide explicite pour l'absence de données ; `notFound()` / `redirectToLogin()` pour les cas prévus.
-- **Erreur d'action → affichée à l'utilisateur, à côté de l'action** : le composant lit `result.success` et affiche `result.error` (message dans le composant, comme `ProgressionPlateforme.tsx`, ou `addToast` de `@heroui/toast`, déjà monté dans `providers.tsx`). **Jamais** un `console.error` seul, **jamais** `alert()` ni `confirm()` (confirmation : `ConfirmPopover`).
+- **Erreur d'action → affichée à l'utilisateur, à côté de l'action** : le composant lit `result.success` et affiche `result.error` (message dans le composant, comme `ProgressionPlateforme.tsx`, ou `addToast` de `@heroui/toast`, déjà monté dans `providers.tsx`). **Jamais** un `console.error` seul (sauf l'effet secondaire après le commit, ci-dessous), **jamais** `alert()` ni `confirm()` (confirmation : `ConfirmPopover`).
+- **Un effet après le commit ne fait jamais échouer l'action** (exception à la puce précédente : l'utilisateur n'a rien à corriger, donc rien à lui afficher) : notification, email, marquage « traitée » ou suppression « retirée » passent par une interface qui **attrape et journalise** avec l'évènement et l'identifiant concernés (`prevenir`, `prevenirSi`, `marquerTraiteePourEvaluateurs`, `supprimerPourEvaluateurs` de `services/prevenir.service.ts`) ; le service appelant ne met aucun `try/catch` autour, et l'action renvoie `{ success: true }`. Le résultat d'une action dit ce qui a été **enregistré**, pas ce qui a été notifié (ADR-0006).
 - **Ne pas avaler une erreur en silence** : un `catch` qui renvoie une valeur vide n'est acceptable que pour une donnée **secondaire** qui ne doit pas bloquer la page, et le nom le dit (`getProgressionOuVide`).
 - **Préférer une valeur vide à `null`** : `[]`, `''`.
 - **Typer au lieu de `any`** ; `unknown` pour ce qui n'est pas encore connu (une erreur attrapée est `unknown`). Types Prisma dérivés avec `Prisma.XGetPayload<…>` (`src/types/index.ts`), pas recopiés à la main.
@@ -173,6 +174,8 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Un invariant d'ADR est posé dans la requête (`where`, `select`) et verrouillé par un test.
 - [ ] Un test de refus vérifie le **motif** (le message ou le code renvoyé, comparé à une constante nommée), pas seulement `success === false`.
 - [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur.
+- [ ] Un effet après le commit (notification, email, marquage) passe par `prevenir` et ses voisines : aucun `try/catch` de notification dans l'appelant, aucune écriture dans `prisma.notification` ni appel à `envoyerParSmtp` en direct (règles ESLint, §6).
+- [ ] Un test d'échec simule la panne **chez l'appelant, avec la vraie interface** (`vi.importActual`), pas avec un mock qui ne lève jamais.
 - [ ] Le code ressemble aux fichiers de référence (§1) et aux pages voisines.
 - [ ] `npm run check` passe.
 
@@ -214,6 +217,7 @@ docs/                                      ← plans de refactor par phases, dé
 | Logique métier, accès base | `services/<domaine>.service.ts` | `EtapeService.getProgressForChef` |
 | Calcul pur partagé | `lib/` | `niveauMaxDebloque`, `estEncadrant` |
 | Contrôle d'accès | `lib/auth-guards.ts`, `lib/roles.ts`, `services/acces.service.ts` | `authorizeRole`, `droitsSurEtape` |
+| Prévenir quelqu'un (notification, email) | `services/prevenir.service.ts` : `prevenir(evenement)`, appelé **après** le commit ; texte et gabarits dans `lib/prevenir.ts` et `lib/email-templates.ts`, destinataires dans `services/destinataires.service.ts`. Jamais d'écriture dans `prisma.notification` ni d'`envoyerParSmtp` en direct (règles ESLint, §6) | `prevenir({ nom: "ETAPE_VALIDEE", … })` |
 | Composant réutilisé partout | `components/ui/` (exporté par `index.ts`) | `Button`, `Card` |
 | Composant propre à une page | `<page>/_components/` | `ProfilForm` |
 | Type partagé | `types/index.ts` | `SessionUser`, `AdminEtapeListItem` |
@@ -257,7 +261,7 @@ Règles associées :
 - **Textes** : en français, en dur dans les composants ; métadonnées de page via `export const metadata`.
 - **Accessibilité** : un bouton est un `<button>` (ou `Button` HeroUI), un lien un `Link` ; jamais de `div` cliquable ; chaque champ a un label.
 - **Fichiers** : composants React en `PascalCase.tsx` ; `lib/`, `services/`, `actions/` en `kebab-case` avec suffixe de rôle (`.service.ts`, `.actions.ts`) ; fichiers de routes selon les conventions Next (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `route.ts`) ; dossiers privés préfixés `_` (`_components`, `_actions`).
-- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). **Seule exception** : un test de contrainte du schéma, nommé `*.integration.test.ts` (`lib/contraintes-schema.integration.test.ts`), qui touche la vraie base : il ne tourne que si `DATABASE_URL` désigne `localhost` ou `127.0.0.1`, travaille dans une transaction toujours annulée et saute (sans échouer) si la base est injoignable ou n'est pas locale, **en affichant la raison** (`IGNORÉ : …`) : `vitest.config.ts` fixe le reporter `default`, car le reporter automatique des environnements d'agent masque les messages des tests qui réussissent ou sont ignorés. `server-only` est neutralisé dans la config Vitest (§6). **Un composant d'affichage sans état** se teste dans ce même environnement : `renderToStaticMarkup(createElement(Composant, props))` dans un `.test.ts` (modèle : `components/ui/page-entete.test.ts`) ; il n'y a ni jsdom ni testing-library, donc ce qui dépend d'un effet, d'un clic ou d'un état ne se teste pas ainsi (`docs/refacto-qualite.md`, règle 9 et zone 7). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve. **Un invariant d'ADR se vérifie dans la requête et dans un test** : « jamais l'Étape 3 dans cette liste » se pose dans le `where` de la requête (et un test verrouille ce `where`), pas dans l'espoir que les écritures le respectent.
+- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). **Seule exception** : un test de contrainte du schéma, nommé `*.integration.test.ts` (`lib/contraintes-schema.integration.test.ts`), qui touche la vraie base : il ne tourne que si `DATABASE_URL` désigne `localhost` ou `127.0.0.1`, travaille dans une transaction toujours annulée et saute (sans échouer) si la base est injoignable ou n'est pas locale, **en affichant la raison** (`IGNORÉ : …`) : `vitest.config.ts` fixe le reporter `default`, car le reporter automatique des environnements d'agent masque les messages des tests qui réussissent ou sont ignorés. `server-only` est neutralisé dans la config Vitest (§6). **Un composant d'affichage sans état** se teste dans ce même environnement : `renderToStaticMarkup(createElement(Composant, props))` dans un `.test.ts` (modèle : `components/ui/page-entete.test.ts`) ; il n'y a ni jsdom ni testing-library, donc ce qui dépend d'un effet, d'un clic ou d'un état ne se teste pas ainsi (`docs/refacto-qualite.md`, règle 9 et zone 7). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve. **Un invariant d'ADR se vérifie dans la requête et dans un test** : « jamais l'Étape 3 dans cette liste » se pose dans le `where` de la requête (et un test verrouille ce `where`), pas dans l'espoir que les écritures le respectent. **Un test d'échec simule la panne chez l'appelant, avec la vraie interface** (`vi.importActual` de `prevenir.service`, `notification.createMany` qui rejette) : un mock qui ne lève jamais prouve l'ordre des appels, pas la tenue en cas de panne (modèle : le bloc « une panne de notification ne fait pas échouer l'action » de `services/discussion.service.test.ts`).
 
 ---
 
@@ -275,6 +279,8 @@ Mis en place par la phase 0 du refacto qualité (`docs/prompts-refacto.md`). Si 
 | `alert()` / `confirm()` | `no-alert` | erreur |
 | Composant client qui importe un service ou Prisma | `import "server-only"` (§5) | build en échec |
 | Page ou action qui importe `@/lib/prisma` directement | `no-restricted-imports` sur `src/app/**` et `src/actions/**` | erreur |
+| `envoyerParSmtp` (`@/services/email.service`) importé ailleurs que dans `services/prevenir.service.ts` | `no-restricted-imports` | erreur |
+| Écriture dans `prisma.notification` (`create`, `update`, `upsert`, `delete`, leurs variantes `…Many`) hors de `services/prevenir.service.ts` et `services/notification.service.ts` | `no-restricted-syntax` | erreur |
 | Signaux d'alerte (§3.4) | `max-lines` 250, `max-params` 3, `max-lines-per-function` 30 dans `lib/`, `services/`, `actions/` et ~150 dans les `.tsx` | warning |
 | Code mort : fichiers, exports, dépendances inutilisés | Knip (`knip.json`) | erreur |
 | Forme du code | Prettier + ESLint (`npm run lint` corrige) | auto |
@@ -293,6 +299,7 @@ Un fichier de configuration JSON ne peut pas porter de commentaire : **toute exc
 | `max-lines` et `max-lines-per-function` désactivés sur `*.test.ts` | `eslint.config.mjs` | `max-lines-per-function` compte chaque `describe` comme une fonction : tous les fichiers de test avertiraient sans rien dire de leur qualité. |
 | `@gltf-transform/cli` dans `ignoreDependencies` | `knip.json` | Utilisé par `scripts/optimize-glb.sh`, un script shell que Knip ne lit pas (détaillé dans `docs/chemise.md`). |
 | `@react-types/shared` dans `ignoreDependencies` | `knip.json` | Utilisé par le `declare module "@react-types/shared"` de `src/app/providers.tsx`, qui type `RouterConfig` pour le `navigate` de HeroUI. Une augmentation de types ne compte pas comme un import pour Knip, mais la dépendance est nécessaire au typecheck. |
+| `ignores` des règles « Prévenir » (`no-restricted-imports` sur `@/services/email.service`, `no-restricted-syntax` sur les écritures de `prisma.notification`) : `services/prevenir.service.ts`, plus `services/notification.service.ts` pour la seconde, et les `.test.ts` | `eslint.config.mjs` | `prevenir.service.ts` est le module qui possède l'envoi et l'écriture ; `notification.service.ts` écrit le marquage « lue » de la personne elle-même ; les tests simulent la panne chez l'appelant. |
 | `server-only` aliasé vers `test/server-only-stub.ts` | `vitest.config.ts` | Hors contexte React Server Components, le vrai paquet lève à l'import et tous les tests de `services/` échoueraient. |
 | `scripts/check-env.mjs` déclaré en `entry` | `knip.json` | Lancé par le `CMD` du `Dockerfile`, pas depuis le code. |
 | `public/**` dans `ignore` | `knip.json` | Ce sont des fichiers statiques servis par URL (ex. `/draco/`), pas du code importé. |

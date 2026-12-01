@@ -141,7 +141,6 @@ export type Evenement =
       nom: "ETAPE_VALIDEE";
       chef: { id: string; email: string };
       etape: { id: string; name: string };
-      validePar: string;
     };
 
 export type AvisRedige = {

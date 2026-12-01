@@ -50,7 +50,8 @@ Les droits de l'admin sont universels, **sa boîte de réception n'existe pas** 
 les Étapes 2 (voir « Étapes suivies » plus bas). La liste des
 destinataires d'une notification se construit depuis les **assignations réelles** (plus la
 Commission Formation sur l'Étape 3), jamais depuis le rôle : c'est la ligne `EtapeReferent` qui
-fait le destinataire. Un admin sans assignation ne reçoit donc **ni cloche ni mail**, même s'il
+fait le destinataire. Sur une Étape 3, seules comptent les assignations de qui a le droit de l'ouvrir
+(ligne 31 : un `REFERENT` assigné n'est pas destinataire, ADR-0006). Un admin sans assignation ne reçoit donc **ni cloche ni mail**, même s'il
 peut tout ouvrir ; un admin qui possède une assignation réelle est prévenu pour cette étape-là,
 comme n'importe qui.
 

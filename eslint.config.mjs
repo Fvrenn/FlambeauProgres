@@ -208,6 +208,33 @@ export default defineConfig([globalIgnores([
         "max-lines-per-function": ["warn", { max: 30, skipBlankLines: false, skipComments: false }],
     },
 }, {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/services/prevenir.service.ts", "src/**/*.test.ts", "src/**/*.test.tsx"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [{
+                name: "@/services/email.service",
+                message: "Seul services/prevenir.service.ts envoie un email : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).",
+            }],
+        }],
+    },
+}, {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: [
+        "src/services/prevenir.service.ts",
+        "src/services/notification.service.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+    ],
+
+    rules: {
+        "no-restricted-syntax": ["error", {
+            selector: "CallExpression[callee.object.property.name='notification'][callee.property.name=/^(create|createMany|update|updateMany|upsert|delete|deleteMany)$/]",
+            message: "Seuls services/prevenir.service.ts et services/notification.service.ts écrivent dans prisma.notification : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).",
+        }],
+    },
+}, {
     files: ["src/app/**", "src/actions/**"],
 
     rules: {
@@ -215,6 +242,9 @@ export default defineConfig([globalIgnores([
             paths: [{
                 name: "@/lib/prisma",
                 message: "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).",
+            }, {
+                name: "@/services/email.service",
+                message: "Seul services/prevenir.service.ts envoie un email : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).",
             }],
 
             patterns: [{

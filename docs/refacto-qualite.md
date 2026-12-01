@@ -328,7 +328,8 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
    — `REFERENT`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, `ADMIN` — peut légitimement avoir des
    assignations).
 6. **Les assignations qui portent sur une étape qui n'est pas une Étape 2** (le menu « Étapes suivies » et
-   `/referent/suivi` les ignorent désormais ; elles restent comptées comme destinataires) :
+   `/referent/suivi` les ignorent désormais ; sur une Étape 3, celles d'un `REFERENT` ne comptent plus comme
+   destinataires depuis la zone 3, ADR-0006 ligne 26 ; les autres restent comptées) :
    `SELECT u.id, u.name, u.role, e.type, e.name AS etape FROM etape_referents er JOIN users u ON u.id =
    er.referentId JOIN etapes e ON e.id = er.etapeId WHERE e.type <> 'ETAPE2';`. Attendu : aucune ligne.
 
@@ -1093,11 +1094,15 @@ destinataire de repli**, et le cas devient une alerte. Ce que cette zone doit li
    « Erreur serveur » quand le travail est enregistré, et le message du chef n'est plus posté deux fois
    (bug n°1 ci-dessous).
 3. **Un email part au chef quand son étape est validée** (gabarit nouveau dans `lib/email-templates.ts`).
-4. **Le texte de l'étape validée**, notification **et** email, sans « coudre son écusson » (texte exact
-   dans l'ADR-0006).
+4. **Le texte de l'étape validée**, notification **et** email, sans « coudre son écusson » et sans
+   nommer le valideur (texte exact dans l'ADR-0006).
+5. **Un `REFERENT` assigné à une Étape 3 n'est plus prévenu** (il ne peut pas l'ouvrir, ADR-0001 ligne 31) ;
+   l'étape apparaît dans l'alerte si elle n'a pas d'autre destinataire (décision du 01/12/2026).
+6. **La tuile « Étapes sans référent » disparaît** du tableau de bord : l'alerte la remplace (décision du
+   01/12/2026).
 
-Les 25 cas de test de l'ADR-0006 : les lignes 1 à 18 sont de cette zone, les lignes 19 à 25 sont ceux de
-la **zone 3 bis**.
+Les 26 cas de test de l'ADR-0006 : les lignes 1 à 18 et 26 sont de cette zone, les lignes 19 à 25 sont ceux
+de la **zone 3 bis**.
 
 **« Traité par X » et la destination des clics sont planifiés en zone 3 bis**, juste après celle-ci. Décidés
 dans l'ADR-0006, volontairement non livrés ici : ils touchent l'écran du chef (`DashboardClient`,
@@ -1188,7 +1193,8 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
         (`Notification impossible (<évènement>, <identifiant>) :`), donc un seul comportement d'erreur ;
         chaque envoi d'email est protégé à part, un échec n'empêche pas les destinataires suivants.
       - `services/destinataires.service.ts` (nouveau, + test) : `getEvaluateursEtape(etape)` (assignations
-        réelles + Commission sur `ETAPE3`, jamais le rôle) et `getCoordinateursNationaux()`.
+        réelles + Commission sur `ETAPE3` ; **sur une Étape 3, seules les assignations de qui
+        peut l'ouvrir** : `peutOuvrirEtape3`, `lib/roles.ts`) et `getCoordinateursNationaux()`.
       - `services/notification.service.ts` (+ test, le premier) : ne garde que la lecture pour l'écran et le
         marquage par la personne elle-même ; `getForUser` a un `select` ciblé, **réduit à ce que le panneau lit**
         (`NOTIFICATION_AFFICHEE_SELECT` : `id`, `type`, `titre`, `message`, `lue`, `createdAt`,
@@ -1279,44 +1285,48 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
       MINEUR corrigés : chaque envoi d'email protégé à part ; `estEtape3(type)` au lieu de quatre comparaisons
       `=== "ETAPE3"` ; `EtapeSansDestinataire` dans `types/index.ts` et plus d'entrée `JALON` morte dans
       l'alerte ; « Commission Formation » en majuscules ; `peutGerer` calculé une fois dans la page ;
-      `revisionUrl` → `dossierUrl` ; `valideur: string` (une phrase) → `validePar`, pour ne pas partager un mot
-      avec `valideur` (la personne) ; `avertiALEnvoi` → `aAvertiALEnvoi` ; titres de tests (lignes 16 et 17
+      `revisionUrl` → `dossierUrl` ; `valideur: string` (une phrase) → `validePar` (champ ensuite supprimé par la
+      décision 2 ci-dessous) ; `avertiALEnvoi` → `aAvertiALEnvoi` ; titres de tests (lignes 16 et 17
       séparées, plus de « ligne 2 » pour un cas de panne) ; action `getMyNotifications` supprimée ;
       `docs/etape-3-profils.md` ; « Évènement » ajouté à `GLOSSARY.md`.
       **Laissés, avec leur raison :** `referentName` dans `OBJECTIF_VALIDE` (nom existant de toute la chaîne
       de validation, y compris `validateRealisation`, qui reçoit aussi la Commission : à renommer avec elle en
       zone 7) ; les mots `Avis` / `redigerAvis` / `AvisRedige` / `JustificationAnnoncee`, absents du glossaire
       (vocabulaire technique de la carte B, pas du métier) ; `discussion.service.ts` (468 lignes) et
-      `justification.service.ts` (274), zone 7 ; l'alerte lit les assignations Étape par Étape (restes ouverts b).
-      **Règles de guide proposées, non appliquées** (zone 7 : « Guide ») : §4, ligne « Prévenir quelqu'un →
-      `prevenir(evenement)` de `services/prevenir.service.ts`, après le commit, jamais `prisma.notification` ni
-      `envoyerParSmtp` en direct » ; §3.5, tout effet après commit passe par une interface qui attrape et
-      journalise ; §3.2, trancher « un service est une classe ou un module de fonctions » (`acces`,
-      `destinataires`, `prevenir`, `email` sont des modules de fonctions) ; §3.8, un test d'échec simule la panne
-      chez l'appelant avec la vraie interface, pas avec un mock qui ne lève jamais.
+      `justification.service.ts` (274), zone 7 ; l'alerte lit les assignations Étape par Étape (voir « Restent ouverts »).
+      **Décisions du mainteneur, 01/12/2026, après la relecture, appliquées dans la zone.**
+      1. **Un `REFERENT` assigné à une Étape 3 n'est pas destinataire** : il n'a pas le droit de l'ouvrir
+         (ADR-0001 ligne 31). Le filtre est dans `getEvaluateursEtape`, par le prédicat de droit
+         `peutOuvrirEtape3` (et non par une comparaison de rôle copiée) ; il ne vaut que pour l'Étape 3. Test
+         au niveau des destinataires, de `prevenir` (ni notification ni email) et de l'alerte (l'étape y
+         figure). Cas 26 ajouté à l'ADR-0006, cas 6 à l'ADR-0004.
+      2. **Texte neutre de l'étape validée**, qui ne nomme pas le valideur : « Félicitations ! Votre étape "X" a
+         été validée. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe. » Le
+         champ `validePar` de l'évènement et `VALIDEUR_PAR_TYPE` disparaissent. ADR-0006 mis à jour.
+      3. **Tuile « Étapes sans référent » supprimée** (page, `getStats`, tests) ; l'alerte la remplace.
+      4. **Les quatre règles de guide sont appliquées** : §4 (ligne « Prévenir quelqu'un »), §3.5 (un effet
+         après le commit ne fait jamais échouer l'action), §3.2 (`…Service` : classe de méthodes statiques pour
+         un domaine existant, **fonctions** pour tout nouveau module), §3.8 et §5 « Tests » (un test d'échec
+         simule la panne chez l'appelant avec la vraie interface). Le §1 du guide (fichiers de référence) reste
+         à mettre à jour en zone 7.
+      5. **Test d'intégration rejoué base démarrée** (MySQL lancé par le mainteneur, hors Docker) : les 2 tests
+         de `lib/contraintes-schema.integration.test.ts` passent, ils ne sont plus ignorés.
 
-      **Changements visibles voulus (règle 1), à vérifier à la main** : l'alerte de `/admin/dashboard` ; plus
-      de « Erreur serveur » quand le travail est enregistré ; un email au chef quand son étape est validée ;
-      le texte de l'étape validée (notification et email) ne promet plus l'écusson. Le texte « validée par
-      votre référent » reste affiché **même quand c'est un admin qui valide** : l'ADR-0006 donne le texte avec
-      `Y` sans trancher ce cas ; laissé en l'état, à décider avec le mainteneur.
+      **Changements visibles voulus (règle 1), à vérifier à la main** : l'alerte de `/admin/dashboard` et la
+      disparition de la tuile « Étapes sans référent » ; plus de « Erreur serveur » quand le travail est
+      enregistré ; un email au chef quand son étape est validée ; le texte de l'étape validée (notification et
+      email) ne promet plus l'écusson et ne nomme pas le valideur ; un référent assigné à une Étape 3 ne reçoit
+      plus rien.
 
-      **Restent ouverts.** (a) La tuile « Étapes sans référent » du tableau de bord (Étapes 2 seulement)
-      recoupe l'alerte : gardée telle quelle (règle 1), à supprimer ou à garder selon le mainteneur. (b) L'alerte
-      fait une lecture des assignations par étape à obtenir (une trentaine de petites requêtes en parallèle,
-      sur une page d'admin) ; une lecture groupée existe mais n'aurait plus été « la même fonction » que
-      l'envoi. (c) Le test d'intégration `lib/contraintes-schema.integration.test.ts` a été **ignoré** pendant
-      cette session (MySQL local arrêté, raison affichée) : à rejouer avec la base démarrée avant de fermer
-      la zone. (d) **Question pour le mainteneur** : `getEvaluateursEtape` lit les assignations aussi sur une
-      Étape 3, comme l'ancien code. Un `REFERENT` qui a une ligne `EtapeReferent` sur une Étape 3 (ADR-0001
-      ligne 10, sans aucun droit) est donc prévenu d'un dossier qu'il ne peut pas ouvrir, et cette étape ne
-      remonte pas dans l'alerte. C'est l'état déjà décrit par la note de mise en ligne, point 6 (« elles restent
-      comptées comme destinataires », requête de nettoyage donnée) ; on le garde, ou on filtre ici ?
+      **Restent ouverts.** L'alerte fait une lecture des assignations par étape à obtenir (une trentaine de
+      petites requêtes en parallèle, sur une page d'admin) ; une lecture groupée existe mais n'aurait plus été
+      « la même fonction » que l'envoi. Les assignations déjà en base d'un non-référent sur une Étape 2 restent
+      destinataires (nettoyage de l'ADR-0005, note de mise en ligne, point 5).
 
       **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **17 erreurs** (les
-      mêmes, zones 4, 5 et 7) et 83 avertissements (89 au départ) ; Knip 6 (7 au départ : l'export mort
-      `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` a disparu) ; Vitest 831 verts et 2 ignorés (le test d'intégration,
-      MySQL local arrêté : 732 au départ, dont ces 2) avec ou sans `SMTP_HOST` ; `next build` OK.
+      mêmes, zones 4, 5 et 7) et 82 avertissements (89 au départ) ; Knip 6 (7 au départ : l'export mort
+      `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` a disparu) ; Vitest 839 verts et 0 ignorés (732 au départ) avec
+      ou sans `SMTP_HOST`, **test d'intégration compris** (base locale démarrée) ; `next build` OK.
 
 ---
 

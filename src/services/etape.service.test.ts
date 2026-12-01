@@ -314,7 +314,6 @@ describe("validation d'une étape", () => {
         nom: "ETAPE_VALIDEE",
         chef: { id: "c1", email: "chef@x.fr" },
         etape: { id: "e1", name: "Étape" },
-        validePar: "le Coordinateur National",
       });
     });
 
@@ -428,7 +427,6 @@ describe("validation d'une étape", () => {
         nom: "ETAPE_VALIDEE",
         chef: { id: "c1", email: "chef@x.fr" },
         etape: { id: "e1", name: "Étape" },
-        validePar: "votre référent",
       });
     });
 

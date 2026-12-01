@@ -202,10 +202,9 @@ describe("redigerAvis : étape validée", () => {
     nom: "ETAPE_VALIDEE",
     chef: { id: "c1", email: "chef@x.fr" },
     etape: { id: "e2", name: "Cuisine" },
-    validePar: "votre référent",
   };
   const TEXTE =
-    'Félicitations ! Votre étape "Cuisine" a été officiellement validée par votre référent. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.';
+    'Félicitations ! Votre étape "Cuisine" a été validée. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.';
 
   it("ADR-0006 ligne 6 : la notification dit le texte de l'étape validée, sans « coudre »", () => {
     const { notification } = redigerAvis(evenement);
@@ -250,7 +249,6 @@ describe("identifiantDe", () => {
         nom: "ETAPE_VALIDEE",
         chef: { id: "c1", email: "chef@x.fr" },
         etape: { id: "e2", name: "Cuisine" },
-        validePar: "votre référent",
       }),
     ).toBe("chef c1, étape e2");
   });

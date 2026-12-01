@@ -1,3 +1,5 @@
+import type { UserRole } from "@prisma/client";
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
@@ -26,7 +28,7 @@ describe("AdminDashboardService.getStats", () => {
       .mockResolvedValueOnce(40)
       .mockResolvedValueOnce(6)
       .mockResolvedValueOnce(2);
-    db.etape.count.mockResolvedValueOnce(14).mockResolvedValueOnce(1);
+    db.etape.count.mockResolvedValueOnce(14);
     db.objectif.count.mockResolvedValue(111);
     db.formationCard.count.mockResolvedValue(5);
     db.justification.count.mockResolvedValue(3);
@@ -38,7 +40,6 @@ describe("AdminDashboardService.getStats", () => {
       etapes: 14,
       objectifs: 111,
       formations: 5,
-      etapesSansReferent: 1,
       justificationsEnAttente: 3,
     });
   });
@@ -51,26 +52,27 @@ describe("AdminDashboardService.getStats", () => {
     });
   });
 
-  it("ne compte comme sans référent que les étapes 2, gérées par assignation", async () => {
+  it("ne compte plus les étapes sans référent : l'alerte des étapes sans destinataire les remplace", async () => {
     await AdminDashboardService.getStats();
 
-    expect(db.etape.count).toHaveBeenCalledWith({
-      where: { referents: { none: {} }, type: "ETAPE2" },
-    });
+    expect(db.etape.count).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 et 5)", () => {
+describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 à 6)", () => {
   const cuisine = { id: "e2a", name: "Cuisine", type: "ETAPE2" } as const;
   const jardin = { id: "e2b", name: "Jardin", type: "ETAPE2" } as const;
   const leader = { id: "e3", name: "Leader", type: "ETAPE3" } as const;
 
-  function assignations(parEtape: Record<string, string[]>) {
+  function assignations(
+    parEtape: Record<string, string[]>,
+    role: UserRole = "REFERENT",
+  ) {
     db.etapeReferent.findMany.mockImplementation((async (args: {
       where: { etapeId: string };
     }) =>
       (parEtape[args.where.etapeId] ?? []).map((id) => ({
-        referent: { id, email: `${id}@x.fr` },
+        referent: { id, email: `${id}@x.fr`, role },
       }))) as never);
   }
 
@@ -92,6 +94,15 @@ describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 et 5)
 
   it("ADR-0004 cas 4 : liste l'Étape 3 quand la Commission n'a aucun membre", async () => {
     db.user.findMany.mockResolvedValue([] as never);
+
+    expect(await AdminDashboardService.getEtapesSansDestinataire()).toEqual([
+      leader,
+    ]);
+  });
+
+  it("ADR-0004 cas 6 et ADR-0006 ligne 26 : liste l'Étape 3 dont seul un REFERENT est assigné, il ne peut pas l'ouvrir donc il ne compte pas", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+    assignations({ e2a: ["ref1"], e2b: ["ref1"], e3: ["ref9"] }, "REFERENT");
 
     expect(await AdminDashboardService.getEtapesSansDestinataire()).toEqual([
       leader,

@@ -176,8 +176,9 @@ assignées. Il garde tout le §1.
 - [ ] Le bouton de validation finale n'est actif que si le dossier est complet
       (`ValidationFinaleButton`).
 - [ ] Valider l'étape (`validerEtape2`) marque l'étape comme obtenue, et le chef reçoit une notification
-      **et un email**, dont le texte dit « Votre écusson vous sera remis lors de la prochaine remise au
-      weekend partAGe » (jamais « coudre son écusson », ADR-0006).
+      **et un email**, dont le texte dit « Votre étape "X" a été validée. Votre écusson vous sera remis
+      lors de la prochaine remise au weekend partAGe » : il ne nomme pas le valideur et ne dit jamais
+      « coudre son écusson » (ADR-0006), même quand c'est un admin qui valide.
 - [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
       votre propre étape »), alors qu'un `ADMIN` le peut (il essaie l'app de bout en bout).
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
@@ -296,6 +297,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       « Gérer les assignations ». Pour une Étape 3 : retirer le rôle à tous les membres de la Commission
       donne « aucun membre de la commission Formation ». Quand toutes les étapes ont un destinataire,
       **aucun encadré** n'est affiché. Le coordinateur voit l'encadré **sans** le lien.
+- [ ] Un `REFERENT` assigné (ligne en base) à une Étape 3, seul, sans membre de la Commission : l'étape
+      apparaît dans l'alerte, et ce référent ne reçoit ni notification ni email (ADR-0006 ligne 26).
+- [ ] Le tableau de bord n'affiche plus la tuile « Étapes sans référent » : l'alerte la remplace. Les cinq
+      tuiles restantes s'alignent sans trou gênant (grille 3 + 2 sur grand écran, 2 + 2 + 1 sur téléphone).
 - [ ] Le chef soumet une justification sur cette étape sans référent : succès pour lui, aucune
       notification ni email, et la justification est visible dans « En attente » du suivi de la
       Commission et de la Coordination (ADR-0004, cas 1 à 3).

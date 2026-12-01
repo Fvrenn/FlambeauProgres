@@ -194,16 +194,12 @@ export function validationEmail(opts: {
   };
 }
 
-export function texteEtapeValidee(opts: {
-  etapeName: string;
-  validePar: string;
-}): string {
-  return `Félicitations ! Votre étape "${opts.etapeName}" a été officiellement validée par ${opts.validePar}. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.`;
+export function texteEtapeValidee(opts: { etapeName: string }): string {
+  return `Félicitations ! Votre étape "${opts.etapeName}" a été validée. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.`;
 }
 
 export function etapeValideeEmail(opts: {
   etapeName: string;
-  validePar: string;
   viewUrl: string;
 }): EmailContent {
   const texte = texteEtapeValidee(opts);

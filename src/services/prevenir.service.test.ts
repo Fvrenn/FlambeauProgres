@@ -81,10 +81,9 @@ const etapeValidee: Evenement = {
   nom: "ETAPE_VALIDEE",
   chef: { id: "c1", email: "chef@x.fr" },
   etape: { id: "e2", name: "Cuisine" },
-  validePar: "votre référent",
 };
 
-const REFERENT = { id: "ref1", email: "ref@x.fr" };
+const REFERENT = { id: "ref1", email: "ref@x.fr", role: "REFERENT" };
 const COORDINATEUR = { id: "cn1", email: "cn@x.fr" };
 const CHEF = { id: "c1", email: "chef@x.fr" };
 
@@ -138,7 +137,7 @@ describe("prevenir : une notification et un email à chaque destinataire (ADR-00
 
     expect(envoyes[0].contenu.subject).toBe("[Cuisine] Étape validée");
     expect(envoyes[0].contenu.text).toContain(
-      'Votre étape "Cuisine" a été officiellement validée par votre référent. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.',
+      'Votre étape "Cuisine" a été validée. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.',
     );
     expect(envoyes[0].contenu.text).not.toContain("coudre");
   });
@@ -162,7 +161,7 @@ describe("prevenir : une notification et un email à chaque destinataire (ADR-00
 
     db.etapeReferent.findMany.mockResolvedValue([
       { referent: REFERENT },
-      { referent: { id: "ref2", email: "ref2@x.fr" } },
+      { referent: { id: "ref2", email: "ref2@x.fr", role: "REFERENT" } },
     ] as never);
 
     for (const justificationId of ["j1", "j2", "j3"]) {
@@ -206,7 +205,7 @@ describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, c
     const { envoyer, envoyes } = creerBoiteEnvoi();
 
     db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "admin1", email: "admin@x.fr" } },
+      { referent: { id: "admin1", email: "admin@x.fr", role: "ADMIN" } },
     ] as never);
 
     await prevenir(justificationSoumise, envoyer);
@@ -262,6 +261,35 @@ describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, c
 
     expect(envoyes.map(({ to }) => to)).toEqual(["cf@x.fr"]);
   });
+
+  it.each([
+    [
+      "ADR-0006 ligne 26 : justification soumise sur une Étape 3",
+      {
+        ...justificationSoumise,
+        etape: { id: "e3", name: "Leader", type: "ETAPE3" },
+      },
+    ],
+    [
+      "ADR-0006 ligne 26 : message du chef sur une Étape 3",
+      { ...messageDuChef, justification: justificationEtape3 },
+    ],
+  ] as const)(
+    "%s avec un référent assigné et personne d'autre : ni notification ni email",
+    async (_titre, evenement) => {
+      const { envoyer, envoyes } = creerBoiteEnvoi();
+
+      db.etapeReferent.findMany.mockResolvedValue([
+        { referent: { id: "r1", email: "r1@x.fr", role: "REFERENT" } },
+      ] as never);
+      db.user.findMany.mockResolvedValue([] as never);
+
+      await prevenir(evenement, envoyer);
+
+      expect(db.notification.createMany).not.toHaveBeenCalled();
+      expect(envoyes).toEqual([]);
+    },
+  );
 
   it("ADR-0004 cas 1 : une Étape 2 sans référent ne prévient personne et ne lève rien", async () => {
     const { envoyer, envoyes } = creerBoiteEnvoi();
@@ -370,7 +398,7 @@ describe("prevenir : un échec ne fait jamais échouer l'action (ADR-0006, ligne
 
     db.etapeReferent.findMany.mockResolvedValue([
       { referent: REFERENT },
-      { referent: { id: "ref2", email: "ref2@x.fr" } },
+      { referent: { id: "ref2", email: "ref2@x.fr", role: "REFERENT" } },
     ] as never);
 
     await expect(

@@ -112,12 +112,6 @@ export default async function AdminDashboardPage() {
             value={stats.formations}
           />
           <StatCard
-            icon="solar:user-cross-rounded-linear"
-            label="Étapes sans référent"
-            tone={stats.etapesSansReferent > 0 ? "warning" : "success"}
-            value={stats.etapesSansReferent}
-          />
-          <StatCard
             icon="solar:clock-circle-linear"
             label="Justifications en attente"
             tone={stats.justificationsEnAttente > 0 ? "warning" : "success"}

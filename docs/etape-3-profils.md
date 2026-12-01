@@ -220,11 +220,12 @@ Ces deux rôles voient donc les profils `3b`/`3c` **sans assignation** : leurs e
 `/commission` et `/coordination` listent toute l'Étape 3 (`SuiviEtape3Service`), et
 `peutOuvrirJustification` (`src/services/acces.service.ts`) leur laisse ouvrir les fils. La vue
 Référent, elle, ne liste que les assignations réelles (`getUser` n'ajoute aucune étape de niveau ≥ 3
-à `etapesReferent`). C'est pourquoi le compteur « étapes sans référent » du tableau de
-bord admin ne compte que les étapes 2, gérées par assignation.
+à `etapesReferent`). Le tableau de bord admin n'a plus de compteur « étapes sans référent » :
+l'alerte « Personne ne sera prévenu » (ADR-0004) liste les étapes 2 et 3 dont personne ne sera prévenu.
 
 Les notifications suivent : `getEvaluateursEtape` (`services/destinataires.service.ts`) ajoute les membres de la
-commission aux destinataires d'une Étape 3 (type `ETAPE3`), sans quoi une réalisation soumise sur `3b`
+commission aux destinataires d'une Étape 3 (type `ETAPE3`) et ignore un référent assigné à cette étape
+(il n'a pas le droit de l'ouvrir, ADR-0006 ligne 26), sans quoi une réalisation soumise sur `3b`
 n'aurait alerté personne.
 
 Côté écran, `peutEvaluer` / `peutValider` sont calculés sur le serveur et descendus en props
@@ -242,7 +243,7 @@ validation ». Dans l'app, pour une étape de niveau ≥ 3 :
    passer par le même circuit qu'une réalisation (`SOUMISE`, fil de discussion, notification de la
    commission), via `soumettreAEvaluation` dans `JustificationService`.
 2. **Seule la commission intervient dans les fils** : valider, mais aussi demander des précisions.
-   Le Coordinateur National, et tout référent assigné par erreur, les lisent sans pouvoir écrire
+   Le Coordinateur National les lit sans pouvoir écrire ; un référent assigné par erreur n'y a aucun accès (ADR-0001 ligne 31)
    (`estEvaluateur` dans `DiscussionService.postMessage`, `peutEcrire` côté écran).
 3. **Le Coordinateur National est prévenu** (notification `DOSSIER_A_VALIDER` et email) dès que la
    commission valide la dernière pièce d'un dossier (évènement `DOSSIER_A_VALIDER` de `prevenir`, `services/prevenir.service.ts`).
@@ -258,7 +259,7 @@ partagent ce filtre.
 
 **Pas d'assignation sur l'étape 3 ni sur les jalons** : `etapeSeGereParAssignation` et
 `FILTRE_ETAPES_PAR_ASSIGNATION` (`src/lib/roles.ts`) limitent la page Assignations, le refus serveur
-d'`AssignationService.assign` et le compteur « étapes sans référent » aux étapes 2.
+d'`AssignationService.assign` aux étapes 2.
 
 ### Écarts restants avec le livret
 

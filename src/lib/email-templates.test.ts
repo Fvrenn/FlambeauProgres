@@ -15,19 +15,18 @@ beforeEach(() => {
 });
 
 const TEXTE_ETAPE_VALIDEE =
-  'Félicitations ! Votre étape "Cuisine" a été officiellement validée par votre référent. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.';
+  'Félicitations ! Votre étape "Cuisine" a été validée. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.';
 
 describe("etapeValideeEmail", () => {
   const email = etapeValideeEmail({
     etapeName: "Cuisine",
-    validePar: "votre référent",
     viewUrl: "https://progres.flambeaux.org/",
   });
 
   it("ADR-0006 ligne 6 : dit mot pour mot le texte de l'étape validée, sans promettre l'écusson tout de suite", () => {
-    expect(
-      texteEtapeValidee({ etapeName: "Cuisine", validePar: "votre référent" }),
-    ).toBe(TEXTE_ETAPE_VALIDEE);
+    expect(texteEtapeValidee({ etapeName: "Cuisine" })).toBe(
+      TEXTE_ETAPE_VALIDEE,
+    );
     expect(email.text).toContain(TEXTE_ETAPE_VALIDEE);
     expect(email.text).not.toContain("coudre");
     expect(email.html).not.toContain("coudre");

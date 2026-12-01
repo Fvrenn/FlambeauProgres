@@ -6,7 +6,8 @@ status: accepted
 
 L'ADR-0001 construit la liste des destinataires d'une notification depuis les **assignations
 réelles** (plus la Commission Formation sur l'Étape 3), jamais depuis le rôle. Cette liste peut donc
-être vide : une Étape 2 sans référent assigné, ou une Étape 3 sans aucun membre de la Commission.
+être vide : une Étape 2 sans référent assigné, une Étape 3 sans aucun membre de la Commission, ou une
+Étape 3 dont seul un `REFERENT` est assigné (il ne peut pas l'ouvrir, il ne compte pas : ADR-0006 ligne 26).
 Nous décidons de **ne pas inventer de destinataire de repli**, et de rendre le cas voyant.
 
 ## Ce qui se passe aujourd'hui
@@ -39,7 +40,7 @@ l'ADR-0001 vient de fermer.
 - **Conditionnelle** : rien quand la liste est vide de toute anomalie. Une tuile affichant 0 en
   permanence apprend seulement à ne plus la regarder.
 - Elle répond à « **pour quelles étapes personne ne sera prévenu ?** », pas à « quelles Étapes 2
-  n'ont pas de référent ». La cause n'importe pas : assignation manquante ou Commission vide.
+  n'ont pas de référent ». La cause n'importe pas : assignation manquante, Commission vide ou assignation sans droit.
 - Elle appelle la **même fonction** que les notifications (`evaluateurs(etapeId)`, l'interface
   extraite en zone 3) : l'écran et l'envoi ne peuvent donc pas divergir. Elle en est le **deuxième
   appelant**, ce qui prouve au passage que la coupure est faite au bon endroit.
@@ -53,3 +54,4 @@ l'ADR-0001 vient de fermer.
 | 3 | la même justification | visible dans « En attente » du suivi Commission / Coordination |
 | 4 | une étape sans destinataire existe | elle apparaît dans l'alerte de `/admin/dashboard` |
 | 5 | toutes les étapes pourvues | aucune alerte affichée |
+| 6 | Étape 3 dont seul un `REFERENT` est assigné, Commission vide (ADR-0006 ligne 26) | elle apparaît dans l'alerte : ce référent n'a pas le droit de l'ouvrir, il ne compte pas |

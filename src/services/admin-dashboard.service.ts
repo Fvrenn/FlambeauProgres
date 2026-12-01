@@ -5,10 +5,7 @@ import type { EtapeSansDestinataire } from "@/types";
 import { prisma } from "@/lib/prisma";
 import { ROLES_ADMIN } from "@/lib/roles";
 import { getEvaluateursEtape } from "@/services/destinataires.service";
-import {
-  FILTRE_ETAPES_A_OBTENIR,
-  FILTRE_ETAPES_PAR_ASSIGNATION,
-} from "@/services/etape-filtres.service";
+import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
 
 type AdminDashboardStats = {
   chefs: number;
@@ -17,7 +14,6 @@ type AdminDashboardStats = {
   etapes: number;
   objectifs: number;
   formations: number;
-  etapesSansReferent: number;
   justificationsEnAttente: number;
 };
 
@@ -30,7 +26,6 @@ export class AdminDashboardService {
       etapes,
       objectifs,
       formations,
-      etapesSansReferent,
       justificationsEnAttente,
     ] = await Promise.all([
       prisma.user.count({ where: { role: "CHEF" } }),
@@ -39,9 +34,6 @@ export class AdminDashboardService {
       prisma.etape.count({ where: FILTRE_ETAPES_A_OBTENIR }),
       prisma.objectif.count(),
       prisma.formationCard.count(),
-      prisma.etape.count({
-        where: { referents: { none: {} }, ...FILTRE_ETAPES_PAR_ASSIGNATION },
-      }),
       prisma.justification.count({ where: { statut: "SOUMISE" } }),
     ]);
 
@@ -52,7 +44,6 @@ export class AdminDashboardService {
       etapes,
       objectifs,
       formations,
-      etapesSansReferent,
       justificationsEnAttente,
     };
   }

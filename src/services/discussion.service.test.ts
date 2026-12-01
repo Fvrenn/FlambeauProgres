@@ -1036,7 +1036,7 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
     db.notification.createMany.mockRejectedValue(panne);
     db.notification.updateMany.mockRejectedValue(panne);
     db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "ref1", email: "ref@x.fr" } },
+      { referent: { id: "ref1", email: "ref@x.fr", role: "REFERENT" } },
     ] as never);
     db.user.findMany.mockResolvedValue([
       { id: "cn1", email: "cn@x.fr" },

@@ -13,7 +13,8 @@ valent pour l'interface qui sortira du découpage, pas pour un fichier.
 
 **Qui** est prévenu reste réglé par l'[ADR-0001](./0001-droits-sur-un-dossier.md) (les assignations
 réelles, jamais le rôle) et l'[ADR-0004](./0004-etape-sans-destinataire.md) (aucun destinataire de
-repli). Cet ADR règle **par quel canal**, **combien de fois**, et **ce qui se passe quand ça échoue**.
+repli), à une précision près que cet ADR ajoute (« Qui est prévenu sur une Étape 3 »). Cet ADR règle
+surtout **par quel canal**, **combien de fois**, et **ce qui se passe quand ça échoue**.
 
 ## Six évènements, pas cinq
 
@@ -46,13 +47,28 @@ pas par `EmailService`, donc elle ne figurait pas parmi les méthodes d'envoi.
 
 La notification **et** l'email de l'évènement 6 disent, mot pour mot :
 
-> Félicitations ! Votre étape "X" a été officiellement validée par Y. Votre écusson vous sera remis
-> lors de la prochaine remise au weekend partAGe.
+> Félicitations ! Votre étape "X" a été validée. Votre écusson vous sera remis lors de la prochaine
+> remise au weekend partAGe.
 
-Le texte d'avant ajoutait « Vous pouvez coudre son écusson sur votre chemise ! », ce qui est faux : la
+Le texte **ne dit pas qui a validé** (décision du 01/12/2026, après la première version, qui nommait
+« votre référent » ou « le Coordinateur National ») : un admin peut valider à la place de l'un comme de
+l'autre (ADR-0001, lignes 14 et 16), et le texte doit rester juste quel que soit le valideur. Le texte
+d'avant ajoutait « Vous pouvez coudre son écusson sur votre chemise ! », ce qui est faux : la
 Remise a lieu une fois par an, au weekend partAGe, pour tous les chefs en même temps (`GLOSSARY.md`).
 Valider une étape ne donne pas son écusson tout de suite. Le texte ne cite aucune date : à la
 validation, l'étape n'est rattachée à aucune remise (`remiseId` vide).
+
+## Qui est prévenu sur une Étape 3
+
+Les destinataires d'une Étape 3 sont les assignations réelles **de qui peut l'ouvrir** (Commission,
+Coordinateur National, admin) plus toute la Commission. Le mot « évaluateurs » des évènements 1 et 3 désigne
+ces destinataires, y compris un Coordinateur National assigné, qui lit le fil sans y écrire. Un `REFERENT` assigné à une Étape 3 (la ligne
+existe en base, ADR-0001 ligne 10) n'a aucun droit sur elle (ADR-0001 ligne 31) : il n'est **pas**
+destinataire, ni de la notification ni de l'email. Si c'est le seul assigné et que la Commission est
+vide, l'étape n'a plus de destinataire et apparaît dans l'alerte de l'ADR-0004. La Commission, qui a le
+droit d'ouvrir l'étape, reste destinataire par son rôle même sans assignation (ADR-0001 ligne 20). Le
+filtre ne vaut que pour l'Étape 3 : une Étape 2 garde ses assignations telles quelles (le nettoyage des
+assignations d'un non-référent reste celui de l'ADR-0005).
 
 ## Un échec de notification ne fait jamais échouer l'action
 
@@ -132,9 +148,10 @@ La limite est écrite ici pour que personne ne la prenne pour un oubli.
 
 ## Livraison
 
-- **Zone 3** : l'alerte de l'ADR-0004, l'échec de notification qui ne fait plus échouer l'action, l'email
-  de l'évènement 6, et le nouveau texte de l'évènement 6. Ce sont les changements visibles voulus de la
-  zone (règle 1), à vérifier à la main.
+- **Zone 3** : l'alerte de l'ADR-0004 (et la disparition de la tuile « Étapes sans référent » qu'elle
+  remplace), l'échec de notification qui ne fait plus échouer l'action, l'email de l'évènement 6, le nouveau
+  texte de l'évènement 6, et le filtre des destinataires d'une Étape 3. Ce sont les changements visibles
+  voulus de la zone (règle 1), à vérifier à la main.
 - **Carte à part (« zone 3 bis » de `docs/refacto-qualite.md`), juste après la zone 3** : « traité par X »
   et la destination des clics des évènements 1, 2, 3 et 6. Elle touche l'écran du chef (`DashboardClient`, `NotificationPanel`) et le chemin de lecture `getForUser`, que la
   zone 3 redécoupe : le faire ensuite donne une coupure propre sur laquelle s'appuyer.
@@ -142,7 +159,7 @@ La limite est écrite ici pour que personne ne la prenne pour un oubli.
 ## Cas à tester
 
 Un test par ligne ; son titre commence par « ADR-0006 ligne N : ». Les lignes 18 à 20 de l'ADR-0001 et
-les cas 1 à 5 de l'ADR-0004 doivent rester verts à la fin de la zone.
+les cas 1 à 6 de l'ADR-0004 doivent rester verts à la fin de la zone.
 
 | # | Cas | Attendu |
 | --- | --- | --- |
@@ -151,7 +168,7 @@ les cas 1 à 5 de l'ADR-0004 doivent rester verts à la fin de la zone.
 | 3 | Message du chef | une notification **et** un email à chaque évaluateur de l'étape |
 | 4 | Message d'un évaluateur | une notification **et** un email au chef |
 | 5 | Objectif validé | une notification **et** un email au chef |
-| 6 | Étape validée | une notification **et** un email au chef, avec le texte de « Le texte de l'étape validée », sans « coudre » |
+| 6 | Étape validée | une notification **et** un email au chef, avec le texte de « Le texte de l'étape validée », sans « coudre » et sans nommer le valideur |
 | 7 | Un chef soumet trois justifications d'affilée, deux évaluateurs | six emails (un par évènement et par destinataire), aucun résumé |
 
 | # | Cas d'échec | Attendu |
@@ -182,3 +199,9 @@ Cas de la **carte à part** (« Qui a traité, et où mène un clic ») :
 | 23 | Évènement 2, l'étape est validée | « Validé par » et le nom du validateur ; le clic ouvre le dossier |
 | 24 | Évènement 2, un Coordinateur valide | les notifications des autres Coordinateurs ne sont pas modifiées |
 | 25 | Évènement 6, clic sur la notification d'étape validée | ouvre la fiche de **cette** étape |
+
+Cas des **destinataires d'une Étape 3** (ajouté le 01/12/2026) :
+
+| # | Cas | Attendu |
+| --- | --- | --- |
+| 26 | Justification soumise ou message du chef sur une Étape 3 où seul un `REFERENT` est assigné, Commission vide | ni notification ni email pour ce référent ; l'étape apparaît dans l'alerte de `/admin/dashboard` |

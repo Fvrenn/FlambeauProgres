@@ -45,7 +45,6 @@ vi.mock("@/services/admin-dashboard.service", () => ({
       etapes: 0,
       objectifs: 0,
       formations: 0,
-      etapesSansReferent: 0,
       justificationsEnAttente: 0,
     }),
     getEtapesSansDestinataire: vi.fn().mockResolvedValue([]),

@@ -134,6 +134,11 @@ export function droitsSelonRole(input: {
   }
 }
 
+export function peutOuvrirEtape3(role: UserRole | null | undefined): boolean {
+  return droitsSelonRole({ role, type: "ETAPE3", estAssigne: false })
+    .peutOuvrir;
+}
+
 export function peutEvaluerEtape3(role: UserRole | null | undefined): boolean {
   return droitsSelonRole({ role, type: "ETAPE3", estAssigne: false })
     .peutEvaluer;

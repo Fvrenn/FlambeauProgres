@@ -186,18 +186,17 @@ function redigerObjectifValide(
 function redigerEtapeValidee(
   evenement: EvenementNomme<"ETAPE_VALIDEE">,
 ): AvisRedige {
-  const { etape, validePar } = evenement;
+  const { etape } = evenement;
 
   return {
     notification: {
       type: "ETAPE_COMPLETE",
       titre: "Étape validée !",
-      message: texteEtapeValidee({ etapeName: etape.name, validePar }),
+      message: texteEtapeValidee({ etapeName: etape.name }),
     },
     email: {
       contenu: etapeValideeEmail({
         etapeName: etape.name,
-        validePar,
         viewUrl: accueilChefUrl(),
       }),
     },

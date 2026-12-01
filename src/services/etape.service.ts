@@ -37,11 +37,6 @@ type ValidationEtapeInput = {
   valideur: Acteur;
 };
 
-const VALIDEUR_PAR_TYPE: Record<TypeEtapeAObtenir, string> = {
-  ETAPE2: "votre référent",
-  ETAPE3: "le Coordinateur National",
-};
-
 type EtapeProgressForChef = {
   id: string;
   number: string;
@@ -262,7 +257,6 @@ async function validerEtape(
     nom: "ETAPE_VALIDEE",
     chef: verification.data.chef,
     etape: { id: etapeId, name: verification.data.nomEtape },
-    validePar: VALIDEUR_PAR_TYPE[type],
   });
 
   return { success: true };
