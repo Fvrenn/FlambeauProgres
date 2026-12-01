@@ -27,7 +27,7 @@ import {
   type TypeEtapeAObtenir,
 } from "@/lib/roles";
 import { droitsSurEtape } from "@/services/acces.service";
-import { NotificationService } from "@/services/notification.service";
+import { prevenir } from "@/services/prevenir.service";
 
 export const MESSAGE_ETAPE_OU_CHEF_INTROUVABLE = "Étape ou Chef introuvable";
 
@@ -258,11 +258,11 @@ async function validerEtape(
 
   await enregistrerValidation(chefId, etapeId, valideur.id);
 
-  await NotificationService.createNotification({
-    destinataireId: chefId,
-    type: "ETAPE_COMPLETE",
-    titre: "Étape validée !",
-    message: `Félicitations ! Votre étape "${verification.data.nomEtape}" a été officiellement validée par ${VALIDEUR_PAR_TYPE[type]}. Vous pouvez coudre son écusson sur votre chemise !`,
+  await prevenir({
+    nom: "ETAPE_VALIDEE",
+    chef: verification.data.chef,
+    etape: { id: etapeId, name: verification.data.nomEtape },
+    validePar: VALIDEUR_PAR_TYPE[type],
   });
 
   return { success: true };
@@ -288,7 +288,9 @@ function refusDeValidation(input: {
 async function verifierValidation(
   type: TypeEtapeAObtenir,
   input: ValidationEtapeInput,
-): Promise<ServiceResult<{ nomEtape: string }>> {
+): Promise<
+  ServiceResult<{ nomEtape: string; chef: { id: string; email: string } }>
+> {
   const { chefId, etapeId, valideur } = input;
 
   const [etape, chef, droits] = await Promise.all([
@@ -296,7 +298,10 @@ async function verifierValidation(
       where: { id: etapeId },
       select: { name: true, type: true },
     }),
-    prisma.user.findUnique({ where: { id: chefId }, select: { id: true } }),
+    prisma.user.findUnique({
+      where: { id: chefId },
+      select: { id: true, email: true },
+    }),
     droitsSurEtape(valideur, etapeId),
   ]);
 
@@ -314,7 +319,7 @@ async function verifierValidation(
     return { success: false, error: MESSAGE_DOSSIER_INCOMPLET };
   }
 
-  return { success: true, data: { nomEtape: etape.name } };
+  return { success: true, data: { nomEtape: etape.name, chef } };
 }
 
 async function getParcoursDuChef(chefId: string) {

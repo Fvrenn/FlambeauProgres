@@ -1,10 +1,6 @@
-import { origineApplication } from "@/lib/public-url";
+import type { EmailContent } from "@/types";
 
-type EmailContent = {
-  subject: string;
-  html: string;
-  text: string;
-};
+import { origineApplication } from "@/lib/public-url";
 
 const COLORS = {
   headerBg: "#2f4a35",
@@ -155,7 +151,7 @@ export function newRealisationEmail(opts: {
 export function dossierAValiderEmail(opts: {
   chefName: string;
   etapeName: string;
-  revisionUrl: string;
+  dossierUrl: string;
 }): EmailContent {
   return {
     subject: `[${opts.etapeName}] Dossier prêt à valider`,
@@ -164,10 +160,10 @@ export function dossierAValiderEmail(opts: {
       iconTone: "gold",
       heading: "Dossier prêt à valider",
       bodyHtml: `La commission Formation a évalué toutes les compétences et réalisations de ${escapeHtml(opts.chefName)} pour l'étape « ${escapeHtml(opts.etapeName)} ».`,
-      buttonUrl: opts.revisionUrl,
+      buttonUrl: opts.dossierUrl,
       buttonLabel: "Voir le dossier",
     }),
-    text: `La commission Formation a évalué toutes les compétences et réalisations de ${opts.chefName} pour l'étape « ${opts.etapeName} ». Le dossier attend ta validation.\n\nVoir le dossier : ${opts.revisionUrl}`,
+    text: `La commission Formation a évalué toutes les compétences et réalisations de ${opts.chefName} pour l'étape « ${opts.etapeName} ». Le dossier attend ta validation.\n\nVoir le dossier : ${opts.dossierUrl}`,
   };
 }
 
@@ -195,5 +191,33 @@ export function validationEmail(opts: {
       footNote: `Continue comme ça, ${opts.chefName} !`,
     }),
     text: `Bravo ${opts.chefName}, ${opts.referentName} vient de valider ta ${opts.libelle} « ${opts.objectifDescription} » (étape ${opts.etapeName}).\n\nVoir : ${opts.viewUrl}`,
+  };
+}
+
+export function texteEtapeValidee(opts: {
+  etapeName: string;
+  validePar: string;
+}): string {
+  return `Félicitations ! Votre étape "${opts.etapeName}" a été officiellement validée par ${opts.validePar}. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe.`;
+}
+
+export function etapeValideeEmail(opts: {
+  etapeName: string;
+  validePar: string;
+  viewUrl: string;
+}): EmailContent {
+  const texte = texteEtapeValidee(opts);
+
+  return {
+    subject: `[${opts.etapeName}] Étape validée`,
+    html: layout({
+      iconGlyph: "✓",
+      iconTone: "success",
+      heading: "Étape validée !",
+      bodyHtml: escapeHtml(texte),
+      buttonUrl: opts.viewUrl,
+      buttonLabel: "Voir ma progression",
+    }),
+    text: `${texte}\n\nVoir ma progression : ${opts.viewUrl}`,
   };
 }

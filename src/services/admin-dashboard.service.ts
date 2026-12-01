@@ -1,7 +1,10 @@
 import "server-only";
 
+import type { EtapeSansDestinataire } from "@/types";
+
 import { prisma } from "@/lib/prisma";
 import { ROLES_ADMIN } from "@/lib/roles";
+import { getEvaluateursEtape } from "@/services/destinataires.service";
 import {
   FILTRE_ETAPES_A_OBTENIR,
   FILTRE_ETAPES_PAR_ASSIGNATION,
@@ -52,5 +55,18 @@ export class AdminDashboardService {
       etapesSansReferent,
       justificationsEnAttente,
     };
+  }
+
+  static async getEtapesSansDestinataire(): Promise<EtapeSansDestinataire[]> {
+    const etapes = await prisma.etape.findMany({
+      where: { ...FILTRE_ETAPES_A_OBTENIR, actif: true },
+      select: { id: true, name: true, type: true },
+      orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
+    });
+    const evaluateurs = await Promise.all(
+      etapes.map((etape) => getEvaluateursEtape(etape)),
+    );
+
+    return etapes.filter((_etape, index) => evaluateurs[index].length === 0);
   }
 }

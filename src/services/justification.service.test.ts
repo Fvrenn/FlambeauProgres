@@ -8,15 +8,10 @@ vi.mock("@/lib/prisma", () => {
       findFirst: vi.fn(),
       create: vi.fn(),
     },
-    etape: { findUnique: vi.fn() },
-    etapeReferent: { findFirst: vi.fn(), findMany: vi.fn() },
+    etapeReferent: { findMany: vi.fn() },
     user: { findMany: vi.fn() },
+    notification: { createMany: vi.fn(), deleteMany: vi.fn() },
     message: { create: vi.fn() },
-    notification: {
-      create: vi.fn(),
-      createMany: vi.fn(),
-      deleteMany: vi.fn(),
-    },
     objectif: { findUnique: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -31,12 +26,23 @@ vi.mock("@/services/etape.service", () => ({
   },
 }));
 
+vi.mock("@/services/prevenir.service", () => ({
+  prevenir: vi.fn(),
+  supprimerPourEvaluateurs: vi.fn(),
+}));
+
 import { prisma } from "@/lib/prisma";
 import { EtapeService } from "@/services/etape.service";
 import { JustificationService } from "@/services/justification.service";
+import {
+  prevenir,
+  supprimerPourEvaluateurs,
+} from "@/services/prevenir.service";
 
 const db = vi.mocked(prisma, true);
 const etapeService = vi.mocked(EtapeService, true);
+const prevenirDe = vi.mocked(prevenir);
+const supprimer = vi.mocked(supprimerPourEvaluateurs);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -44,7 +50,6 @@ beforeEach(() => {
     cb(db),
   );
   db.message.create.mockResolvedValue({ id: "m1" } as never);
-  db.notification.createMany.mockResolvedValue({ count: 1 } as never);
   etapeService.estAccessiblePourChef.mockResolvedValue(true);
   etapeService.estValideePourChef.mockResolvedValue(false);
 });
@@ -106,7 +111,7 @@ describe("JustificationService.submitCompetence - étape 3", () => {
     description: "Vision",
     type: "COMPETENCE",
     etapeId: "e3",
-    etape: { niveau: 3 },
+    etape: { niveau: 3, name: "Leader", type: "ETAPE3" },
     texteRequis: true,
   };
 
@@ -114,15 +119,6 @@ describe("JustificationService.submitCompetence - étape 3", () => {
     db.objectif.findUnique.mockResolvedValue(competenceEtape3 as never);
     db.justification.findFirst.mockResolvedValue(null as never);
     db.justification.create.mockResolvedValue({ id: "j1" } as never);
-    db.etape.findUnique.mockResolvedValue({
-      id: "e3",
-      name: "Leader",
-      niveau: 3,
-    } as never);
-    db.etapeReferent.findMany.mockResolvedValue([] as never);
-    db.user.findMany.mockResolvedValue([
-      { id: "cf1", name: "Commission", email: "cf@x.fr" },
-    ] as never);
 
     const result = await JustificationService.submitCompetence({
       chefId: "c1",
@@ -136,13 +132,12 @@ describe("JustificationService.submitCompetence - étape 3", () => {
       data: expect.objectContaining({ statut: "SOUMISE" }),
     });
     expect(db.message.create).toHaveBeenCalled();
-    expect(db.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          destinataireId: "cf1",
-          titre: "Nouvelle compétence à valider",
-        }),
-      ],
+    expect(prevenirDe).toHaveBeenCalledWith({
+      nom: "JUSTIFICATION_SOUMISE",
+      justificationId: "j1",
+      chefName: "Chef",
+      objectif: expect.objectContaining({ code: "L1", type: "COMPETENCE" }),
+      etape: { id: "e3", name: "Leader", type: "ETAPE3" },
     });
   });
 
@@ -322,18 +317,10 @@ describe("JustificationService.submitRealisation", () => {
       id: "o1",
       type: "REALISATION",
       etapeId: "e1",
-      etape: { name: "E" },
+      etape: { name: "E", niveau: 2, type: "ETAPE2" },
     } as never);
     db.justification.findFirst.mockResolvedValue(null as never);
     db.justification.create.mockResolvedValue({ id: "j-new" } as never);
-    db.etape.findUnique.mockResolvedValue({
-      id: "e1",
-      name: "E",
-      niveau: 2,
-    } as never);
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "ref1" } },
-    ] as never);
 
     const result = await JustificationService.submitRealisation({
       chefId: "c1",
@@ -350,7 +337,14 @@ describe("JustificationService.submitRealisation", () => {
       }),
     );
     expect(db.message.create).toHaveBeenCalledTimes(1);
-    expect(db.notification.createMany).toHaveBeenCalledTimes(1);
+    expect(prevenirDe).toHaveBeenCalledTimes(1);
+    expect(prevenirDe).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nom: "JUSTIFICATION_SOUMISE",
+        justificationId: "j-new",
+        etape: { id: "e1", name: "E", type: "ETAPE2" },
+      }),
+    );
   });
 
   it("re-submits an existing justification by updating it (no duplicate create)", async () => {
@@ -358,18 +352,10 @@ describe("JustificationService.submitRealisation", () => {
       id: "o1",
       type: "REALISATION",
       etapeId: "e1",
-      etape: { name: "E" },
+      etape: { name: "E", niveau: 2, type: "ETAPE2" },
     } as never);
     db.justification.findFirst.mockResolvedValue({ id: "j-existing" } as never);
     db.justification.update.mockResolvedValue({ id: "j-existing" } as never);
-    db.etape.findUnique.mockResolvedValue({
-      id: "e1",
-      name: "E",
-      niveau: 2,
-    } as never);
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "ref1" } },
-    ] as never);
 
     const result = await JustificationService.submitRealisation({
       chefId: "c1",
@@ -416,10 +402,10 @@ describe("JustificationService.annuler", () => {
       data: { statut: "BROUILLON", soumiseAt: null, valideeAt: null },
     });
     expect(db.message.create).not.toHaveBeenCalled();
-    expect(db.notification.deleteMany).not.toHaveBeenCalled();
+    expect(supprimer).not.toHaveBeenCalled();
   });
 
-  it("retire une réalisation en attente et efface les notifications des évaluateurs", async () => {
+  it("ADR-0006 ligne 18 : retire une réalisation en attente et supprime les notifications des évaluateurs", async () => {
     db.justification.findUnique.mockResolvedValue(
       justification("SOUMISE") as never,
     );
@@ -435,9 +421,7 @@ describe("JustificationService.annuler", () => {
         data: expect.objectContaining({ type: "SYSTEM" }),
       }),
     );
-    expect(db.notification.deleteMany).toHaveBeenCalledWith({
-      where: { justificationId: "j1", destinataireId: { not: "c1" } },
-    });
+    expect(supprimer).toHaveBeenCalledWith("j1", "c1");
   });
 
   it("refuse une réalisation déjà validée par l'évaluateur", async () => {
@@ -481,5 +465,77 @@ describe("JustificationService.annuler", () => {
 
     expect(result.success).toBe(false);
     expect(db.justification.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (avec la vraie interface de notification)", () => {
+  const panne = new Error("panne de base");
+
+  beforeEach(async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const vrai = await vi.importActual<
+      typeof import("@/services/prevenir.service")
+    >("@/services/prevenir.service");
+
+    prevenirDe.mockImplementation(vrai.prevenir);
+    supprimer.mockImplementation(vrai.supprimerPourEvaluateurs);
+    db.notification.createMany.mockRejectedValue(panne);
+    db.notification.deleteMany.mockRejectedValue(panne);
+    db.etapeReferent.findMany.mockResolvedValue([
+      { referent: { id: "ref1", email: "ref@x.fr" } },
+    ] as never);
+  });
+
+  it("ADR-0006 ligne 12 : la justification soumise reste enregistrée, avec un succès", async () => {
+    db.objectif.findUnique.mockResolvedValue({
+      id: "o1",
+      code: "G8",
+      description: "Description",
+      type: "REALISATION",
+      etapeId: "e1",
+      etape: { name: "E", niveau: 2, type: "ETAPE2" },
+    } as never);
+    db.justification.findFirst.mockResolvedValue(null as never);
+    db.justification.create.mockResolvedValue({ id: "j-new" } as never);
+
+    const result = await JustificationService.submitRealisation({
+      chefId: "c1",
+      chefName: "Chef",
+      objectifId: "o1",
+      contenu: "ma réalisation",
+      fichierData: null,
+    });
+
+    expect(result).toEqual({ success: true });
+    expect(db.justification.create).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("JUSTIFICATION_SOUMISE, justification j-new"),
+      panne,
+    );
+  });
+
+  it("ADR-0006 ligne 14 : la soumission retirée reste retirée, avec un succès, quand la suppression des notifications échoue", async () => {
+    db.justification.findUnique.mockResolvedValue({
+      id: "j1",
+      chefId: "c1",
+      etapeId: "e1",
+      statut: "SOUMISE",
+      objectif: { type: "REALISATION" },
+    } as never);
+
+    const result = await JustificationService.annuler({
+      chefId: "c1",
+      justificationId: "j1",
+    });
+
+    expect(result).toEqual({ success: true });
+    expect(db.justification.update).toHaveBeenCalledWith({
+      where: { id: "j1" },
+      data: { statut: "BROUILLON", soumiseAt: null, valideeAt: null },
+    });
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("retirée, justification j1"),
+      panne,
+    );
   });
 });

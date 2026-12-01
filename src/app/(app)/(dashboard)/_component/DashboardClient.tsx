@@ -1,12 +1,12 @@
 "use client";
 
 import type { Branche } from "@/lib/wordpress-profile";
+import type { NotificationAffichee } from "@/types";
 
 import {
   Etape,
   Objectif,
   Justification,
-  Notification,
   OrigineValidation,
 } from "@prisma/client";
 import React, { useState, useEffect, useRef } from "react";
@@ -33,7 +33,7 @@ export type EtapeAvecObjectifs = Etape & {
 
 interface DashboardClientProps {
   etapes: EtapeAvecObjectifs[];
-  notifications: Notification[];
+  notifications: NotificationAffichee[];
   viewer: DiscussionViewer;
   branche: Branche | null;
 }
@@ -149,7 +149,9 @@ export default function DashboardClient({
     );
   };
 
-  const handleNotificationClick = async (notification: Notification) => {
+  const handleNotificationClick = async (
+    notification: NotificationAffichee,
+  ) => {
     if (!notification.lue) {
       await markNotificationAsRead(notification.id);
     }

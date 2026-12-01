@@ -175,7 +175,9 @@ assignées. Il garde tout le §1.
 - [ ] La page liste tous les objectifs du chef pour l'étape, avec leur statut.
 - [ ] Le bouton de validation finale n'est actif que si le dossier est complet
       (`ValidationFinaleButton`).
-- [ ] Valider l'étape (`validerEtape2`) marque l'étape comme obtenue, et le chef reçoit une notification.
+- [ ] Valider l'étape (`validerEtape2`) marque l'étape comme obtenue, et le chef reçoit une notification
+      **et un email**, dont le texte dit « Votre écusson vous sera remis lors de la prochaine remise au
+      weekend partAGe » (jamais « coudre son écusson », ADR-0006).
 - [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
       votre propre étape »), alors qu'un `ADMIN` le peut (il essaie l'app de bout en bout).
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
@@ -237,7 +239,8 @@ Accès : `COORDINATEUR_NATIONAL` et `ADMIN` (`ROLES_ESPACE_COORDINATION`).
 
 - [ ] La page liste les dossiers d'Étape 3 **entièrement évalués par la commission**, à valider.
 - [ ] Un dossier non entièrement évalué n'apparaît pas.
-- [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification et voit son étape validée.
+- [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification **et un email** (même
+      texte que pour l'Étape 2, ADR-0006) et voit son étape validée.
 - [ ] Le coordinateur ne peut pas valider sa propre étape.
 - [ ] Le compteur de validations du menu correspond au nombre réel.
 
@@ -287,6 +290,15 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 - [ ] Le bloc « Accès rapide » renvoie vers les bonnes pages (admin et commission).
 - [ ] Connecté en coordinateur : le tableau de bord s'affiche en lecture seule, sans bloc « Accès
       rapide », et la barre latérale de l'espace admin ne contient que « Tableau de bord » (ADR-0005).
+- [ ] **Alerte « Personne ne sera prévenu »** (zone 3, ADR-0004) : quand une Étape 2 n'a aucun référent
+      assigné (retirer le dernier référent d'une étape dans `/admin/assignations`), un encadré orange
+      apparaît en haut du tableau de bord, avec le nom de l'étape, « aucun référent assigné » et un lien
+      « Gérer les assignations ». Pour une Étape 3 : retirer le rôle à tous les membres de la Commission
+      donne « aucun membre de la commission Formation ». Quand toutes les étapes ont un destinataire,
+      **aucun encadré** n'est affiché. Le coordinateur voit l'encadré **sans** le lien.
+- [ ] Le chef soumet une justification sur cette étape sans référent : succès pour lui, aucune
+      notification ni email, et la justification est visible dans « En attente » du suivi de la
+      Commission et de la Coordination (ADR-0004, cas 1 à 3).
 
 ### 5.2 Utilisateurs (`/admin/users`)
 
@@ -406,6 +418,14 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       utilisables sur téléphone.
 - [ ] **Notifications** : chaque validation, refus et demande de précision produit la notification
       attendue chez le bon destinataire.
+- [ ] **Notification et email partent ensemble** (zone 3, ADR-0006), pour les six évènements : justification
+      soumise, dossier prêt à valider, message du chef, message d'un évaluateur, objectif validé, étape
+      validée. Un email par évènement et par destinataire, jamais de résumé ; les emails d'une même
+      justification s'enchaînent dans le même fil de la boîte mail.
+- [ ] **Une panne de notification ne fait plus échouer l'action** (zone 3, ADR-0006) : pour essayer,
+      arrêter la base juste après l'enregistrement est impraticable à la main ; à la place, vérifier dans
+      les journaux du serveur qu'aucune ligne « Notification impossible (…) » n'apparaît en usage normal,
+      et qu'un message du chef n'est jamais posté deux fois après un « Erreur serveur ».
 - [ ] **Emails** : les emails de notification partent si `SMTP_HOST` et `EMAIL_FROM` sont
       configurés, et leur absence ne casse rien.
 - [ ] **Fichiers** : un fichier téléversé reste accessible après redémarrage (volume monté sur

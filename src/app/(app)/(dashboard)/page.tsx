@@ -3,7 +3,6 @@ import { RafraichissementSurNotification } from "@/components/application/rafrai
 import DashboardClient from "@/app/(app)/(dashboard)/_component/DashboardClient";
 import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
-import { getMyNotifications } from "@/actions/notification/notification.actions";
 import { EtapeService } from "@/services/etape.service";
 import { NotificationService } from "@/services/notification.service";
 import { getWpProfile } from "@/lib/wordpress-profile";
@@ -23,7 +22,7 @@ export default async function Home() {
   const wp = getWpProfile(user);
   const [etapes, notifications, signature, accueil] = await Promise.all([
     EtapeService.getDashboardEtapesForChef(user.id),
-    getMyNotifications(),
+    NotificationService.getForUser(user.id),
     NotificationService.getSignature(user.id),
     user.accueilTermineAt === null
       ? AccueilService.getEtat(user.id, wp?.groupValue ?? null)

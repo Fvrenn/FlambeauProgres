@@ -10,14 +10,13 @@ vi.mock("@/lib/prisma", () => {
     objectif: { groupBy: vi.fn() },
     user: { findUnique: vi.fn() },
     etapeReferent: { findFirst: vi.fn() },
+    notification: { createMany: vi.fn() },
   };
 
   return { prisma };
 });
 
-vi.mock("@/services/notification.service", () => ({
-  NotificationService: { createNotification: vi.fn() },
-}));
+vi.mock("@/services/prevenir.service", () => ({ prevenir: vi.fn() }));
 
 import { prisma } from "@/lib/prisma";
 import {
@@ -29,7 +28,7 @@ import {
   EtapeService,
   MESSAGE_ETAPE_OU_CHEF_INTROUVABLE,
 } from "@/services/etape.service";
-import { NotificationService } from "@/services/notification.service";
+import { prevenir } from "@/services/prevenir.service";
 
 const db = vi.mocked(prisma, true);
 
@@ -40,7 +39,7 @@ const ROLES: UserRole[] = [
   "COORDINATEUR_NATIONAL",
   "ADMIN",
 ];
-const notifications = vi.mocked(NotificationService, true);
+const prevenirDe = vi.mocked(prevenir);
 
 const etapes = [
   {
@@ -272,7 +271,10 @@ describe("validation d'une étape", () => {
   }
 
   beforeEach(() => {
-    db.user.findUnique.mockResolvedValue({ id: "c1" } as never);
+    db.user.findUnique.mockResolvedValue({
+      id: "c1",
+      email: "chef@x.fr",
+    } as never);
     db.objectif.groupBy.mockResolvedValue([
       { type: "REALISATION", _count: { id: 1 } },
     ] as never);
@@ -300,19 +302,20 @@ describe("validation d'une étape", () => {
         error: MESSAGE_DOSSIER_INCOMPLET,
       });
       expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+      expect(prevenirDe).not.toHaveBeenCalled();
     });
 
-    it("valide un dossier complet et prévient le chef", async () => {
+    it("ADR-0006 ligne 6 : valide un dossier complet et prévient le chef par notification et par email", async () => {
       const result = await EtapeService.validerEtape3(validation);
 
       expect(result.success).toBe(true);
       expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
-      expect(notifications.createNotification).toHaveBeenCalledWith(
-        expect.objectContaining({
-          destinataireId: "c1",
-          message: expect.stringContaining("le Coordinateur National"),
-        }),
-      );
+      expect(prevenirDe).toHaveBeenCalledWith({
+        nom: "ETAPE_VALIDEE",
+        chef: { id: "c1", email: "chef@x.fr" },
+        etape: { id: "e1", name: "Étape" },
+        validePar: "le Coordinateur National",
+      });
     });
 
     it("ADR-0001 ligne 15 : refuse de valider sa propre étape", async () => {
@@ -421,10 +424,31 @@ describe("validation d'une étape", () => {
 
       expect(result.success).toBe(true);
       expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
-      expect(notifications.createNotification).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: expect.stringContaining("votre référent"),
-        }),
+      expect(prevenirDe).toHaveBeenCalledWith({
+        nom: "ETAPE_VALIDEE",
+        chef: { id: "c1", email: "chef@x.fr" },
+        etape: { id: "e1", name: "Étape" },
+        validePar: "votre référent",
+      });
+    });
+
+    it("ADR-0006 ligne 11 : l'étape reste validée, avec un succès, quand la notification échoue (avec la vraie interface de notification)", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const vrai = await vi.importActual<
+        typeof import("@/services/prevenir.service")
+      >("@/services/prevenir.service");
+      const panne = new Error("panne de base");
+
+      prevenirDe.mockImplementation(vrai.prevenir);
+      db.notification.createMany.mockRejectedValue(panne);
+
+      const result = await EtapeService.validerEtape2(validation);
+
+      expect(result).toEqual({ success: true });
+      expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining("ETAPE_VALIDEE, chef c1, étape e1"),
+        panne,
       );
     });
 

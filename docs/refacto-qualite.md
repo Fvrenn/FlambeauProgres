@@ -1162,8 +1162,161 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
    chemin notification / WordPress ; si elles s'avèrent toutes du côté `wp-progression`, elles
    basculent en zone 6 — à noter alors ici.)
 
-- [ ] Zone 3 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 3 terminée — code et tests faits le 01/12/2026 ; **à cocher après la passe manuelle**
+      (règle 9 : les cases de `docs/fonctionnalites.md` §1.2, §2.3, §4.1, §5.1, §6 « Notifications » et
+      « Emails », dont les deux nouvelles : « Alerte » et « Notification et email partent ensemble »).
+
+      ✅ Fait (code et tests) — **Quoi.** L'envoi d'email a un *seam* ; `NotificationService` (14 méthodes,
+      quatre sujets) devient quatre modules à un sujet chacun ; les six évènements partent par notification
+      **et** par email ; un échec de notification ne fait plus jamais échouer l'action ; l'alerte de
+      l'ADR-0004 existe sur `/admin/dashboard`.
+
+      **Où.**
+      - `services/email.service.ts` : n'est plus que l'adapter SMTP, **une** fonction
+        `envoyerParSmtp(email)` (nodemailer + `after()`), au lieu de la classe à quatre méthodes. Le *seam*
+        est le **paramètre** `envoyer` de `prevenir` (`EnvoyerEmail`, `types/index.ts`), SMTP par défaut ;
+        l'adapter de test en mémoire est `test/boite-envoi-memoire.ts` (`creerBoiteEnvoi()`).
+      - `lib/prevenir.ts` (nouveau, pur, + test) : `redigerAvis(evenement)` rédige, pour chacun des six
+        évènements, la notification **et** l'email (texte, lien, `Message-ID` / `In-Reply-To` du fil) ;
+        `identifiantDe(evenement)`. `lib/email-templates.ts` (+ test, le premier) gagne `etapeValideeEmail`
+        et `texteEtapeValidee` ; `lib/links.ts` gagne `accueilChefUrl`, et `evaluateurThreadUrl` décide
+        l'espace par le **type** de l'étape et non plus par le niveau ; `lib/roles.ts` gagne `estEtape3(type)`
+        (+ test), appelé par les liens, la rédaction, les destinataires et les messages de refus.
+      - `services/prevenir.service.ts` (nouveau, + test) : `prevenir(evenement, envoyer?)`,
+        `prevenirSi(condition, evenement, envoyer?)`, `marquerTraiteePourEvaluateurs`,
+        `supprimerPourEvaluateurs`. **Seul endroit qui attrape et journalise**
+        (`Notification impossible (<évènement>, <identifiant>) :`), donc un seul comportement d'erreur ;
+        chaque envoi d'email est protégé à part, un échec n'empêche pas les destinataires suivants.
+      - `services/destinataires.service.ts` (nouveau, + test) : `getEvaluateursEtape(etape)` (assignations
+        réelles + Commission sur `ETAPE3`, jamais le rôle) et `getCoordinateursNationaux()`.
+      - `services/notification.service.ts` (+ test, le premier) : ne garde que la lecture pour l'écran et le
+        marquage par la personne elle-même ; `getForUser` a un `select` ciblé, **réduit à ce que le panneau lit**
+        (`NOTIFICATION_AFFICHEE_SELECT` : `id`, `type`, `titre`, `message`, `lue`, `createdAt`,
+        `justificationId`, type `NotificationAffichee`, utilisé par cinq composants du tableau de bord du
+        chef). `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` n'est plus exportée (l'export mort de Knip disparaît ;
+        la constante sert encore). L'action `getMyNotifications`, dont le seul appelant était la page serveur,
+        est supprimée : la page appelle `NotificationService.getForUser`.
+      - `types/index.ts` : `EmailContent`, `EmailAEnvoyer`, `EnvoyerEmail`, `Evenement`,
+        `JustificationAnnoncee`, `NouveauMessage`, `AvisRedige`, `NotificationAffichee`.
+      - Appelants : `discussion.service.ts` (`prevenirApresMessageDuChef`, `prevenirApresMessageDEvaluateur`,
+        `prevenirSiDossierComplet`),
+        `justification.service.ts`, `etape.service.ts` (`validerEtape` appelle
+        `prevenir({ nom: "ETAPE_VALIDEE" })` ; `verifierValidation` lit aussi l'email du chef).
+        `getJustificationANotifier` passe de `include` à `select` (règle 10).
+      - Alerte : `AdminDashboardService.getEtapesSansDestinataire()` (+ tests) appelle `getEvaluateursEtape`
+        pour chaque Étape 2 et 3 active ; `admin/dashboard/_components/AlerteEtapesSansDestinataire.tsx`
+        (+ test) ne rend **rien** quand la liste est vide, et le lien vers `/admin/assignations` n'est
+        proposé qu'à qui peut gérer l'administration (`peutGererAdministration`).
+
+      **Comment les trois bugs sont prouvés (règle 2).**
+      1. *Message du chef posté deux fois.* Test d'abord, sur le code d'avant : un message du chef enregistré,
+         puis `notification.createMany` qui rejette, donnait une `postMessage` qui **rejette**
+         (`NotificationService.notifierMessageDuChef` laissait remonter l'erreur après le commit). Après, à
+         **deux niveaux** : (a) `prevenir.service.test.ts` — `prevenir` ne lève jamais, pour les six évènements
+         (lignes 8 à 12 et 15 de l'ADR-0006), plus la recherche des destinataires qui échoue, un envoi qui lève
+         (et le suivant part quand même), `prevenirSi`, « traitée » et « retirée » (lignes 13 et 14) ; (b) les
+         tests des appelants (`discussion`, `justification`, `etape`) utilisent la **vraie** interface de
+         notification (`vi.importActual`) avec `notification.createMany` qui rejette, et vérifient `{ success:
+         true }`, le message créé une seule fois, la validation enregistrée. **Vérifié par mutation** : faire
+         relever `sansEchouer` fait échouer 20 tests, aux deux niveaux. Les lignes 16 à 18 sont testées au niveau
+         du `where` et chez l'appelant.
+      2. *Tests qui ne dépendent que de `SMTP_HOST`.* Mesuré avant : `SMTP_HOST=smtp.invalid EMAIL_FROM=a@b.c
+         npx vitest run src/services/discussion.service.test.ts` donnait **8 échecs sur 41** (le plan en annonçait
+         4 sur 31 : la zone 1 a ajouté des tests, tous dépendants de la même variable). Après : la commande
+         passe, et toute la suite passe avec ou sans SMTP configuré. Le contenu réellement envoyé est testé
+         à deux niveaux : `prevenir.service.test.ts` (destinataire, sujet, `In-Reply-To`, `Message-ID` dans la
+         boîte en mémoire) et `email.service.test.ts` (ce que reçoit nodemailer : `from`, `to`, `subject`,
+         `html`, `text`, `replyTo`, `messageId`, `headers`).
+      3. *Les trois copies de `ServiceResult`* (`ResultatEcritureWp` dans `lib/wordpress-progression-client.ts`,
+         `Resultat` dans `accueil.service.ts`, le type inline de `wp-progression.service.ts:288`) **sont toutes
+         sur la chaîne WordPress** : comme le plan le prévoit, elles **basculent en zone 6**, qui réécrit cette
+         chaîne (voir la section de la zone 6). Aucun test d'exécution ne peut les faire échouer : seul `tsc`
+         les voit (`error` possiblement `undefined`), il faudra une assertion de type.
+
+      **Écarts au plan, avec leur raison.**
+      - **`getEvaluateursEtape(etape)` prend `{ id, type }` et non `etapeId`** (le plan et l'ADR-0004 disent
+        `evaluateurs(etapeId)`) : les trois appelants (soumission, message du chef, alerte) connaissent déjà
+        le type ; passer l'`id` seul coûtait une lecture d'étape de plus par appel, et une par étape pour
+        l'alerte. C'est bien **la même fonction** pour l'envoi et pour l'alerte.
+      - **Le *seam* est un paramètre à valeur par défaut, pas une injection de bout en bout.** `discussion`,
+        `justification` et `etape` appellent `prevenir(evenement)` sans adapter et mockent le module dans
+        leurs tests (comme `etape.service.test.ts` le faisait déjà) : c'est ce qui les fait cesser de piloter
+        les requêtes de Notification. Seul `prevenir.service.test.ts` passe l'adapter en mémoire.
+      - **`marquerTraiteePourEvaluateurs` et `supprimerPourEvaluateurs` vivent dans `prevenir.service.ts`**, pas
+        dans `notification.service.ts` : l'ADR-0006 leur applique la même règle d'erreur que les six évènements,
+        et un seul module la tient.
+      - **`validateRealisation` appelle `EtapeService.estDossierComplet` après le commit** : s'il levait, l'action
+        échouait alors que la validation était enregistrée, un cas que l'ADR-0006 ne nomme pas. La condition
+        passe maintenant par `prevenirSi(condition, evenement)` : le `catch` reste **unique**, dans
+        `prevenir.service.ts`, et la condition est écrite dans `discussion.service.ts` (`etape.service` importe
+        `prevenir.service` : déplacer le calcul du dossier complet dans `prevenir` fermerait un cycle, zone 1).
+      - **Ordre** : la notification est écrite avant l'envoi des emails ; si l'écriture échoue, les emails ne
+        partent pas non plus (comportement des évènements 1 et 2 d'avant, étendu aux six). L'ADR-0006
+        l'accepte (« la personne à prévenir peut ne pas l'être »).
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - Toute nouvelle notification ou nouvel email = un nouvel évènement dans `types/index.ts` (`Evenement`),
+        un rédacteur dans `lib/prevenir.ts`, ses destinataires dans `getDestinataires`
+        (`prevenir.service.ts`), et un appel `prevenir(...)` **après** le commit. Jamais d'écriture directe
+        dans `prisma.notification` pour prévenir, jamais d'`envoyerParSmtp` hors de `prevenir.service.ts`.
+      - **Zone 3 bis** : `getForUser` renvoie `NotificationAffichee` ; la destination et « Traité par X »
+        s'ajoutent à `NOTIFICATION_AFFICHEE_SELECT` et à ce type. L'email de l'étape validée mène aujourd'hui
+        à l'accueil du chef (`accueilChefUrl`) : la carte le fera mener à la fiche de cette étape.
+      - **Zone 4** : `estNiveauEtape3` subsiste hors des droits (liens du suivi, `JustificationModal`,
+        `competenceSoumiseAEvaluation`) ; les notifications et les liens des emails n'en dépendent plus.
+      - **Zone 6** : les trois copies de `ServiceResult` (ci-dessus).
+      - **Zone 7** : `discussion.service.ts` (465 lignes), `justification.service.ts` (274) et leurs
+        fonctions longues ; `DiscussionService` reçoit encore `viewerId` / `viewerRole` plutôt qu'un
+        `Acteur`.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, aucune régression de comportement
+      visible ; quatre MOYEN, tous corrigés.** (1) Les tests des appelants mockaient `prevenir` en no-op :
+      ils prouvaient l'ordre, pas la panne ; ils utilisent maintenant la vraie interface (voir bug 1).
+      (2) Un deuxième `catch` dans `discussion.service.ts` (`dossierEstComplet`) dont le nom mentait :
+      remplacé par `prevenirSi`. (3) `NOTIFICATION_AFFICHEE_SELECT` envoyait `lueAt` et la justification liée,
+      que rien ne lit : réduit, et le titre du test qui le verrouille dit maintenant ce qu'il verrouille.
+      (4) `prevenirApresMessage(fromChef: boolean, …)` : deux fonctions, `…DuChef` et `…DEvaluateur`.
+      MINEUR corrigés : chaque envoi d'email protégé à part ; `estEtape3(type)` au lieu de quatre comparaisons
+      `=== "ETAPE3"` ; `EtapeSansDestinataire` dans `types/index.ts` et plus d'entrée `JALON` morte dans
+      l'alerte ; « Commission Formation » en majuscules ; `peutGerer` calculé une fois dans la page ;
+      `revisionUrl` → `dossierUrl` ; `valideur: string` (une phrase) → `validePar`, pour ne pas partager un mot
+      avec `valideur` (la personne) ; `avertiALEnvoi` → `aAvertiALEnvoi` ; titres de tests (lignes 16 et 17
+      séparées, plus de « ligne 2 » pour un cas de panne) ; action `getMyNotifications` supprimée ;
+      `docs/etape-3-profils.md` ; « Évènement » ajouté à `GLOSSARY.md`.
+      **Laissés, avec leur raison :** `referentName` dans `OBJECTIF_VALIDE` (nom existant de toute la chaîne
+      de validation, y compris `validateRealisation`, qui reçoit aussi la Commission : à renommer avec elle en
+      zone 7) ; les mots `Avis` / `redigerAvis` / `AvisRedige` / `JustificationAnnoncee`, absents du glossaire
+      (vocabulaire technique de la carte B, pas du métier) ; `discussion.service.ts` (468 lignes) et
+      `justification.service.ts` (274), zone 7 ; l'alerte lit les assignations Étape par Étape (restes ouverts b).
+      **Règles de guide proposées, non appliquées** (zone 7 : « Guide ») : §4, ligne « Prévenir quelqu'un →
+      `prevenir(evenement)` de `services/prevenir.service.ts`, après le commit, jamais `prisma.notification` ni
+      `envoyerParSmtp` en direct » ; §3.5, tout effet après commit passe par une interface qui attrape et
+      journalise ; §3.2, trancher « un service est une classe ou un module de fonctions » (`acces`,
+      `destinataires`, `prevenir`, `email` sont des modules de fonctions) ; §3.8, un test d'échec simule la panne
+      chez l'appelant avec la vraie interface, pas avec un mock qui ne lève jamais.
+
+      **Changements visibles voulus (règle 1), à vérifier à la main** : l'alerte de `/admin/dashboard` ; plus
+      de « Erreur serveur » quand le travail est enregistré ; un email au chef quand son étape est validée ;
+      le texte de l'étape validée (notification et email) ne promet plus l'écusson. Le texte « validée par
+      votre référent » reste affiché **même quand c'est un admin qui valide** : l'ADR-0006 donne le texte avec
+      `Y` sans trancher ce cas ; laissé en l'état, à décider avec le mainteneur.
+
+      **Restent ouverts.** (a) La tuile « Étapes sans référent » du tableau de bord (Étapes 2 seulement)
+      recoupe l'alerte : gardée telle quelle (règle 1), à supprimer ou à garder selon le mainteneur. (b) L'alerte
+      fait une lecture des assignations par étape à obtenir (une trentaine de petites requêtes en parallèle,
+      sur une page d'admin) ; une lecture groupée existe mais n'aurait plus été « la même fonction » que
+      l'envoi. (c) Le test d'intégration `lib/contraintes-schema.integration.test.ts` a été **ignoré** pendant
+      cette session (MySQL local arrêté, raison affichée) : à rejouer avec la base démarrée avant de fermer
+      la zone. (d) **Question pour le mainteneur** : `getEvaluateursEtape` lit les assignations aussi sur une
+      Étape 3, comme l'ancien code. Un `REFERENT` qui a une ligne `EtapeReferent` sur une Étape 3 (ADR-0001
+      ligne 10, sans aucun droit) est donc prévenu d'un dossier qu'il ne peut pas ouvrir, et cette étape ne
+      remonte pas dans l'alerte. C'est l'état déjà décrit par la note de mise en ligne, point 6 (« elles restent
+      comptées comme destinataires », requête de nettoyage donnée) ; on le garde, ou on filtre ici ?
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **17 erreurs** (les
+      mêmes, zones 4, 5 et 7) et 83 avertissements (89 au départ) ; Knip 6 (7 au départ : l'export mort
+      `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` a disparu) ; Vitest 831 verts et 2 ignorés (le test d'intégration,
+      MySQL local arrêté : 732 au départ, dont ces 2) avec ou sans `SMTP_HOST` ; `next build` OK.
 
 ---
 
@@ -1415,6 +1568,13 @@ dans cette zone, avec le reste de `reconcilier`.
 - Emplacements cibles : `sessionWp() → ProfilWp | null` (cookie + cache 60 s, `fetch` derrière un
   adapter, cf. `lib/cache-memoire.ts` déjà en place) et `reconcilier(profilWp) → User` (3 branches,
   testable sans cookie ni `fetch`). `getUser()` les compose.
+- **Les trois copies non discriminées de `ServiceResult`**, venues de la zone 3 (bug 3 de sa section) :
+  `ResultatEcritureWp` (`lib/wordpress-progression-client.ts:8`), `Resultat` (`services/accueil.service.ts:27`)
+  et le type inline `{ success: boolean; error?: string }` de `wp-progression.service.ts:288`. Toutes sont sur
+  la chaîne d'écriture WordPress. Remplacer par `ServiceResult` (`types/index.ts`) ; la preuve est une
+  assertion de type que `tsc` fait échouer avant (`error` y est `string | undefined`), puis les appelants
+  lisent `error` après avoir testé `success`. Les types `ResultatAction` des composants clients
+  (`useSoumissionModal`, `confirm-popover`, `DiscussionThread`) ne sont pas concernés.
 - `services/wp-progression.service.ts` : `synchroniserSiNecessaire` (`max-params`, 4 arguments) et
   `envoyerValidationsManquantes` (`:170`, 4 arguments) → un objet typé (§3.3).
 - Le repli par email (l. 203-213) fait un `update` qui **écrase `name`** : comportement à décrire

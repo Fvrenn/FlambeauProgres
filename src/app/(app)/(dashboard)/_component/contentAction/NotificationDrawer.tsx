@@ -1,6 +1,7 @@
 "use client";
 
-import { Notification } from "@prisma/client";
+import type { NotificationAffichee } from "@/types";
+
 import {
   Badge,
   Button,
@@ -16,9 +17,9 @@ import NotificationPanel from "./panels/NotificationPanel";
 import { Icon } from "@/lib/icons";
 
 interface NotificationDrawerProps {
-  notifications: Notification[];
+  notifications: NotificationAffichee[];
   unreadCount: number;
-  onNotificationClick: (notification: Notification) => void;
+  onNotificationClick: (notification: NotificationAffichee) => void;
 }
 
 export default function NotificationDrawer({
@@ -28,7 +29,7 @@ export default function NotificationDrawer({
 }: NotificationDrawerProps) {
   const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
 
-  const handleNotificationClick = (notification: Notification) => {
+  const handleNotificationClick = (notification: NotificationAffichee) => {
     onClose();
     onNotificationClick(notification);
   };

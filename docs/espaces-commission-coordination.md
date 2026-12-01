@@ -75,7 +75,7 @@ Les droits d'action le respectent déjà (`droitsSelonRole`, `src/lib/roles.ts`)
       est remplacé par `consulteEtape3`.
 - [x] **Phase 5 — Liens et notifications.** ✅ Fait — `evaluateurThreadUrl` (référent pour les
       niveaux 1–2, Commission pour l'Étape 3) et `dossierAValiderUrl` (Coordination) dans
-      `src/lib/links.ts`, utilisés par `notification.service.ts` ; `validerEtape` renvoie le niveau
+      `src/lib/links.ts`, utilisés par `lib/prevenir.ts` (zone 3 du refacto qualité, ex-`notification.service.ts`) ; `validerEtape` renvoie le niveau
       pour que `validateEtape` redirige vers l'espace d'origine et rafraîchisse tout le layout
       (compteurs) ; le journal de l'Analyse ouvre les réalisations de l'Étape 3 dans l'espace où
       l'on se trouve (`ValidationEvent.etapeNiveau`). Vérifié dans le navigateur avec les rôles

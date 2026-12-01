@@ -1,6 +1,8 @@
+import type { TypeEtape } from "@prisma/client";
+
 import { lienDiscussion, lienDossier } from "@/lib/espaces-suivi";
 import { origineApplication } from "@/lib/public-url";
-import { estNiveauEtape3 } from "@/lib/roles";
+import { estEtape3 } from "@/lib/roles";
 
 export function chefThreadUrl(justificationId: string): string {
   const params = new URLSearchParams({ justification: justificationId });
@@ -8,11 +10,15 @@ export function chefThreadUrl(justificationId: string): string {
   return `${origineApplication()}/?${params.toString()}`;
 }
 
+export function accueilChefUrl(): string {
+  return `${origineApplication()}/`;
+}
+
 export function evaluateurThreadUrl(
-  etape: { id: string; niveau: number },
+  etape: { id: string; type: TypeEtape },
   justificationId: string,
 ): string {
-  const espace = estNiveauEtape3(etape.niveau) ? "commission" : "referent";
+  const espace = estEtape3(etape.type) ? "commission" : "referent";
 
   return `${origineApplication()}${lienDiscussion(espace, etape.id, justificationId)}`;
 }

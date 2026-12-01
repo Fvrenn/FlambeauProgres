@@ -8,16 +8,6 @@ import { NotificationService } from "@/services/notification.service";
 
 const idSchema = z.string().min(1);
 
-export async function getMyNotifications() {
-  const user = await getUser();
-
-  if (!user) {
-    return [];
-  }
-
-  return NotificationService.getForUser(user.id);
-}
-
 export async function getSignatureNotifications(): Promise<string | null> {
   const user = await getUser();
 

@@ -1,11 +1,18 @@
 import type { WpProfile } from "@/lib/wordpress-profile";
+import type { NOTIFICATION_AFFICHEE_SELECT } from "@/services/notification.service";
 import type { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 import type {
   USER_ADMIN_SELECT,
   USER_RESUME_SELECT,
 } from "@/services/user.service";
 
-import { Prisma, UserRole } from "@prisma/client";
+import {
+  Prisma,
+  UserRole,
+  type Objectif,
+  type TypeEtape,
+  type TypeNotification,
+} from "@prisma/client";
 
 export type EtapeReferent = {
   id: string;
@@ -57,8 +64,92 @@ export type ServiceResult<T = void> =
   | ([T] extends [void] ? { success: true } : { success: true; data: T })
   | { success: false; error: string };
 
+export type EmailContent = {
+  subject: string;
+  html: string;
+  text: string;
+};
+
+export type EmailAEnvoyer = {
+  to: string;
+  contenu: EmailContent;
+  messageId?: string;
+  headers?: Record<string, string>;
+};
+
+export type EnvoyerEmail = (email: EmailAEnvoyer) => void;
+
+export type EtapeSansDestinataire = {
+  id: string;
+  name: string;
+  type: TypeEtape;
+};
+
+export type NotificationAffichee = Prisma.NotificationGetPayload<{
+  select: typeof NOTIFICATION_AFFICHEE_SELECT;
+}>;
+
 export type ChefAReviser = {
   chef: UserResume;
   etapeId: string;
   etapeName: string;
+};
+
+type ObjectifAnnonce = Pick<Objectif, "code" | "description" | "type">;
+
+export type JustificationAnnoncee = {
+  id: string;
+  chefId: string;
+  etapeId: string;
+  objectif: ObjectifAnnonce;
+  etape: { name: string; type: TypeEtape };
+  chef: { name: string; email: string };
+};
+
+export type NouveauMessage = { auteur: string; texte: string | null };
+
+export type Evenement =
+  | {
+      nom: "JUSTIFICATION_SOUMISE";
+      justificationId: string;
+      chefName: string;
+      objectif: ObjectifAnnonce;
+      etape: { id: string; name: string; type: TypeEtape };
+    }
+  | {
+      nom: "DOSSIER_A_VALIDER";
+      chefId: string;
+      chefName: string;
+      etape: { id: string; name: string };
+    }
+  | {
+      nom: "MESSAGE_DU_CHEF";
+      justification: JustificationAnnoncee;
+      message: NouveauMessage;
+    }
+  | {
+      nom: "MESSAGE_D_EVALUATEUR";
+      justification: JustificationAnnoncee;
+      message: NouveauMessage;
+    }
+  | {
+      nom: "OBJECTIF_VALIDE";
+      justification: JustificationAnnoncee;
+      referentName: string;
+    }
+  | {
+      nom: "ETAPE_VALIDEE";
+      chef: { id: string; email: string };
+      etape: { id: string; name: string };
+      validePar: string;
+    };
+
+export type AvisRedige = {
+  notification: {
+    type: TypeNotification;
+    titre: string;
+    message: string;
+    justificationId?: string;
+  };
+  email: Omit<EmailAEnvoyer, "to">;
 };

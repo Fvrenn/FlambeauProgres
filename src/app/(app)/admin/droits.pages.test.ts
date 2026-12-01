@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
@@ -47,6 +48,7 @@ vi.mock("@/services/admin-dashboard.service", () => ({
       etapesSansReferent: 0,
       justificationsEnAttente: 0,
     }),
+    getEtapesSansDestinataire: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -207,6 +209,34 @@ describe("tableau de bord de /admin et espace /admin (ADR-0005)", () => {
         lien.startsWith("/admin/"),
       ),
     ).toEqual([]);
+  });
+
+  it.each([
+    ["COMMISSION_FORMATION", true],
+    ["ADMIN", true],
+    ["COORDINATEUR_NATIONAL", false],
+  ])(
+    "ADR-0004 cas 4 : le tableau de bord du rôle %s montre l'alerte des étapes sans destinataire (lien vers les assignations : %s)",
+    async (role, avecLien) => {
+      connecterEn(role);
+      vi.mocked(
+        AdminDashboardService.getEtapesSansDestinataire,
+      ).mockResolvedValueOnce([{ id: "e2", name: "Cuisine", type: "ETAPE2" }]);
+
+      const html = renderToStaticMarkup(await AdminDashboardPage());
+
+      expect(html).toContain("Personne ne sera prévenu pour cette étape");
+      expect(html).toContain("Cuisine");
+      expect(html.includes('href="/admin/assignations"')).toBe(avecLien);
+    },
+  );
+
+  it("ADR-0004 cas 5 : le tableau de bord n'affiche aucune alerte quand toutes les étapes ont un destinataire", async () => {
+    connecterEn("ADMIN");
+
+    const html = renderToStaticMarkup(await AdminDashboardPage());
+
+    expect(html).not.toContain("Personne ne sera prévenu");
   });
 
   it.each(["REFERENT", "CHEF"])(

@@ -2,8 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { count: vi.fn() },
-    etape: { count: vi.fn() },
+    user: { count: vi.fn(), findMany: vi.fn() },
+    etape: { count: vi.fn(), findMany: vi.fn() },
+    etapeReferent: { findMany: vi.fn() },
     objectif: { count: vi.fn() },
     formationCard: { count: vi.fn() },
     justification: { count: vi.fn() },
@@ -56,5 +57,70 @@ describe("AdminDashboardService.getStats", () => {
     expect(db.etape.count).toHaveBeenCalledWith({
       where: { referents: { none: {} }, type: "ETAPE2" },
     });
+  });
+});
+
+describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 et 5)", () => {
+  const cuisine = { id: "e2a", name: "Cuisine", type: "ETAPE2" } as const;
+  const jardin = { id: "e2b", name: "Jardin", type: "ETAPE2" } as const;
+  const leader = { id: "e3", name: "Leader", type: "ETAPE3" } as const;
+
+  function assignations(parEtape: Record<string, string[]>) {
+    db.etapeReferent.findMany.mockImplementation((async (args: {
+      where: { etapeId: string };
+    }) =>
+      (parEtape[args.where.etapeId] ?? []).map((id) => ({
+        referent: { id, email: `${id}@x.fr` },
+      }))) as never);
+  }
+
+  beforeEach(() => {
+    db.etape.findMany.mockResolvedValue([cuisine, jardin, leader] as never);
+    db.user.findMany.mockResolvedValue([
+      { id: "cf1", email: "cf@x.fr" },
+    ] as never);
+    assignations({ e2a: ["ref1"], e2b: ["ref1"] });
+  });
+
+  it("ADR-0004 cas 4 : liste l'Étape 2 qui n'a aucun référent assigné", async () => {
+    assignations({ e2a: ["ref1"] });
+
+    expect(await AdminDashboardService.getEtapesSansDestinataire()).toEqual([
+      jardin,
+    ]);
+  });
+
+  it("ADR-0004 cas 4 : liste l'Étape 3 quand la Commission n'a aucun membre", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    expect(await AdminDashboardService.getEtapesSansDestinataire()).toEqual([
+      leader,
+    ]);
+  });
+
+  it("ADR-0004 cas 5 : ne liste rien quand toutes les étapes sont pourvues", async () => {
+    expect(await AdminDashboardService.getEtapesSansDestinataire()).toEqual([]);
+  });
+
+  it("ne regarde que les étapes à obtenir et actives, jamais les Jalons", async () => {
+    await AdminDashboardService.getEtapesSansDestinataire();
+
+    expect(db.etape.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { type: { in: ["ETAPE2", "ETAPE3"] }, actif: true },
+      }),
+    );
+  });
+
+  it("ADR-0004 : interroge les assignations de chaque étape, comme l'envoi, et jamais le rôle", async () => {
+    assignations({ e2a: ["ref1"] });
+
+    const sansDestinataire =
+      await AdminDashboardService.getEtapesSansDestinataire();
+
+    expect(sansDestinataire.map(({ id }) => id)).toEqual(["e2b"]);
+    expect(db.etapeReferent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { etapeId: "e2b" } }),
+    );
   });
 });

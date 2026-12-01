@@ -124,3 +124,6 @@ _Éviter_ : cloche
 
 **Email** :
 Le message envoyé sur la boîte mail d'une personne. Il l'atteint même quand elle n'ouvre pas l'app.
+
+**Évènement** :
+Ce qui déclenche à la fois une notification et un email : une justification soumise, un dossier prêt à valider, un message du chef, un message d'un évaluateur, un objectif validé, une étape validée. Un email par évènement et par destinataire, jamais de résumé.

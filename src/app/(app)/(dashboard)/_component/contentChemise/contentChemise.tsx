@@ -1,6 +1,7 @@
 "use client";
 
 import type { Branche } from "@/lib/wordpress-profile";
+import type { NotificationAffichee } from "@/types";
 
 import React, {
   useCallback,
@@ -10,7 +11,7 @@ import React, {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import { Justification, Notification } from "@prisma/client";
+import { Justification } from "@prisma/client";
 
 import { EtapeAvecObjectifs } from "../DashboardClient";
 import "./CardEtapes.css";
@@ -65,9 +66,9 @@ interface ContentChemiseProps {
     objectifId: string,
     justification: Partial<Justification>,
   ) => void;
-  notifications: Notification[];
+  notifications: NotificationAffichee[];
   unreadCount: number;
-  onNotificationClick: (notification: Notification) => void;
+  onNotificationClick: (notification: NotificationAffichee) => void;
   targetSubTab: string | null;
   viewer: DiscussionViewer;
   branche: Branche | null;

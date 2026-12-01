@@ -9,6 +9,7 @@ import {
   droitsSelonRole,
   estAdmin,
   estEncadrant,
+  estEtape3,
   estReferentDOffice,
   etapeSeGereParAssignation,
   messageRefusEvaluation,
@@ -194,6 +195,16 @@ describe("messages de refus", () => {
     expect(messageRefusValidation("ETAPE2")).toBe(
       "Vous n'êtes pas référent de cette étape",
     );
+  });
+});
+
+describe("estEtape3", () => {
+  it.each([
+    ["ETAPE3", true],
+    ["ETAPE2", false],
+    ["JALON", false],
+  ] as const)("le type %s : %s", (type, attendu) => {
+    expect(estEtape3(type)).toBe(attendu);
   });
 });
 

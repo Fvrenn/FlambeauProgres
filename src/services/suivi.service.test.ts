@@ -55,6 +55,19 @@ describe("SuiviService.getEnAttente", () => {
     );
   });
 
+  it("ADR-0004 cas 3 : liste les justifications soumises de toute étape à obtenir, sans condition d'assignation, donc aussi celles d'une étape sans destinataire", async () => {
+    await SuiviService.getEnAttente("tout");
+
+    expect(db.justification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          statut: "SOUMISE",
+          etape: { type: { in: ["ETAPE2", "ETAPE3"] }, actif: true },
+        },
+      }),
+    );
+  });
+
   it("couvre toutes les étapes à obtenir actives pour l'encadrement", async () => {
     await SuiviService.getEnAttente("tout");
 

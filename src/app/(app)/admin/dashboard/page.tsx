@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { AlerteEtapesSansDestinataire } from "./_components/AlerteEtapesSansDestinataire";
+
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { exigerRole } from "@/lib/auth-guards";
 import { Icon } from "@/lib/icons";
@@ -47,8 +49,12 @@ const quickLinks = [
 
 export default async function AdminDashboardPage() {
   const user = await exigerRole(...ROLES_ADMIN);
+  const peutGerer = peutGererAdministration(user.role);
 
-  const stats = await AdminDashboardService.getStats();
+  const [stats, etapesSansDestinataire] = await Promise.all([
+    AdminDashboardService.getStats(),
+    AdminDashboardService.getEtapesSansDestinataire(),
+  ]);
 
   const totalUsers = stats.chefs + stats.referents + stats.admins;
 
@@ -59,6 +65,11 @@ export default async function AdminDashboardPage() {
         <PageEntete
           description="Vue d'ensemble de la plateforme Flambeaux Progrès."
           titre="Tableau de bord admin"
+        />
+
+        <AlerteEtapesSansDestinataire
+          etapes={etapesSansDestinataire}
+          peutGererAssignations={peutGerer}
         />
 
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
@@ -114,7 +125,7 @@ export default async function AdminDashboardPage() {
           />
         </div>
 
-        {peutGererAdministration(user.role) && (
+        {peutGerer && (
           <div className="flex flex-col gap-3">
             <h2 className="text-lg font-bold">Accès rapide</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

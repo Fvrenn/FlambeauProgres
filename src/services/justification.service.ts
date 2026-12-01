@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ServiceResult } from "@/types";
-import type { Objectif, TypeObjectif } from "@prisma/client";
+import type { Objectif, TypeEtape, TypeObjectif } from "@prisma/client";
 
 import {
   LIBELLE_TYPE_OBJECTIF,
@@ -11,11 +11,14 @@ import {
 import { prisma } from "@/lib/prisma";
 import { competenceSoumiseAEvaluation } from "@/lib/roles";
 import { EtapeService } from "@/services/etape.service";
-import { NotificationService } from "@/services/notification.service";
 import {
   DiscussionService,
   type FichierData,
 } from "@/services/discussion.service";
+import {
+  prevenir,
+  supprimerPourEvaluateurs,
+} from "@/services/prevenir.service";
 
 const ETAPE_VERROUILLEE = "Cette étape n'est pas encore débloquée";
 const TEXTE_OBLIGATOIRE = "La description est obligatoire pour cet objectif";
@@ -163,10 +166,7 @@ export class JustificationService {
     });
 
     if (estEnAttente) {
-      await NotificationService.supprimerPourEvaluateurs(
-        justificationId,
-        chefId,
-      );
+      await supprimerPourEvaluateurs(justificationId, chefId);
     }
 
     return { success: true };
@@ -179,7 +179,7 @@ async function preparerSoumission(
 ) {
   const objectif = await prisma.objectif.findUnique({
     where: { id: objectifId },
-    include: { etape: { select: { niveau: true } } },
+    include: { etape: { select: { niveau: true, name: true, type: true } } },
   });
 
   if (!objectif) {
@@ -209,7 +209,7 @@ async function preparerSoumission(
 async function soumettreAEvaluation(input: {
   chefId: string;
   chefName: string;
-  objectif: Objectif;
+  objectif: Objectif & { etape: { name: string; type: TypeEtape } };
   contenu: string;
   fichierData: FichierData | null;
 }): Promise<ServiceResult> {
@@ -258,11 +258,16 @@ async function soumettreAEvaluation(input: {
     return justification.id;
   });
 
-  await NotificationService.notifyReferentsOfNewJustification({
-    etapeId: objectif.etapeId,
+  await prevenir({
+    nom: "JUSTIFICATION_SOUMISE",
     justificationId,
     chefName,
     objectif,
+    etape: {
+      id: objectif.etapeId,
+      name: objectif.etape.name,
+      type: objectif.etape.type,
+    },
   });
 
   return { success: true };

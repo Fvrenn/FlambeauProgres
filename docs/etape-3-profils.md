@@ -223,8 +223,8 @@ Référent, elle, ne liste que les assignations réelles (`getUser` n'ajoute auc
 à `etapesReferent`). C'est pourquoi le compteur « étapes sans référent » du tableau de
 bord admin ne compte que les étapes 2, gérées par assignation.
 
-Les notifications suivent : `NotificationService.getEvaluateursEtape` ajoute les membres de la
-commission aux destinataires d'une étape de niveau ≥ 3, sans quoi une réalisation soumise sur `3b`
+Les notifications suivent : `getEvaluateursEtape` (`services/destinataires.service.ts`) ajoute les membres de la
+commission aux destinataires d'une Étape 3 (type `ETAPE3`), sans quoi une réalisation soumise sur `3b`
 n'aurait alerté personne.
 
 Côté écran, `peutEvaluer` / `peutValider` sont calculés sur le serveur et descendus en props
@@ -245,7 +245,7 @@ validation ». Dans l'app, pour une étape de niveau ≥ 3 :
    Le Coordinateur National, et tout référent assigné par erreur, les lisent sans pouvoir écrire
    (`estEvaluateur` dans `DiscussionService.postMessage`, `peutEcrire` côté écran).
 3. **Le Coordinateur National est prévenu** (notification `DOSSIER_A_VALIDER` et email) dès que la
-   commission valide la dernière pièce d'un dossier (`NotificationService.notifierDossierAValider`).
+   commission valide la dernière pièce d'un dossier (évènement `DOSSIER_A_VALIDER` de `prevenir`, `services/prevenir.service.ts`).
 4. **Il ne peut valider qu'un dossier complet** : `EtapeService.validerEtape` refuse tant que
    toutes les compétences et réalisations ne sont pas validées (`estDossierComplet`). La règle vaut
    aussi pour l'étape 2, où le référent validait jusqu'ici sans contrôle serveur.

@@ -1,7 +1,9 @@
 "use client";
 
+import type { NotificationAffichee } from "@/types";
+
 import { useTransition } from "react";
-import { type Notification, TypeNotification } from "@prisma/client";
+import { TypeNotification } from "@prisma/client";
 import { Button } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
@@ -13,8 +15,8 @@ import { clickable } from "@/lib/a11y";
 import { EtatVide } from "@/components/ui";
 
 type NotificationPanelProps = {
-  notifications: Notification[];
-  onNotificationClick: (notification: Notification) => void;
+  notifications: NotificationAffichee[];
+  onNotificationClick: (notification: NotificationAffichee) => void;
 };
 
 const NOTIFICATION_CONFIG: Record<

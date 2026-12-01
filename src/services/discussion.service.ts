@@ -1,6 +1,10 @@
 import "server-only";
 
-import type { ServiceResult } from "@/types";
+import type {
+  JustificationAnnoncee,
+  NouveauMessage,
+  ServiceResult,
+} from "@/types";
 
 import {
   Prisma,
@@ -12,7 +16,11 @@ import {
 import { prisma } from "@/lib/prisma";
 import { REGLES_JUSTIFICATION } from "@/lib/fichiers";
 import { StorageService } from "@/services/storage.service";
-import { messageRefusEvaluation, peutTraiterDossierDe } from "@/lib/roles";
+import {
+  estEtape3,
+  messageRefusEvaluation,
+  peutTraiterDossierDe,
+} from "@/lib/roles";
 import {
   LIBELLE_TYPE_OBJECTIF,
   MESSAGE_AUTO_EVALUATION_ANNULER,
@@ -26,7 +34,11 @@ import {
   peutOuvrirJustification,
 } from "@/services/acces.service";
 import { EtapeService } from "@/services/etape.service";
-import { NotificationService } from "@/services/notification.service";
+import {
+  marquerTraiteePourEvaluateurs,
+  prevenir,
+  prevenirSi,
+} from "@/services/prevenir.service";
 
 export type FichierData = {
   nomOriginal: string;
@@ -250,19 +262,9 @@ export class DiscussionService {
     const nouveauMessage = { auteur: authorName, texte: trimmed };
 
     if (fromChef) {
-      await NotificationService.notifierMessageDuChef(
-        justification,
-        nouveauMessage,
-      );
+      await prevenirApresMessageDuChef(justification, nouveauMessage);
     } else {
-      await NotificationService.marquerTraiteePourEvaluateurs(
-        justificationId,
-        justification.chefId,
-      );
-      await NotificationService.notifierMessageAuChef(
-        justification,
-        nouveauMessage,
-      );
+      await prevenirApresMessageDEvaluateur(justification, nouveauMessage);
     }
 
     return { success: true, data: message };
@@ -323,25 +325,9 @@ export class DiscussionService {
       return created;
     });
 
-    await NotificationService.marquerTraiteePourEvaluateurs(
-      justificationId,
-      justification.chefId,
-    );
-    await NotificationService.notifierValidation(justification, referentName);
-
-    if (
-      justification.etape.type === "ETAPE3" &&
-      (await EtapeService.estDossierComplet(
-        justification.chefId,
-        justification.etapeId,
-      ))
-    ) {
-      await NotificationService.notifierDossierAValider({
-        chefId: justification.chefId,
-        chefName: justification.chef.name,
-        etape: { id: justification.etapeId, name: justification.etape.name },
-      });
-    }
+    await marquerTraiteePourEvaluateurs(justificationId, justification.chefId);
+    await prevenir({ nom: "OBJECTIF_VALIDE", justification, referentName });
+    await prevenirSiDossierComplet(justification);
 
     return { success: true, data: message };
   }
@@ -413,12 +399,53 @@ export class DiscussionService {
 function getJustificationANotifier(justificationId: string) {
   return prisma.justification.findUnique({
     where: { id: justificationId },
-    include: {
+    select: {
+      id: true,
+      chefId: true,
+      etapeId: true,
+      statut: true,
       objectif: { select: { code: true, description: true, type: true } },
-      etape: { select: { name: true, niveau: true, type: true } },
+      etape: { select: { name: true, type: true } },
       chef: { select: { name: true, email: true } },
     },
   });
+}
+
+async function prevenirApresMessageDuChef(
+  justification: JustificationAnnoncee,
+  message: NouveauMessage,
+): Promise<void> {
+  await prevenir({ nom: "MESSAGE_DU_CHEF", justification, message });
+}
+
+async function prevenirApresMessageDEvaluateur(
+  justification: JustificationAnnoncee,
+  message: NouveauMessage,
+): Promise<void> {
+  await marquerTraiteePourEvaluateurs(justification.id, justification.chefId);
+  await prevenir({ nom: "MESSAGE_D_EVALUATEUR", justification, message });
+}
+
+async function prevenirSiDossierComplet(
+  justification: JustificationAnnoncee,
+): Promise<void> {
+  if (!estEtape3(justification.etape.type)) {
+    return;
+  }
+
+  await prevenirSi(
+    () =>
+      EtapeService.estDossierComplet(
+        justification.chefId,
+        justification.etapeId,
+      ),
+    {
+      nom: "DOSSIER_A_VALIDER",
+      chefId: justification.chefId,
+      chefName: justification.chef.name,
+      etape: { id: justification.etapeId, name: justification.etape.name },
+    },
+  );
 }
 
 async function estEvaluateur(

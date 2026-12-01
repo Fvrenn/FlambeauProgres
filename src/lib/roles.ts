@@ -158,6 +158,10 @@ export function peutTraiterDossierDe(
   return valideurId !== chefId || peutTraiterSonPropreDossier(role);
 }
 
+export function estEtape3(type: TypeEtape): boolean {
+  return type === "ETAPE3";
+}
+
 export function etapeSeGereParAssignation(etape: { type: TypeEtape }): boolean {
   return etape.type === "ETAPE2";
 }
@@ -167,13 +171,13 @@ export function competenceSoumiseAEvaluation(niveau: number): boolean {
 }
 
 export function messageRefusEvaluation(type: TypeEtape): string {
-  return type === "ETAPE3"
+  return estEtape3(type)
     ? "Seuls la commission Formation et un administrateur évaluent les compétences et réalisations de l'étape 3"
     : "Vous n'êtes pas référent de cette étape";
 }
 
 export function messageRefusValidation(type: TypeEtape): string {
-  return type === "ETAPE3"
+  return estEtape3(type)
     ? "Seuls le Coordinateur National et un administrateur valident l'étape 3"
     : "Vous n'êtes pas référent de cette étape";
 }

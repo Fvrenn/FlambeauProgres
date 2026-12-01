@@ -1,123 +1,113 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    etape: { findUnique: vi.fn() },
-    etapeReferent: { findMany: vi.fn() },
-    user: { findMany: vi.fn() },
-    notification: { createMany: vi.fn() },
+    notification: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      count: vi.fn(),
+      updateMany: vi.fn(),
+    },
   },
 }));
 
-vi.mock("@/services/email.service", () => ({
-  EmailService: { sendNewRealisation: vi.fn() },
-}));
-
 import { prisma } from "@/lib/prisma";
-import { EmailService } from "@/services/email.service";
-import { NotificationService } from "@/services/notification.service";
+import {
+  NOTIFICATION_AFFICHEE_SELECT,
+  NotificationService,
+} from "@/services/notification.service";
 
 const db = vi.mocked(prisma, true);
-const email = vi.mocked(EmailService, true);
 
-const justificationSoumise = {
-  etapeId: "e1",
-  justificationId: "j1",
-  chefName: "Chef",
-  objectif: { code: "G8", description: "Description", type: "REALISATION" },
-} as const;
-
-function etapeEnBase(niveau: number) {
-  db.etape.findUnique.mockResolvedValue({
-    id: "e1",
-    name: "Étape",
-    niveau,
-  } as never);
-}
+const MAINTENANT = new Date("2026-12-01T12:00:00.000Z");
+const TROIS_JOURS_MS = 3 * 24 * 60 * 60 * 1000;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.spyOn(console, "warn").mockImplementation(() => {});
-  db.notification.createMany.mockResolvedValue({ count: 1 } as never);
-  db.etapeReferent.findMany.mockResolvedValue([] as never);
-  db.user.findMany.mockResolvedValue([] as never);
+  vi.useFakeTimers();
+  vi.setSystemTime(MAINTENANT);
+  db.notification.findMany.mockResolvedValue([] as never);
+  db.notification.updateMany.mockResolvedValue({ count: 1 } as never);
 });
 
-describe("destinataires d'une justification soumise (ADR-0001, lignes 18 à 20)", () => {
-  it("ADR-0001 ligne 18 : ne prévient pas un admin sans assignation sur une Étape 2 : ni cloche, ni email", async () => {
-    etapeEnBase(2);
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-    await NotificationService.notifyReferentsOfNewJustification(
-      justificationSoumise,
-    );
+describe("NotificationService.getForUser", () => {
+  it("ne lit que les notifications de la personne : non lues, ou lues depuis moins de 3 jours", async () => {
+    await NotificationService.getForUser("u1");
 
-    expect(db.user.findMany).not.toHaveBeenCalled();
-    expect(db.notification.createMany).not.toHaveBeenCalled();
-    expect(email.sendNewRealisation).not.toHaveBeenCalled();
+    expect(db.notification.findMany).toHaveBeenCalledWith({
+      where: {
+        destinataireId: "u1",
+        OR: [
+          { lue: false },
+          { lueAt: { gte: new Date(MAINTENANT.getTime() - TROIS_JOURS_MS) } },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      select: NOTIFICATION_AFFICHEE_SELECT,
+    });
   });
 
-  it("ADR-0001 ligne 19 : prévient un admin qui a une assignation réelle sur cette Étape 2, comme un référent", async () => {
-    etapeEnBase(2);
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "admin1", name: "Admin", email: "admin@x.fr" } },
-    ] as never);
-
-    await NotificationService.notifyReferentsOfNewJustification(
-      justificationSoumise,
-    );
-
-    expect(db.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          destinataireId: "admin1",
-          type: "NOUVELLE_JUSTIFICATION",
-        }),
-      ],
+  it("n'envoie au navigateur que ce que le panneau lit : ni destinataire, ni date de lecture, ni justification liée", () => {
+    expect(NOTIFICATION_AFFICHEE_SELECT).toEqual({
+      id: true,
+      type: true,
+      titre: true,
+      message: true,
+      lue: true,
+      createdAt: true,
+      justificationId: true,
     });
-    expect(email.sendNewRealisation).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "admin@x.fr" }),
-    );
+  });
+});
+
+describe("NotificationService.getSignature", () => {
+  it("compose la dernière notification et le nombre de non lues", async () => {
+    db.notification.findFirst.mockResolvedValue({ id: "n9" } as never);
+    db.notification.count.mockResolvedValue(3 as never);
+
+    expect(await NotificationService.getSignature("u1")).toBe("n9:3");
+    expect(db.notification.count).toHaveBeenCalledWith({
+      where: { destinataireId: "u1", lue: false },
+    });
   });
 
-  it("ADR-0001 ligne 20 : prévient la Commission sans assignation sur une Étape 3 : cloche et email", async () => {
-    etapeEnBase(3);
-    db.user.findMany.mockResolvedValue([
-      { id: "cf1", name: "Commission", email: "cf@x.fr" },
-    ] as never);
+  it("donne une signature vide quand la personne n'a aucune notification", async () => {
+    db.notification.findFirst.mockResolvedValue(null as never);
+    db.notification.count.mockResolvedValue(0 as never);
 
-    await NotificationService.notifyReferentsOfNewJustification({
-      ...justificationSoumise,
-      etapeId: "e3",
-    });
+    expect(await NotificationService.getSignature("u1")).toBe(":0");
+  });
+});
 
-    expect(db.user.findMany).toHaveBeenCalledWith({
-      where: { role: "COMMISSION_FORMATION" },
-      select: { id: true, name: true, email: true },
+describe("marquage comme lue", () => {
+  it("markAsRead ne touche que la notification de la personne qui la lit", async () => {
+    await NotificationService.markAsRead("n1", "u1");
+
+    expect(db.notification.updateMany).toHaveBeenCalledWith({
+      where: { id: "n1", destinataireId: "u1" },
+      data: { lue: true, lueAt: MAINTENANT },
     });
-    expect(db.notification.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ destinataireId: "cf1" })],
-    });
-    expect(email.sendNewRealisation).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "cf@x.fr" }),
-    );
   });
 
-  it("ne prévient pas deux fois un membre de la Commission déjà assigné à l'Étape 3", async () => {
-    etapeEnBase(3);
-    const membre = { id: "cf1", name: "Commission", email: "cf@x.fr" };
+  it("markAllAsRead ne touche que les non lues de la personne", async () => {
+    await NotificationService.markAllAsRead("u1");
 
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: membre },
-    ] as never);
-    db.user.findMany.mockResolvedValue([membre] as never);
-
-    await NotificationService.notifyReferentsOfNewJustification(
-      justificationSoumise,
-    );
-
-    expect(db.notification.createMany).toHaveBeenCalledWith({
-      data: [expect.objectContaining({ destinataireId: "cf1" })],
+    expect(db.notification.updateMany).toHaveBeenCalledWith({
+      where: { destinataireId: "u1", lue: false },
+      data: { lue: true, lueAt: MAINTENANT },
     });
-    expect(email.sendNewRealisation).toHaveBeenCalledTimes(1);
+  });
+
+  it("markAsReadForJustification ne touche que les non lues de la personne sur cette justification", async () => {
+    await NotificationService.markAsReadForJustification("u1", "j1");
+
+    expect(db.notification.updateMany).toHaveBeenCalledWith({
+      where: { justificationId: "j1", destinataireId: "u1", lue: false },
+      data: { lue: true, lueAt: MAINTENANT },
+    });
   });
 });

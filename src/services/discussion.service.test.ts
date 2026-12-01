@@ -6,11 +6,7 @@ vi.mock("@/lib/prisma", () => {
     etape: { findUnique: vi.fn() },
     etapeReferent: { findFirst: vi.fn(), findMany: vi.fn() },
     user: { findMany: vi.fn() },
-    notification: {
-      create: vi.fn(),
-      createMany: vi.fn(),
-      updateMany: vi.fn(),
-    },
+    notification: { createMany: vi.fn(), updateMany: vi.fn() },
     message: { create: vi.fn() },
     $transaction: vi.fn(),
   };
@@ -31,6 +27,12 @@ vi.mock("@/services/storage.service", () => ({
   StorageService: { uploadFile: vi.fn() },
 }));
 
+vi.mock("@/services/prevenir.service", () => ({
+  prevenir: vi.fn(),
+  prevenirSi: vi.fn(),
+  marquerTraiteePourEvaluateurs: vi.fn(),
+}));
+
 import { prisma } from "@/lib/prisma";
 import {
   MESSAGE_AUTO_EVALUATION_ANNULER,
@@ -42,12 +44,30 @@ import {
   MESSAGE_FIL_INCLUDE,
 } from "@/services/discussion.service";
 import { EtapeService } from "@/services/etape.service";
+import {
+  marquerTraiteePourEvaluateurs,
+  prevenir,
+  prevenirSi,
+} from "@/services/prevenir.service";
 import { StorageService } from "@/services/storage.service";
 
 const db = vi.mocked(prisma, true);
 const etapeService = vi.mocked(EtapeService, true);
 const canAccess = vi.mocked(peutOuvrirJustification);
 const storage = vi.mocked(StorageService, true);
+const prevenirDe = vi.mocked(prevenir);
+const prevenirSiDe = vi.mocked(prevenirSi);
+const marquerTraitee = vi.mocked(marquerTraiteePourEvaluateurs);
+
+const justificationDuChef = {
+  id: "j1",
+  chefId: "c1",
+  etapeId: "e1",
+  statut: "DEMANDE_PRECISION",
+  objectif: { code: "G8", description: "Description G8", type: "REALISATION" },
+  etape: { name: "E", type: "ETAPE2" },
+  chef: { name: "Chef", email: "chef@x.fr" },
+};
 
 function justificationEnBase(
   justification: {
@@ -80,9 +100,6 @@ beforeEach(() => {
   );
   db.message.create.mockResolvedValue({ id: "m1" } as never);
   db.justification.update.mockResolvedValue({} as never);
-  db.notification.create.mockResolvedValue({} as never);
-  db.notification.createMany.mockResolvedValue({ count: 1 } as never);
-  db.notification.updateMany.mockResolvedValue({ count: 0 } as never);
   etapeService.estValideePourChef.mockResolvedValue(false);
 });
 
@@ -242,25 +259,9 @@ describe("DiscussionService.postMessage", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("chef post → statut SOUMISE + notifies the etape referents", async () => {
+  it("chef post → statut SOUMISE + prévient les évaluateurs de l'étape", async () => {
     canAccess.mockResolvedValue(true);
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e1",
-      statut: "DEMANDE_PRECISION",
-      objectif: { code: "G8", type: "REALISATION" },
-      etape: { name: "E" },
-      chef: { name: "Chef" },
-    } as never);
-    db.etape.findUnique.mockResolvedValue({
-      id: "e1",
-      name: "E",
-      niveau: 2,
-    } as never);
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "ref1", email: "ref@x.fr", name: "Ref" } },
-    ] as never);
+    justificationEnBase(justificationDuChef);
 
     const result = await DiscussionService.postMessage({
       viewerId: "c1",
@@ -280,11 +281,35 @@ describe("DiscussionService.postMessage", () => {
     expect(
       db.justification.update.mock.calls[0][0].data.soumiseAt,
     ).toBeInstanceOf(Date);
-    expect(db.notification.createMany).toHaveBeenCalledTimes(1);
-    expect(db.notification.create).not.toHaveBeenCalled();
+    expect(prevenirDe).toHaveBeenCalledWith({
+      nom: "MESSAGE_DU_CHEF",
+      justification: expect.objectContaining({ id: "j1", chefId: "c1" }),
+      message: { auteur: "Chef", texte: "ma réponse" },
+    });
+    expect(marquerTraitee).not.toHaveBeenCalled();
   });
 
-  it("referent post → statut DEMANDE_PRECISION + notifies the chef", async () => {
+  it("ADR-0006 ligne 8 : le message du chef est enregistré une seule fois et la notification part après l'enregistrement", async () => {
+    canAccess.mockResolvedValue(true);
+    justificationEnBase(justificationDuChef);
+
+    const result = await DiscussionService.postMessage({
+      viewerId: "c1",
+      viewerRole: "CHEF",
+      authorName: "Chef",
+      justificationId: "j1",
+      contenu: "ma réponse",
+    });
+
+    expect(result.success).toBe(true);
+    expect(db.message.create).toHaveBeenCalledTimes(1);
+    expect(prevenirDe).toHaveBeenCalledTimes(1);
+    expect(db.message.create.mock.invocationCallOrder[0]).toBeLessThan(
+      prevenirDe.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("ADR-0006 ligne 16 : un évaluateur répond → statut DEMANDE_PRECISION, notifications traitées chez les évaluateurs et chef prévenu", async () => {
     canAccess.mockResolvedValue(true);
     justificationEnBase({
       id: "j1",
@@ -314,29 +339,17 @@ describe("DiscussionService.postMessage", () => {
     expect(
       db.justification.update.mock.calls[0][0].data.soumiseAt,
     ).toBeUndefined();
-    expect(db.notification.create).toHaveBeenCalledTimes(1);
-    expect(db.notification.createMany).not.toHaveBeenCalled();
+    expect(marquerTraitee).toHaveBeenCalledWith("j1", "c1");
+    expect(prevenirDe).toHaveBeenCalledWith({
+      nom: "MESSAGE_D_EVALUATEUR",
+      justification: expect.objectContaining({ id: "j1", chefId: "c1" }),
+      message: { auteur: "Ref", texte: "peux-tu préciser ?" },
+    });
   });
 
   it("accepts a file-only message (no text)", async () => {
     canAccess.mockResolvedValue(true);
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e1",
-      statut: "DEMANDE_PRECISION",
-      objectif: { code: "G8", type: "REALISATION" },
-      etape: { name: "E" },
-      chef: { name: "Chef" },
-    } as never);
-    db.etape.findUnique.mockResolvedValue({
-      id: "e1",
-      name: "E",
-      niveau: 2,
-    } as never);
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "ref1", email: "ref@x.fr", name: "Ref" } },
-    ] as never);
+    justificationEnBase(justificationDuChef);
 
     const result = await DiscussionService.postMessage({
       viewerId: "c1",
@@ -448,44 +461,40 @@ describe("DiscussionService.validateRealisation - dossier", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("prévient le Coordinateur National quand le dossier devient complet", async () => {
+  const validationParLaCommission = {
+    referentId: "cf1",
+    referentName: "Commission",
+    referentRole: "COMMISSION_FORMATION",
+    justificationId: "j1",
+  } as const;
+
+  it("prévient le Coordinateur National sous la condition que le dossier soit complet", async () => {
     justificationEnBase(justificationEtape3 as never);
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
     etapeService.estDossierComplet.mockResolvedValue(true);
-    db.user.findMany.mockResolvedValue([
-      { id: "cn1", email: "cn@x.fr" },
-    ] as never);
 
-    await DiscussionService.validateRealisation({
-      referentId: "cf1",
-      referentName: "Commission",
-      referentRole: "COMMISSION_FORMATION",
-      justificationId: "j1",
-    });
+    await DiscussionService.validateRealisation(validationParLaCommission);
 
-    expect(db.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          destinataireId: "cn1",
-          type: "DOSSIER_A_VALIDER",
-        }),
-      ],
+    expect(prevenirSiDe).toHaveBeenCalledWith(expect.any(Function), {
+      nom: "DOSSIER_A_VALIDER",
+      chefId: "c1",
+      chefName: "Chef",
+      etape: { id: "e3", name: "Leader" },
     });
+    const condition = prevenirSiDe.mock.calls[0][0];
+
+    expect(await condition()).toBe(true);
+    expect(etapeService.estDossierComplet).toHaveBeenCalledWith("c1", "e3");
   });
 
-  it("ne prévient personne tant que le dossier est incomplet", async () => {
+  it("la condition reste fausse tant que le dossier est incomplet", async () => {
     justificationEnBase(justificationEtape3 as never);
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
     etapeService.estDossierComplet.mockResolvedValue(false);
 
-    await DiscussionService.validateRealisation({
-      referentId: "cf1",
-      referentName: "Commission",
-      referentRole: "COMMISSION_FORMATION",
-      justificationId: "j1",
-    });
+    await DiscussionService.validateRealisation(validationParLaCommission);
 
-    expect(db.notification.createMany).not.toHaveBeenCalled();
+    expect(await prevenirSiDe.mock.calls[0][0]()).toBe(false);
   });
 });
 
@@ -550,7 +559,7 @@ describe("DiscussionService.validateRealisation", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  it("validates → statut VALIDEE + SYSTEM message + notifies the chef", async () => {
+  it("ADR-0006 ligne 17 : un évaluateur valide → statut VALIDEE, message système, notifications traitées chez les évaluateurs et chef prévenu", async () => {
     justificationEnBase({
       id: "j1",
       chefId: "c1",
@@ -594,15 +603,13 @@ describe("DiscussionService.validateRealisation", () => {
     expect(
       db.justification.update.mock.calls[0][0].data.valideeAt,
     ).toBeInstanceOf(Date);
-    expect(db.notification.create).toHaveBeenCalledTimes(1);
-    expect(db.notification.updateMany).toHaveBeenCalledWith({
-      where: {
-        justificationId: "j1",
-        destinataireId: { not: "c1" },
-        lue: false,
-      },
-      data: expect.objectContaining({ lue: true }),
+    expect(marquerTraitee).toHaveBeenCalledWith("j1", "c1");
+    expect(prevenirDe).toHaveBeenCalledWith({
+      nom: "OBJECTIF_VALIDE",
+      justification: expect.objectContaining({ id: "j1", chefId: "c1" }),
+      referentName: "Ref",
     });
+    expect(prevenirSiDe).not.toHaveBeenCalled();
   });
 
   it("refuses a referent assigned to an etape 3 profil", async () => {
@@ -1002,5 +1009,147 @@ describe("DiscussionService — la Commission assignée à une Étape 2 (ADR-000
       error: MESSAGE_AUTO_EVALUATION_VALIDER,
     });
     expect(db.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (avec la vraie interface de notification)", () => {
+  const justificationEtape3 = {
+    ...justificationDuChef,
+    etapeId: "e3",
+    objectif: { code: "L9", description: "Rapport", type: "REALISATION" },
+    etape: { name: "Leader", type: "ETAPE3" },
+    chef: { name: "Chef", email: "chef@x.fr" },
+  };
+  const panne = new Error("panne de base");
+
+  beforeEach(async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const vrai = await vi.importActual<
+      typeof import("@/services/prevenir.service")
+    >("@/services/prevenir.service");
+
+    prevenirDe.mockImplementation(vrai.prevenir);
+    prevenirSiDe.mockImplementation(vrai.prevenirSi);
+    marquerTraitee.mockImplementation(vrai.marquerTraiteePourEvaluateurs);
+    canAccess.mockResolvedValue(true);
+    db.notification.createMany.mockRejectedValue(panne);
+    db.notification.updateMany.mockRejectedValue(panne);
+    db.etapeReferent.findMany.mockResolvedValue([
+      { referent: { id: "ref1", email: "ref@x.fr" } },
+    ] as never);
+    db.user.findMany.mockResolvedValue([
+      { id: "cn1", email: "cn@x.fr" },
+    ] as never);
+  });
+
+  it("ADR-0006 ligne 8 : le message du chef reste enregistré une seule fois, avec un succès", async () => {
+    justificationEnBase(justificationDuChef);
+
+    const result = await DiscussionService.postMessage({
+      viewerId: "c1",
+      viewerRole: "CHEF",
+      authorName: "Chef",
+      justificationId: "j1",
+      contenu: "ma réponse",
+    });
+
+    expect(result.success).toBe(true);
+    expect(db.message.create).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("MESSAGE_DU_CHEF, justification j1"),
+      panne,
+    );
+  });
+
+  it("ADR-0006 lignes 9 et 13 : la réponse d'un évaluateur reste un succès quand le marquage et la notification échouent", async () => {
+    justificationEnBase({
+      ...justificationDuChef,
+      statut: "SOUMISE",
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.postMessage({
+      viewerId: "ref1",
+      viewerRole: "REFERENT",
+      authorName: "Ref",
+      justificationId: "j1",
+      contenu: "précise",
+    });
+
+    expect(result.success).toBe(true);
+    expect(db.message.create).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("traitée, justification j1"),
+      panne,
+    );
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("MESSAGE_D_EVALUATEUR, justification j1"),
+      panne,
+    );
+  });
+
+  it("ADR-0006 lignes 10 et 13 : l'objectif reste validé quand le marquage et la notification échouent", async () => {
+    justificationEnBase({
+      ...justificationDuChef,
+      statut: "SOUMISE",
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.validateRealisation({
+      referentId: "ref1",
+      referentName: "Ref",
+      referentRole: "REFERENT",
+      justificationId: "j1",
+    });
+
+    expect(result.success).toBe(true);
+    expect(db.justification.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ statut: "VALIDEE" }),
+      }),
+    );
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("OBJECTIF_VALIDE, justification j1"),
+      panne,
+    );
+  });
+
+  it("ADR-0006 ligne 15 : si la vérification du dossier complet échoue, la validation reste un succès et l'échec est journalisé", async () => {
+    justificationEnBase(justificationEtape3 as never);
+    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    etapeService.estDossierComplet.mockRejectedValue(panne);
+
+    const result = await DiscussionService.validateRealisation({
+      referentId: "cf1",
+      referentName: "Commission",
+      referentRole: "COMMISSION_FORMATION",
+      justificationId: "j1",
+    });
+
+    expect(result.success).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("DOSSIER_A_VALIDER, chef c1, étape e3"),
+      panne,
+    );
+  });
+
+  it("ADR-0006 : la notification du Coordinateur National qui échoue ne fait pas échouer la validation", async () => {
+    justificationEnBase(justificationEtape3 as never);
+    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    etapeService.estDossierComplet.mockResolvedValue(true);
+
+    const result = await DiscussionService.validateRealisation({
+      referentId: "cf1",
+      referentName: "Commission",
+      referentRole: "COMMISSION_FORMATION",
+      justificationId: "j1",
+    });
+
+    expect(result.success).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("DOSSIER_A_VALIDER, chef c1, étape e3"),
+      panne,
+    );
   });
 });
