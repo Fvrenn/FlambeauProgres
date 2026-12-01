@@ -66,6 +66,13 @@ Ne s'affiche que si `accueilTermineAt` est vide.
       données (nouvelle notification) ne change plus l'onglet affiché : on reste sur « Notification » si
       on y lisait.
 - [ ] Cliquer une notification de réalisation ouvre l'étape sur le sous-onglet « Réalisations » (zone 4).
+- [ ] **Mobile** (zone 4) : sélectionner une étape, faire défiler jusqu'à déployer le panneau des objectifs, toucher
+      l'écusson (désélection) puis le retoucher : le panneau repart **replié**. Même chose en passant par une autre
+      étape avant de revenir sur la première.
+- [ ] **Bouton « Précédent »** (zone 4) : arriver par `/?justification=<id>` (chargement complet), fermer la fenêtre,
+      aller sur `/progression`, revenir par « Précédent » : la fenêtre ne se rouvre pas. Idem avec `/?etape=<id>`
+      (l'étape ne se resélectionne pas seule), y compris un second clic sur la même carte de `/progression` dans les
+      5 minutes.
 - [ ] L'onglet « Objectif » liste les compétences et réalisations de l'étape sélectionnée, avec leur
       statut.
 - [ ] Une étape verrouillée (jalon précédent non validé) n'est pas ouvrable.

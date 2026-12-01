@@ -158,18 +158,12 @@ describe("lignesEnAttente", () => {
     const lignes = lignesEnAttente(enAttente, "referent", MAINTENANT);
 
     expect(
-      lignes.map(({ type, objet, depuis }) => [type, objet, depuis]),
+      lignes.map(({ type, objet, jours }) => [type, objet, jours]),
     ).toEqual([
-      ["a-evaluer", "C1 - Cuisiner", new Date("2026-11-01T10:00:00Z")],
-      ["attente-chef", "C1 - Cuisiner", new Date("2026-11-03T10:00:00Z")],
+      ["a-evaluer", "C1 - Cuisiner", 4],
+      ["attente-chef", "C1 - Cuisiner", 2],
       ["a-valider", "Dossier complet", null],
     ]);
-  });
-
-  it("donne l'ancienneté en jours de chaque ligne, sans date pour un dossier complet", () => {
-    const lignes = lignesEnAttente(enAttente, "referent", MAINTENANT);
-
-    expect(lignes.map(({ jours }) => jours)).toEqual([4, 2, null]);
   });
 
   it("donne au référent un lien vers chaque élément de ses étapes", () => {

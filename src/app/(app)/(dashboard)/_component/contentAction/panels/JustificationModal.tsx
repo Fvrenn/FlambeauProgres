@@ -31,7 +31,6 @@ import DiscussionThread, {
 import { submitCompetence } from "@/actions/dashboard/competence.actions";
 import { submitRealisation } from "@/actions/dashboard/realisation.actions";
 import { annulerJustification } from "@/actions/dashboard/justification.actions";
-import { markNotificationsAsReadForJustification } from "@/actions/notification/notification.actions";
 import { competenceSoumiseAEvaluation, estNiveauEtape3 } from "@/lib/roles";
 
 interface JustificationModalProps {
@@ -122,8 +121,6 @@ export default function JustificationModal({
 
       if (result.success) {
         onOpenChange();
-        setContenu("");
-        setSelectedFile(null);
       } else {
         const previousJustification = objectif.justifications[0];
 
@@ -353,12 +350,4 @@ export default function JustificationModal({
       </ModalContent>
     </Modal>
   );
-}
-
-export function marquerNotificationsLues(objectif: ObjectifAvecJustification) {
-  const justification = objectif.justifications[0];
-
-  if (justification && !estIdTemporaire(justification.id)) {
-    markNotificationsAsReadForJustification(justification.id);
-  }
 }

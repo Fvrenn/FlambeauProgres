@@ -224,6 +224,7 @@ describe("JustificationService.submitCompetence", () => {
           chefId: "c1",
           objectifId: "o1",
           statut: "AUTO_VALIDEE",
+          valideeAt: expect.any(Date),
         }),
       }),
     );

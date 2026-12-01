@@ -129,8 +129,12 @@ export default function ContentChemise({
   }, []);
 
   const etapeSelectionneeId = selectedEtape?.id ?? null;
-  const isObjectifsExpanded =
-    expansion.estDeployee && expansion.etapeId === etapeSelectionneeId;
+
+  if (expansion.etapeId !== etapeSelectionneeId) {
+    setExpansion({ etapeId: etapeSelectionneeId, estDeployee: false });
+  }
+
+  const isObjectifsExpanded = expansion.estDeployee;
 
   useEffect(() => {
     objectifsRef.current?.scrollTo({ top: 0 });
@@ -293,7 +297,6 @@ export default function ContentChemise({
             onScroll={handleObjectifsScroll}
           >
             <ObjectifPanel
-              key={targetSubTab ?? ""}
               selectedEtape={selectedEtape}
               targetSubTab={targetSubTab}
               viewer={viewer}

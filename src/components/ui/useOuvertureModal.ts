@@ -3,17 +3,17 @@
 import { useState } from "react";
 
 import {
-  ETAT_MODAL_FERMEE,
+  etatInitialModal,
   fermerModal,
   ouvrirModal,
   type EtatModal,
 } from "@/lib/ouverture-modal";
 
-export function useOuvertureModal<Cible>(cibleInitiale?: Cible) {
+export function useOuvertureModal<Cible>(
+  cibleInitiale?: () => Cible | undefined,
+) {
   const [etat, setEtat] = useState<EtatModal<Cible>>(() =>
-    cibleInitiale === undefined
-      ? ETAT_MODAL_FERMEE
-      : ouvrirModal(ETAT_MODAL_FERMEE, cibleInitiale),
+    etatInitialModal(cibleInitiale?.()),
   );
 
   return {

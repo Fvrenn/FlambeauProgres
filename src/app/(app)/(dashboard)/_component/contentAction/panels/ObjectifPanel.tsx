@@ -12,11 +12,11 @@ import {
 } from "../../DashboardClient";
 
 import ObjectifLigne from "./ObjectifLigne";
-import JustificationModal, {
-  marquerNotificationsLues,
-} from "./JustificationModal";
+import JustificationModal from "./JustificationModal";
 
+import { markNotificationsAsReadForJustification } from "@/actions/notification/notification.actions";
 import { Icon } from "@/lib/icons";
+import { estIdTemporaire } from "@/lib/justification";
 import { DEFAULT_ETAPE_COLOR, getReadableTextColor } from "@/lib/color";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
 import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
@@ -41,10 +41,24 @@ export default function ObjectifPanel({
   const [activeTab, setActiveTab] = useState<React.Key>(
     targetSubTab ?? "competence",
   );
+  const [sousOngletVise, setSousOngletVise] = useState(targetSubTab);
+
+  if (targetSubTab !== sousOngletVise) {
+    setSousOngletVise(targetSubTab);
+
+    if (targetSubTab) {
+      setActiveTab(targetSubTab);
+    }
+  }
 
   const handleOpenModal = (objectif: ObjectifAvecJustification) => {
+    const justification = objectif.justifications[0];
+
     modale.modifier(objectif);
-    marquerNotificationsLues(objectif);
+
+    if (justification && !estIdTemporaire(justification.id)) {
+      markNotificationsAsReadForJustification(justification.id);
+    }
   };
 
   if (!selectedEtape) {

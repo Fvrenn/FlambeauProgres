@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { ETAT_MODAL_FERMEE, fermerModal, ouvrirModal } from "./ouverture-modal";
+import {
+  ETAT_MODAL_FERMEE,
+  etatInitialModal,
+  fermerModal,
+  ouvrirModal,
+} from "./ouverture-modal";
 
 const LIGNE_A = { id: "a" };
 const LIGNE_B = { id: "b" };
@@ -49,5 +54,19 @@ describe("ouverture d'une modale", () => {
     const fermee = fermerModal(ouverte);
 
     expect(fermee).toEqual({ ...ouverte, estOuverte: false });
+  });
+});
+
+describe("etatInitialModal", () => {
+  it("part fermée quand il n'y a pas de cible", () => {
+    expect(etatInitialModal(undefined)).toEqual(ETAT_MODAL_FERMEE);
+  });
+
+  it("part ouverte sur la cible, avec une clé déjà neuve (lien profond)", () => {
+    expect(etatInitialModal("o1")).toEqual({
+      cible: "o1",
+      estOuverte: true,
+      cle: 1,
+    });
   });
 });

@@ -68,7 +68,7 @@ export default function DashboardClient({
   );
   const [activeTab, setActiveTab] = useState<React.Key>("objectif");
   const [targetSubTab, setTargetSubTab] = useState<string | null>(null);
-  const modaleLienProfond = useOuvertureModal<ObjectifAvecJustification>(
+  const modaleLienProfond = useOuvertureModal<ObjectifAvecJustification>(() =>
     trouverObjectif(initialEtapes, cible.objectifId),
   );
   const selectedEtape =

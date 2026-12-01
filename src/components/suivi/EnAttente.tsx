@@ -71,7 +71,7 @@ type EnAttenteProps = {
   synthese: LigneSynthese[];
 };
 
-type Filtres = {
+type EtatListe = {
   statut: TypeAttente | typeof TOUS;
   etapeId: string;
   groupe: string;
@@ -79,7 +79,7 @@ type Filtres = {
   page: number;
 };
 
-const FILTRES_INITIAUX: Filtres = {
+const ETAT_INITIAL: EtatListe = {
   statut: TOUS,
   etapeId: TOUS,
   groupe: TOUS,
@@ -89,13 +89,13 @@ const FILTRES_INITIAUX: Filtres = {
 
 export function EnAttente({ lignes, synthese }: EnAttenteProps) {
   const router = useRouter();
-  const [filtres, setFiltres] = React.useState(FILTRES_INITIAUX);
-  const { statut, etapeId, groupe, recherche, page } = filtres;
+  const [etat, setEtat] = React.useState(ETAT_INITIAL);
+  const { statut, etapeId, groupe, recherche, page } = etat;
 
-  const modifierFiltre = (changement: Partial<Omit<Filtres, "page">>) =>
-    setFiltres({ ...filtres, ...changement, page: 1 });
+  const modifierFiltre = (changement: Partial<Omit<EtatListe, "page">>) =>
+    setEtat((courant) => ({ ...courant, ...changement, page: 1 }));
   const changerPage = (nouvellePage: number) =>
-    setFiltres({ ...filtres, page: nouvellePage });
+    setEtat((courant) => ({ ...courant, page: nouvellePage }));
 
   const groupes = React.useMemo(
     () =>

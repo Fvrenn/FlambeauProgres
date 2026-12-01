@@ -36,7 +36,6 @@ export type LigneAttente = {
   chef: ChefSuivi;
   etape: EtapeSuivie;
   objet: string;
-  depuis: Date | null;
   jours: number | null;
   lien: string | null;
 };
@@ -163,7 +162,6 @@ export function lignesEnAttente(
       chef: j.chef,
       etape: j.etape,
       objet: `${j.objectif.code} - ${j.objectif.description}`,
-      depuis: depuis(j),
       jours: jours(depuis(j)),
       lien: ouvrable(j.etape) ? lienDiscussion(espace, j.etape.id, j.id) : null,
     });
@@ -179,7 +177,6 @@ export function lignesEnAttente(
       chef,
       etape,
       objet: "Dossier complet",
-      depuis: null,
       jours: null,
       lien: ouvrable(etape) ? lienDossier(espace, chef.id, etape.id) : null,
     })),

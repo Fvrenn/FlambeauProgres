@@ -67,22 +67,27 @@ beforeEach(() => {
 });
 
 describe("getSuivi", () => {
-  it("compte dans chaque onglet exactement les lignes qu'il affichera", async () => {
-    const { compteurs, lignes } = await getSuivi(demande);
-    const nombreDeLignes = (type: string) =>
-      lignes.filter((ligne) => ligne.type === type).length;
+  it.each(["referent", "commission", "coordination"] as const)(
+    "compte dans chaque onglet exactement les lignes qu'il affichera (espace %s)",
+    async (espace) => {
+      const { compteurs, lignes } = await getSuivi({ ...demande, espace });
+      const nombreDeLignes = (type: string) =>
+        lignes.filter((ligne) => ligne.type === type).length;
 
-    expect(compteurs).toEqual({
-      aEvaluer: nombreDeLignes("a-evaluer"),
-      enAttenteDuChef: nombreDeLignes("attente-chef"),
-      aValider: nombreDeLignes("a-valider"),
-      aRemettre: 1,
-    });
-    expect(compteurs.aEvaluer).toBe(2);
-  });
+      expect(compteurs).toEqual({
+        aEvaluer: nombreDeLignes("a-evaluer"),
+        enAttenteDuChef: nombreDeLignes("attente-chef"),
+        aValider: nombreDeLignes("a-valider"),
+        aRemettre: 1,
+      });
+      expect(compteurs.aEvaluer).toBe(2);
+    },
+  );
 
   it("donne la synthèse par étape des mêmes lignes que le détail", async () => {
     const { synthese, lignes } = await getSuivi(demande);
+
+    expect(synthese).toHaveLength(2);
 
     for (const ligneDeSynthese of synthese) {
       const delEtape = lignes.filter(

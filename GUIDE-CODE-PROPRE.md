@@ -168,7 +168,7 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Aucun composant client n'importe `prisma` ni un service ; aucune page n'appelle `prisma` directement.
 - [ ] Erreur d'action affichée à l'utilisateur (`result.error`), pas de `alert` / `confirm` / `console.error` seul.
 - [ ] Pas de `useEffect` pour une valeur dérivée, pour réagir à un clic ou pour charger des données.
-- [ ] Une page passe par `PageEnveloppe`, `PageEntete` (un seul `<h1>`) et `EtatVide` ; une modale de formulaire d'admin par `useOuvertureModal` et `key={modale.cle}`, sans `useEffect` de réinitialisation.
+- [ ] Une page passe par `PageEnveloppe`, `PageEntete` (un seul `<h1>`) et `EtatVide` ; une modale de formulaire (admin ou chef) par `useOuvertureModal` et `key={modale.cle}`, sans `useEffect` de réinitialisation.
 - [ ] Pas de valeur magique, pas de code mort, pas de `console.log`, pas de `any`.
 - [ ] Les fonctions pures et les services ajoutés ont leur `.test.ts`.
 - [ ] Un invariant d'ADR est posé dans la requête (`where`, `select`) et verrouillé par un test.

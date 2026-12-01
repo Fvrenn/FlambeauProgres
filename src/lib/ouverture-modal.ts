@@ -20,3 +20,11 @@ export function ouvrirModal<Cible>(
 export function fermerModal<Cible>(etat: EtatModal<Cible>): EtatModal<Cible> {
   return { ...etat, estOuverte: false };
 }
+
+export function etatInitialModal<Cible>(
+  cible: Cible | undefined,
+): EtatModal<Cible> {
+  return cible === undefined
+    ? ETAT_MODAL_FERMEE
+    : ouvrirModal(ETAT_MODAL_FERMEE, cible);
+}

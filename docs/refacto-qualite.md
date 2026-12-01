@@ -1737,18 +1737,21 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
         n'affiche plus que le résultat. `LigneAttente` porte son ancienneté (`jours`), donc `LigneAttenteDatee`
         disparaît. Knip : `EcussonARemettreLigne`, `LigneAttenteDatee`, `RemisePassee` n'ont plus d'export.
       - Statut à la soumission (Q6) : `justificationALaSoumission(type, niveau, maintenant)` (`lib/justification.ts`)
-        est appelée par `submitCompetence` **et** par `JustificationModal` (statut optimiste) : la règle n'est plus
-        écrite que là. `creerIdTemporaire` / `estIdTemporaire` remplacent trois `"temp-"` en dur.
+        est appelée par `submitCompetence` **et** par `JustificationModal` (statut optimiste) : le choix
+        « validée d'office ou soumise » n'est plus écrit qu'à cet endroit (`soumettreAEvaluation` écrit toujours
+        `SOUMISE` en dur : c'est son rôle). `creerIdTemporaire` / `estIdTemporaire` remplacent trois `"temp-"` en dur.
       - Effets supprimés (ESLint 17 → 8 erreurs) : `DashboardClient` (3 effets et une directive sans raison),
         `JustificationModal`, `ObjectifPanel`, `contentChemise`, `EnAttente` (+ le `useMemo` de `chemiseModel`).
         Comment : la sélection d'étape est un **identifiant** (l'étape se déduit de `etapes`) ; les liens profonds
         `?etape=` et `?justification=` sont lus par la **page serveur** (`cibleDuLien`, `lib/lien-profond.ts`, +
         test) et passés en props ; `JustificationModal` est rendue avec `key={modale.cle}` (`useOuvertureModal`,
-        déplacé de `components/admin/` à `components/ui/` puisqu'il sert hors admin) et le marquage « lu » est dans
-        le gestionnaire d'ouverture (`marquerNotificationsLues`) ou, pour le lien profond, un effet **sans
-        `setState`** ; `ObjectifPanel` reçoit `key={targetSubTab}` ; `EnAttente` range ses filtres **et** la page
-        dans un seul état (changer un filtre revient à la page 1 par construction) ; `contentChemise` déduit
-        « déployé » de l'étape pour laquelle il l'a été.
+        déplacé de `components/admin/` à `components/ui/` puisqu'il sert hors admin, avec une cible initiale
+        paresseuse et `etatInitialModal` testé) ; le marquage « lu » est dans le gestionnaire d'ouverture de
+        `ObjectifPanel` ou, pour le lien profond, dans un effet **sans `setState`** ; `ObjectifPanel` et
+        `contentChemise` suivent leur prop (sous-onglet visé, étape sélectionnée) par **ajustement de l'état pendant
+        le rendu** (modèle : `lastInitialEtapes` de `DashboardClient`), parce qu'une `key` remonterait le panneau ;
+        `EnAttente` range ses filtres **et** la page dans un seul état (changer un filtre revient à la page 1 par
+        construction).
 
       **Comment les bugs sont prouvés (règle 2).**
       1. *Étape revalidable (ADR-0001 ligne 36).* Test d'abord, **sur le code d'avant** : avec
@@ -1822,7 +1825,9 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
          effet le forçait à chaque changement de `etapes`, y compris quand une nouvelle notification déclenchait le
          rafraîchissement pendant qu'on lisait l'onglet « Notification ». Choisir une étape (ou recliquer la même)
          ramène à « Objectif ». Un lien profond (`?etape=`, `?justification=`) n'est appliqué qu'à l'arrivée sur la
-         page, plus quand elle est déjà affichée (aucun lien de l'app ne pointe vers `/?…` depuis `/`).
+         page, plus quand elle est déjà affichée (aucun lien de l'app ne pointe vers `/?…` depuis `/`). L'adresse est
+         nettoyée dès qu'elle porte une requête (l'ancien code ne nettoyait que `?etape=` et `?justification=`), et la
+         fenêtre ouverte par `?justification=` garde sa cible à la fermeture, donc son animation de sortie se joue.
       5. Dans le suivi, changer un filtre ramène à la page 1 (c'était déjà le cas ; ce n'est plus un effet).
       6. Sur la page d'un dossier, un acteur qui n'a **pas le droit** de valider lit le refus de droit (« Seul le
          référent assigné… », « Seul le Coordinateur National… ») même quand l'étape est déjà validée, au lieu de
@@ -1860,7 +1865,34 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
       historiques (`etape-3-profils.md` §« Fait », `espaces-commission-coordination.md`) qui nomment encore
       `etapeEstAccessible` et `chefsAReviserPourEtape` : ce sont des journaux de phases terminées.
 
+      **Relecture de la partie 4b (`relecteur-qualite`, sur le commit) : aucun GRAVE ; trois MOYEN, un corrigé, deux
+      portés ci-dessous.** Corrigé : `contentChemise` déduisait « déployé » en comparant l'identifiant, ce qui oubliait
+      le retour sur la même étape (sélectionner A, déployer, désélectionner, resélectionner A : le panneau revenait
+      déployé) ; il se remet maintenant à zéro par ajustement pendant le rendu. Porté : (a) les deux effets de
+      `DashboardClient` (nettoyer l'adresse, marquer « lu » pour le lien profond) n'ont pas de nettoyage et ne figurent
+      pas dans les exceptions du guide : fond acceptable, **règle à ajouter** (proposée ci-dessous) ; (b) le bouton
+      « Précédent » après un lien profond (voir « Restent ouverts »). MINEUR corrigés : `key={targetSubTab ?? ""}`
+      remontait le panneau pour un sous-onglet `null` (régression sur mobile) : remplacé par l'ajustement pendant le
+      rendu, qui ignore `null` comme l'ancien effet ; `LigneAttente.depuis`, devenu mort, supprimé ; `marquerNotificationsLues`
+      n'est plus exportée par un fichier de composant ; mises à jour fonctionnelles dans `EnAttente` (type renommé
+      `EtatListe`) ; cible initiale paresseuse et `etatInitialModal` testé ; remises à zéro redondantes de
+      `JustificationModal` supprimées ; test du suivi sur les trois espaces et synthèse non vide ; `valideeAt` asserté
+      dans les tests de `submitCompetence` ; ligne 171 du guide. **Laissés :** `useOuvertureModal.ts` reste en camelCase et hors
+      du barrel de `components/ui` (c'est un hook, comme `useSoumissionModal.ts` et `useDiscussionThread.ts`) ;
+      `cibleDuLien` parcourt les étapes même sans `?justification=` (sans coût) ; un `selectedEtapeId` d'étape
+      disparue n'est pas effacé et se resélectionne si l'étape revient (cas sans exemple réel).
+
       **Restent ouverts.**
+      - **Bouton « Précédent » après un lien profond (non prouvé, à tester).** Les liens profonds ne sont plus lus dans
+        l'adresse vivante mais dans les props de la page serveur, une seule fois ; `next.config.ts` fixe
+        `staleTimes.dynamic: 300`. Si Next rejoue l'arbre mis en cache de `/?justification=<id>` au retour, la fenêtre
+        pourrait se rouvrir. Remède si confirmé : garder le lien dans un état initialisé, jamais relu.
+      - **Règles de guide proposées par la relecture 4b, non appliquées :** §5 « Effets » — déclarer l'exception « effet
+        joué parce que le composant s'affiche, sans `setState` » (nettoyer l'adresse, marquer « lu » pour un lien
+        profond) et préciser « un nettoyage quand il y a quelque chose à nettoyer » ; §5 « State » — un état lié à
+        l'identifiant d'une sélection se remet à zéro par ajustement pendant le rendu, pas par une comparaison
+        d'identifiant qui oublie le retour à la même valeur ; §3.5 — ce que fait un composant d'une Server Action lancée
+        sans clic dont il ignore le résultat ; §1 / §4 — où vit un hook partagé (`components/ui/`).
       - **Deux validations vraiment simultanées passent toutes les deux la garde** : « déjà validée » est une lecture
         avant l'écriture, et `enregistrerValidation` reste un `upsert` inconditionnel. Deux encadrants à dix secondes
         d'écart sont refusés ; deux requêtes à quelques millisecondes ne le sont pas. Remède, non fait ici : une
@@ -1875,7 +1907,7 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
       **`npm run check`, règle de la zone : aucune erreur nouvelle, et neuf de moins.** `tsc` OK ; ESLint **8 erreurs**
       (17 au départ : les neuf de la zone sont parties, directive sans raison de `DashboardClient` comprise ; les 8
       restantes sont celles de la zone 7, `ReferentDashboardClient.tsx:74` comprise) et 78 avertissements (82) ;
-      Knip **3** (6 : les trois exports morts de la zone) ; Vitest **926 verts** (870 au départ) ; `next build` OK.
+      Knip **3** (6 : les trois exports morts de la zone) ; Vitest **929 verts** (870 au départ) ; `next build` OK.
       `npm run check` s'arrête donc encore à ESLint, comme au départ, pour les erreurs de la zone 7.
 
 ---
