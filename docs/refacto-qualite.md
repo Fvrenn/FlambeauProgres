@@ -170,6 +170,10 @@ traduit un **évènement métier** en routes à revalider (`revaliderApres("just
 testable (un évènement → une liste attendue). Détail : `RafraichirSiDejaAffiche.tsx:6` garde un
 `Set<string>` au niveau module, alimenté par un `crypto.randomUUID()` par rendu serveur
 (`RafraichissementArrierePlan.tsx:39`) : il grossit d'une entrée par navigation, **sans borne**.
+**Constat du 01/12/2026** (séance de la zone 5, [ADR-0007](./adr/0007-fraicheur-des-ecrans.md)) : les
+« 5 écrans de suivi » sont ceux d'autres personnes, que `revalidatePath` n'atteint pas ; le module
+nomme les écrans de **celui qui agit**, par **écriture** (seize, au lieu d'« évènement métier », mot
+réservé aux six qui notifient), et il y a 16 sites de montage, pas 17.
 
 ### Carte H — le suivi : fonctions pures testées, composition non testée
 
@@ -215,7 +219,7 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, alerte de l'ADR-0004, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
 | **3 bis** | **« Traité par X » et destination des clics** : ADR-0006 (cas 19 à 25 et 25 bis), notifications d'étape validée et de dossier prêt à valider reliées à leur dossier (migration) | 0, 1, 3 | Moyenne |
 | **4** | **Parcours, dossiers et suivi** : cartes C, D, H (la faille du `flatMap` se ferme par le type), double validation d'une étape, statut optimiste de `JustificationModal` | 0, 1, 3, **3 bis** | Grande |
-| **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
+| **5** | **Fraîcheur** : carte G (routes par écriture, `Set` non borné, 16 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
 | **7** | **Finitions** : gros fichiers et longues fonctions restants, `select` Prisma ciblés, code mort Knip, `BUG_REPORT_EMAIL`, §1/§3.2/§6 du guide | toutes | Moyenne |
 
@@ -1969,23 +1973,34 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
 de rafraîchissement deviennent optionnels au lieu d'être le filet qui masque des `revalidatePath`
 incomplets.
 
-### Questions métier — à faire avant d'ouvrir la zone
+### Questions métier — faites le 01/12/2026
 
-- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+- [x] **Séance de questions métier faite** (`/grill-with-docs`)
 
-1. **Pour chaque évènement métier, quels écrans doivent être à jour tout de suite ?** C'est la liste
-   que le module de la carte G va porter : il faut la dicter, pas la deviner à partir des
-   `revalidatePath` existants, qui se contredisent.
-2. **Quel délai est acceptable** entre l'action d'un chef et son apparition sur l'écran d'un
-   encadrant ? La réponse décide si les sondages (30 s pour les notifications, 7 s pour la
-   discussion) sont une exigence ou un pansement à retirer.
-3. **La discussion doit-elle se comporter comme une messagerie temps réel** (le message de l'autre
-   apparaît sans rien faire) ou comme un fil qu'on recharge en revenant dessus ?
-4. **Un encadrant qui a son écran ouvert doit-il voir arriver une nouvelle justification sans
-   recharger**, ou un compteur à jour à la prochaine navigation suffit-il ?
-5. **Que doit-il se passer si un écran sert une donnée périmée ?** Aujourd'hui rien ne le signale :
-   un écran qui a oublié de monter `RafraichirSiDejaAffiche` (17 montages manuels) affiche du vieux
-   sans que personne ne le sache.
+Les cinq questions sont tranchées. Tout est consigné dans
+l'[ADR-0007](./adr/0007-fraicheur-des-ecrans.md) :
+
+1. **Les écrans de celui qui agit sont justes dès qu'il les ouvre**, sans passer par une version
+   périmée. La liste des écrans est écrite une fois par **écriture** (le mot ; « évènement » reste
+   réservé aux six qui notifient) : seize écritures, dérivées des écrans réels, dans le tableau de
+   l'ADR. Elle ne dépend pas du rôle. Deux points restent à vérifier en écrivant le test : `/profil`
+   pour l'accueil terminé, la barre latérale pour une étape créée par l'admin.
+2. **Pour les écrans des autres, le délai va jusqu'à leur prochaine navigation** : la sonde de 30 s est
+   un pansement à retirer. Deux promesses de `docs/fonctionnalites.md` (§1.2 ligne 100, §3.1 ligne 291)
+   disparaissent avec elle.
+3. **La discussion est une messagerie** : le message de l'autre et la clôture du fil arrivent seuls en
+   quelques secondes (7 s, valeur gardée). Le rechargement de `useDiscussionThread` est une exigence, à
+   réparer et non à retirer.
+4. **Le compteur de la barre latérale et la liste de l'écran viennent du même instant à chaque
+   navigation.** Lu dans la doc de Next (un layout partagé n'est pas rechargé à chaque navigation), pas
+   observé à l'écran : **à vérifier à l'écran avant d'implémenter**.
+5. **Un écran qui montre la copie en cache se corrige seul en environ une seconde, sans bandeau, et
+   aucun écran ne choisit ce rafraîchissement** : le cache de 5 minutes est gardé (choix du commit
+   `e5c8b1b`), le mécanisme aussi, mais son montage passe dans le socle et un test échoue si un écran
+   en sort.
+
+Deux écarts de l'énoncé, corrigés par la séance : le « bug 1 » confondait les écrans de celui qui agit
+et ceux des autres (voir plus bas), et il y a **16 sites de montage**, pas 17.
 
 ### Fichiers concernés
 
@@ -1993,15 +2008,16 @@ incomplets.
   `realisation.actions.ts:59` (ne revalident que `"/"`),
   `actions/notification/notification.actions.ts:95-98`, `actions/suivi/remise.actions.ts:97-99`
   (`revaliderSuivi()` privé, **premier exemplaire** du module à créer).
-- À créer : un module qui traduit un **évènement métier** en routes
-  (`revaliderApres("justification-soumise")`), avec son `.test.ts` (un évènement → une liste
-  attendue). Emplacement cible : `src/lib/revalidation.ts` (pur : il **renvoie** la liste) + l'appel
+- À créer : un module qui traduit une **écriture** en routes
+  (`revaliderApres("justification-soumise")`), avec son `.test.ts` (une écriture → une liste
+  attendue ; les seize écritures sont dans l'ADR-0007). Emplacement cible : `src/lib/revalidation.ts` (pur : il **renvoie** la liste) + l'appel
   `revalidatePath` dans les actions, pour respecter §3.3 « faire OU renvoyer ».
 - `components/application/rafraichissement/RafraichirSiDejaAffiche.tsx` (le `Set<string>` au niveau
   module, l. 6), `RafraichissementArrierePlan.tsx:39` (le `crypto.randomUUID()` par rendu),
   `RafraichissementSurNotification.tsx` (sonde 30 s), `components/discussion/useDiscussionThread.ts`
   (recharge 7 s, + ses erreurs `react-hooks/refs:55` et `set-state-in-effect:84`).
-- Les **17 écrans** où `RafraichirSiDejaAffiche` est monté à la main.
+- Les **16 sites** où `RafraichirSiDejaAffiche` est monté à la main (via `RafraichissementArrierePlan`).
+  `SuiviValidations` et `DossierEtape3` couvrent chacun plusieurs routes ; `/signaler-un-bug` n'en a aucun.
 
 ### Écarts au guide corrigés
 
@@ -2015,14 +2031,35 @@ mort » (un montage manuel oublié ne signale rien).
 envoi, le statut se met à jour sans rechargement »), §1.4 (fil de discussion), §3.1 (« la page se
 rafraîchit à l'arrivée d'une notification »), §2.1 / §3.3 / §4.3 (compteurs et onglets de suivi).
 
+**À changer quand la sonde de 30 s est retirée** (ADR-0007, décision 2) : §1.2 (ligne 100 de
+`docs/fonctionnalites.md`) et §3.1 (ligne 291) ne promettent plus que la page se rafraîchit seule à
+l'arrivée d'une notification. Le fichier est modifié **avec** la suppression de
+`RafraichissementSurNotification`, pas avant : le comportement n'a pas encore changé. §1.3 (« après
+envoi, le statut se met à jour sans rechargement ») reste tenu par la décision 1.
+
 ### Bugs à corriger dans cette zone
 
-1. **Une justification soumise n'est revalidée que sur `"/"`** alors qu'elle s'affiche sur 5 écrans de
-   suivi. Test d'abord : `revaliderApres("justification-soumise")` doit renvoyer les 5 routes ; le
-   test actuel n'existe pas parce que la liste n'existe pas.
-2. **Le `Set` de `RafraichirSiDejaAffiche` grossit sans borne** (une entrée par navigation). Test
-   d'abord : si le mécanisme est conservé, son identifiant ne doit pas être régénéré à chaque rendu
-   serveur ; sinon le composant disparaît avec le défaut.
+1. **Les écritures ne revalident pas les écrans qui affichent leur résultat.** Test d'abord, un par
+   ligne du tableau de l'[ADR-0007](./adr/0007-fraicheur-des-ecrans.md) : `revaliderApres(ecriture)`
+   renvoie **exactement** la liste de la ligne. Les écarts réels :
+   - `postMessage`, `validateRealisation` et `annulerValidationRealisation` (lignes 3 à 5) ne
+     revalident rien ; `ReferentDashboardClient` compense par un `router.refresh()` à la fermeture de la
+     modale ;
+   - la justification soumise ou annulée (lignes 1 et 2) ne revalide que `"/"`, et `/admin/dashboard`
+     n'est jamais revalidé par les écritures des lignes 13 à 16 ;
+   - l'étape validée et l'accueil terminé vident tout le cache (`revalidatePath("/", "layout")`) ;
+   - la notification lue revalide trois écrans d'espace qui n'affichent aucune notification (ligne 11).
+
+   Ce n'est **pas** « cinq routes de suivi pour une justification soumise » : ces écrans sont ceux
+   d'autres personnes, que `revalidatePath` n'atteint pas (décisions 2 et 4 de l'ADR).
+2. **Le `Set` de `RafraichirSiDejaAffiche` grossit sans borne** (une entrée par navigation). Le
+   mécanisme est **conservé** (décision 5) : son identifiant ne doit plus être régénéré à chaque rendu
+   serveur, et son montage passe dans le socle. Test d'abord : l'ensemble des rendus gardés ne grossit
+   pas d'une entrée par navigation, et un test échoue si un écran de `(app)` monte le mécanisme lui-même
+   ou n'est pas couvert.
+3. **Le compteur de la barre latérale peut contredire la liste de l'écran** (décision 4). Lu dans la
+   doc de Next, **à vérifier à l'écran avant d'implémenter** : si le constat se confirme, le compteur et
+   la liste doivent venir du même instant à chaque navigation.
 
 - [ ] Zone 5 terminée
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->
