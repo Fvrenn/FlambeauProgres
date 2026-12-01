@@ -68,7 +68,7 @@ d'Étape 3, puis la Commission ouvre « Évaluations » depuis la barre latéral
 compteur 10, jusqu'à un aller-retour par une autre page. Un premier constat, fait après un retour sur une page déjà
 visitée, était conforme et ne permettait pas de conclure. **Correction** : la décision 5 est étendue, le mécanisme
 rafraîchit à **chaque changement d'adresse**, première visite comprise (voir « Précisions de la zone 5 »). Coût accepté :
-une requête de plus par navigation. **À revérifier à l'écran** (cas 25).
+une requête de plus par navigation. **Revérifié à l'écran le 01/12/2026** (cas 25) : conforme.
 
 **5. Un écran qui montre d'abord la copie en cache se corrige seul, en environ une seconde, sans bandeau, et aucun
 écran ne choisit ce rafraîchissement.** Le cache de 5 minutes est gardé. La garantie vient du socle, pas de montages à la
@@ -168,8 +168,8 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
   quand la page vient d'être rendue (le nettoyage de l'adresse après un lien profond en déclenche un ; il ne remet rien à
   zéro, car l'étape, la fenêtre du lien et le sous-onglet sont des états initiaux de `DashboardClient`).
 - **Décision 4, état.** Constat du 01/12/2026 : première visite d'« Évaluations », liste 11 et compteur 10. Correction
-  faite en zone 5 (rafraîchissement à chaque navigation). **Pas encore revérifié à l'écran** : la case de la zone ne se
-  coche qu'après le cas 25.
+  faite en zone 5 (rafraîchissement à chaque navigation). **Revérifié à l'écran le 01/12/2026** (cas 25) : à la première
+  visite d'« Évaluations », le compteur égale la liste. Décision **close**.
 
 ## Cas à tester
 
@@ -192,4 +192,4 @@ Un test par ligne ; son titre commence par « ADR-0007 ligne N : ». Les lignes 
 | --- | --- | --- |
 | 23 | Modale de B2 ouverte chez le chef, le référent écrit puis valide | le message, puis « fil clôturé », apparaissent en quelques secondes ; fermer la modale arrête les requêtes |
 | 24 | Un référent sur `/referent/dashboard`, un chef soumet une justification | rien ne bouge seul ; à la navigation suivante, la justification est là |
-| 25 | Un membre de la Commission change d'écran après une soumission d'Étape 3 | le compteur « Évaluations » et la liste affichent le même nombre, **y compris à la première visite de la page** (constaté en défaut le 01/12/2026 : 10 contre 11 ; correction faite, à revérifier) |
+| 25 | Un membre de la Commission change d'écran après une soumission d'Étape 3 | le compteur « Évaluations » et la liste affichent le même nombre, **y compris à la première visite de la page** (constaté en défaut le 01/12/2026 : 10 contre 11 ; corrigé et revérifié le 01/12/2026) |

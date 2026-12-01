@@ -523,7 +523,7 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
   - [ ] **Étape créée ou renommée par l'admin** (ligne 14) : elle apparaît dans le menu « Étapes suivies »
         de la barre latérale sans recharger la page ;
   - [ ] **Compteur et liste** (cas 25, ADR-0007 décision 4 ; constaté en défaut le 01/12/2026 : liste 11, compteur 10,
-        correction faite, **à revérifier**) : le compteur « Évaluations » de la barre latérale et la liste de
+        corrigé et revérifié conforme le même jour) : le compteur « Évaluations » de la barre latérale et la liste de
         `/commission/evaluations` affichent le même nombre dès la **première** visite de la page. Pas à pas :
     1. avec le compte Commission, recharger l'app complètement (F5), puis rester sur l'accueil (la chemise) ;
     2. avec un compte chef, soumettre une réalisation d'Étape 3 ;

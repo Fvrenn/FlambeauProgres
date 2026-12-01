@@ -2061,9 +2061,8 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
    doc de Next, **à vérifier à l'écran avant d'implémenter** : si le constat se confirme, le compteur et
    la liste doivent venir du même instant à chaque navigation.
 
-- [ ] Zone 5 terminée — **code fait, passe manuelle faite, case laissée ouverte** : la décision 4 (bug 3) est corrigée
-      (rafraîchissement à chaque navigation) mais **à revérifier à l'écran** (cas 25). Cocher après cette vérification.
-      🟡 Code fait — **Quoi.** Une écriture a **une** liste d'écrans, écrite une fois ; les actions la lisent au lieu de
+- [x] Zone 5 terminée
+      ✅ Fait — **Quoi.** Une écriture a **une** liste d'écrans, écrite une fois ; les actions la lisent au lieu de
       la recopier. Le mécanisme de rafraîchissement n'est plus monté écran par écran, la sonde de 30 s est partie, le
       fil de discussion se recharge sans les deux erreurs ESLint.
 
@@ -2104,7 +2103,7 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
       peut observer sur l'ancien code.
       Bug 2 : `lib/rafraichissement.test.ts` (cas 22 : mille navigations rafraîchissent chacune sans rien garder,
       arrivée sur une adresse jamais ouverte, changement de paramètre seul) et `montage.test.ts` (cas 21 : seul `AppClientLayout` monte le mécanisme, plus aucune sonde).
-      **Bug 3 : corrigé après la passe manuelle** (voir « Correction après la passe manuelle »), à revérifier à l'écran.
+      **Bug 3 : corrigé après la passe manuelle** (voir « Correction après la passe manuelle »), revérifié à l'écran le 01/12/2026 (cas 25).
 
       **Écarts au plan, avec leur raison.**
       - **Lignes 3 et 4 de l'ADR : un identifiant, pas deux.** `DiscussionService.postMessage` décide seul de qui est le chef
@@ -2186,11 +2185,13 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
         l'ancien nom là où il décrit l'état d'avant.
       - **Coût accepté par le mainteneur** : une requête de plus par navigation, et un rafraîchissement redondant quand
         la page vient d'être rendue (nettoyage de l'adresse après un lien profond).
-      - **Reste à faire** : revérifier à l'écran (cas 25, `fonctionnalites.md` §6, pas à pas) ; la case de la zone ne se
-        coche qu'après.
+      - **Revérifié à l'écran (mainteneur, 01/12/2026) : conforme.** Compte Commission, après une soumission par un chef,
+        à la première visite de « Évaluations » depuis la barre latérale, le compteur égale le nombre de lignes de la
+        liste. **Non revérifiés après ce correctif**, reportés à la passe finale (§4) : « Validations » avec le compte
+        Coordination, le changement d'étape dans le menu du référent, le lien profond depuis `/`.
 
       **Restent ouverts.**
-      - **Décision 4 (bug 3) : corrigée, à revérifier à l'écran** (cas 25). Un slot parallèle `@compteurs/[[...chemin]]`,
+      - **Décision 4 (bug 3) : close.** Corrigée et revérifiée à l'écran (cas 25). Un slot parallèle `@compteurs/[[...chemin]]`,
         envisagé plus tôt, n'est pas nécessaire.
       - **`router.refresh()` encore appelés après une action qui revalide** : `JustificationModal` (2), `Historique`,
         `ARemettre`, `AccueilModal`. Ils sont redondants avec la liste de l'écriture et le guide les déconseille (§4), mais
@@ -2529,6 +2530,15 @@ un compte de chaque rôle, sur la version en ligne quand c'est précisé.
 - [ ] **Zone 5 — accueil avec des étapes déclarées** (ADR-0007 ligne 10) : terminer l'accueil en déclarant des étapes met à
       jour `/progression` et `/profil` sans recharger ; passer l'accueil le ferme sans rechargement. Non couvert par la
       passe manuelle de la zone 5.
+- [ ] **Zone 5 — « Validations » (Coordination)** : avec le compte Coordination et un dossier d'Étape 3 complet, la
+      première visite de « Validations » depuis la barre latérale affiche un compteur égal au nombre de lignes de la
+      liste (même cas que « Évaluations », `fonctionnalites.md` §6 « Compteur et liste », point 5). Non revérifié
+      après la correction du 01/12/2026 (rafraîchissement à chaque navigation).
+- [ ] **Zone 5 — menu du référent et lien profond** : passer d'une étape à une autre du menu « Étapes suivies »
+      (`?etapeId=A`, puis `B`, puis `A`) affiche chaque fois la bonne liste ; un lien profond vers
+      `/?justification=…` après une visite de `/` garde la fenêtre ouverte, l'étape et le sous-onglet sélectionnés (le
+      nettoyage de l'adresse déclenche maintenant un rafraîchissement). Constatés conformes à la passe manuelle du
+      01/12/2026, **avant** la correction ; non revérifiés après.
 
 - [ ] **Zone 4 — anomalie connue non reproduite** : la fenêtre d'une justification se rouvre après « Précédent » sur le
       tableau de bord du chef (observée une fois en mode téléphone, sans effet sur les données). **À vérifier sur un vrai
