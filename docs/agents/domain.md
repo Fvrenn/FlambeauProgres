@@ -56,4 +56,6 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 
 When a `/grill-with-docs` question uses a concrete example, build it from a state the app can really show: check in the code what the pages display or hide before writing it, then describe it in the screen's terms (steps visible, buttons present or absent). Say upfront when a message or a branch is only reachable from a stale screen or a direct call. An example the screen can never produce makes the person answering doubt the question, as happened on 2026-12-01 (zone 4, Q1: an Expert profile shown to a chef who lacked its spécialité, while locked steps are hidden).
 
+Check the **consequences** an example states, not only its starting state: read what the code does next before writing "the chef loses what they typed" or "the button disappears". On 2026-12-01 (zone 5, Q3) the example claimed a refused send wipes the chef's message, while `MessageComposer` only clears the field when the send succeeds.
+
 If an answer carries a decision beyond the question (a rights change, for instance), treat it as a question of its own and read which ADR lines it changes before writing anything.
