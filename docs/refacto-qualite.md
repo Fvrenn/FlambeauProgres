@@ -1405,10 +1405,13 @@ section « Qui a traité, et où mène un clic ». Un seul préalable, à la cha
 Les cas de test sont les lignes 19 à 25 de l'ADR-0006 (et 25 bis). L'affichage « Traité par X » (lignes 19 à 21,
 23, 24) vient de la même lecture.
 
-- [ ] Zone 3 bis terminée — **code, tests et migration faits le 01/12/2026 ; passe manuelle à faire** (règle 9 :
-      les cases de `docs/fonctionnalites.md` §1.2 (trois nouvelles : « Un clic sur une notification mène
-      toujours quelque part », « Traité par X / Validé par X », « Une notification enregistrée avant la
-      migration »), §4.1 (deux nouvelles) et §6 « Notifications »). La case reste décochée tant qu'elle n'est pas faite.
+- [x] Zone 3 bis terminée — code, tests et migration faits le 01/12/2026 ; **passe manuelle faite, en référent
+      seulement** (règle 9) : le clic sur « Nouvelle réalisation à valider » ouvre bien la justification du chef ;
+      « Traité par » s'affiche après la réponse du référent ; les notifications du chef ouvrent la bonne étape ;
+      une ancienne notification ne plante pas. **Non testé : la Commission et le Coordinateur National**, donc
+      le clic sur un message du chef d'une Étape 3 (espace commission), le clic sur « Dossier prêt à valider »
+      (dossier de la Coordination) et « Validé par X » ne sont vérifiés que par les tests, pas à la main. Le compte
+      rendu de la passe ne mentionne pas non plus les liens des emails (étape validée vers `/?etape=<id>`).
 
       ✅ Fait — **Quoi.** Une notification mène quelque part et dit qui l'a traitée. La destination (page de
       l'espace de l'évaluateur, dossier de la Coordination, ou étape du tableau de bord) et la mention
@@ -1472,6 +1475,10 @@ Les cas de test sont les lignes 19 à 25 de l'ADR-0006 (et 25 bis). L'affichage 
       **Laissés, avec leur raison :** clé `"etape"` et `"realisations"` en dur (zone 4, voir ci-dessus) ; le `select`
       lit les messages même pour les notifications du chef, qui n'en ont pas besoin (jamais envoyés au
       navigateur ; à reprendre en zone 7 si le volume le justifie) ; `DashboardClient` dépasse 150 lignes (zone 4).
+
+      **Restent ouverts.** Les cas de la Commission et du Coordinateur National n'ont pas été essayés à la main
+      (voir la case ci-dessus) : à vérifier avec un compte de chaque rôle avant la mise en ligne, en même temps
+      que la passe finale de la phase 3.
 
       **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **17 erreurs** (les mêmes,
       zones 4, 5 et 7) et 82 avertissements (les mêmes) ; Knip 6 (les mêmes) ; Vitest 870 verts, 0 ignoré, test
