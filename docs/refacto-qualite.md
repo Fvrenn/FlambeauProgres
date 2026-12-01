@@ -1175,11 +1175,11 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
    chemin notification / WordPress ; si elles s'avèrent toutes du côté `wp-progression`, elles
    basculent en zone 6 — à noter alors ici.)
 
-- [ ] Zone 3 terminée — code et tests faits le 01/12/2026 ; **à cocher après la passe manuelle**
+- [x] Zone 3 terminée — code et tests faits le 01/12/2026 ; **passe manuelle faite, tout est conforme**
       (règle 9 : les cases de `docs/fonctionnalites.md` §1.2, §2.3, §4.1, §5.1, §6 « Notifications » et
       « Emails », dont les deux nouvelles : « Alerte » et « Notification et email partent ensemble »).
 
-      ✅ Fait (code et tests) — **Quoi.** L'envoi d'email a un *seam* ; `NotificationService` (14 méthodes,
+      ✅ Fait — **Quoi.** L'envoi d'email a un *seam* ; `NotificationService` (14 méthodes,
       quatre sujets) devient quatre modules à un sujet chacun ; les six évènements partent par notification
       **et** par email ; un échec de notification ne fait plus jamais échouer l'action ; l'alerte de
       l'ADR-0004 existe sur `/admin/dashboard`.
@@ -1352,9 +1352,9 @@ séance de la zone 3 (01/12/2026) et volontairement séparée de la zone 3 : ell
 Pas de séance : les décisions sont dans l'[ADR-0006](./adr/0006-prevenir-sans-faire-echouer-le-travail.md),
 section « Qui a traité, et où mène un clic ». Un seul préalable, à la charge du mainteneur :
 
-- [ ] **Constat vérifié à la main dans le navigateur** : cliquer sur une notification d'évaluateur
+- [x] **Constat vérifié à la main dans le navigateur** : cliquer sur une notification d'évaluateur
       (référent, Commission, Coordinateur) ne mène nulle part aujourd'hui. Constat lu dans le code
-      (`DashboardClient.tsx:152`), jamais essayé.
+      (`DashboardClient.tsx:152`), vérifié à la main le 01/12/2026 avec la passe manuelle de la zone 3.
 
 ### Fichiers concernés
 
