@@ -2195,9 +2195,9 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
         envisagé plus tôt, n'est pas nécessaire.
       - **`router.refresh()` encore appelés après une action qui revalide** : `JustificationModal` (2), `Historique`,
         `ARemettre`, `AccueilModal`. Ils sont redondants avec la liste de l'écriture et le guide les déconseille (§4), mais
-        les retirer sans passe manuelle risque une régression silencieuse : à retirer **après** la passe.
+        les retirer sans passe manuelle risque une régression silencieuse : à retirer **après** la passe : **repris en zone 7**.
       - **Ligne 14 et suivi** : `/referent/suivi` lit `etapesReferent` (donc toute étape, pour un admin) mais n'est pas dans la
-        ligne 14 de l'ADR ; non ajouté (« ni plus ni moins »), à reconsidérer à la passe manuelle.
+        ligne 14 de l'ADR ; non ajouté (« ni plus ni moins ») : **repris en zone 7**.
       - **Serveur de dev** : le processus node du port 3000 est celui du mainteneur ; il n'a pas été touché.
       - `MessageList.tsx:75` et `ReferentDashboardClient.tsx:70` gardent leurs erreurs ESLint (zone 7).
 
@@ -2345,6 +2345,22 @@ de `name` par le repli email), il est noté ici puis corrigé.
   `admin/formations`, `admin/etapes` et `admin/etapes/[id]` ont trois styles différents ; `referent/dashboard`
   n'a pas de `<h1>` quand il affiche seulement un message ; `ReferentDashboardClient.tsx:70`
   (`set-state-in-effect`) et `MessageList.tsx:75` (`immutability`) restent des erreurs ESLint.
+- **`router.refresh()` redondants après une action qui revalide** (reportés par la zone 5, ADR-0007) :
+  `(dashboard)/…/panels/JustificationModal.tsx:82` et `:131`, `components/suivi/Historique.tsx:48`,
+  `components/suivi/ARemettre.tsx:226`, `components/application/accueil/AccueilModal.tsx:110`. L'action appelée
+  revalide déjà la liste de son écriture (`revaliderApres`), et le guide §4 ne veut un `router.refresh()` que
+  si l'action ne peut pas revalider elle-même. Les retirer **un par un**, en cochant à la main la case de
+  `fonctionnalites.md` qui correspond (règle 9) : sans cette passe, une régression est silencieuse. Le seul
+  `router.refresh()` à garder est celui de `RafraichirALaNavigation` (le socle). Vérifier d'abord, pour chacun, que
+  l'action revalide bien l'écran où se trouve la modale (`ecransApres`), sinon l'écran resterait périmé.
+- **`/referent/suivi` absent de la ligne 14 de l'ADR-0007** : la page lit `user.etapesReferent`
+  (`(referent)/referent/suivi/page.tsx:13`), donc **toute** étape pour un admin, mais `etape-modifiee`
+  (`lib/revalidation.ts`) ne la liste pas. Tant que Next vide tout le cache de l'acteur après une revalidation
+  (comportement « temporaire » de `revalidatePath.md`), le défaut ne se voit pas ; il apparaîtra le jour où Next le
+  limite à la route nommée. À trancher avec le mainteneur (« ni plus ni moins » : l'ADR liste exactement les écrans
+  de chaque ligne) : soit ajouter `/referent/suivi` (et ses voisines `/commission/suivi`, `/coordination/suivi`) à
+  la ligne 14, avec son test, dans l'ADR et dans `lib/revalidation.ts` en même temps ; soit consigner dans l'ADR
+  que la navigation suffit.
 - **`BUG_REPORT_EMAIL = "timothehege@gmail.com"` en dur** dans `config/navigation.ts:13` (audit §5.2
   point 4) : une adresse personnelle dans le dépôt → variable d'environnement, `.env.example` et
   `scripts/check-env.mjs`.
