@@ -1,5 +1,3 @@
-import type { UserRole } from "@prisma/client";
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
@@ -64,15 +62,12 @@ describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 à 6)
   const jardin = { id: "e2b", name: "Jardin", type: "ETAPE2" } as const;
   const leader = { id: "e3", name: "Leader", type: "ETAPE3" } as const;
 
-  function assignations(
-    parEtape: Record<string, string[]>,
-    role: UserRole = "REFERENT",
-  ) {
+  function assignations(parEtape: Record<string, string[]>) {
     db.etapeReferent.findMany.mockImplementation((async (args: {
       where: { etapeId: string };
     }) =>
       (parEtape[args.where.etapeId] ?? []).map((id) => ({
-        referent: { id, email: `${id}@x.fr`, role },
+        referent: { id, email: `${id}@x.fr` },
       }))) as never);
   }
 
@@ -100,9 +95,9 @@ describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 à 6)
     ]);
   });
 
-  it("ADR-0004 cas 6 et ADR-0006 ligne 26 : liste l'Étape 3 dont seul un REFERENT est assigné, il ne peut pas l'ouvrir donc il ne compte pas", async () => {
+  it("ADR-0004 cas 6 et ADR-0006 ligne 26 : liste l'Étape 3 dont il ne reste qu'une ligne d'assignation héritée, une Étape 3 n'a pas d'assignation", async () => {
     db.user.findMany.mockResolvedValue([] as never);
-    assignations({ e2a: ["ref1"], e2b: ["ref1"], e3: ["ref9"] }, "REFERENT");
+    assignations({ e2a: ["ref1"], e2b: ["ref1"], e3: ["ref9"] });
 
     expect(await AdminDashboardService.getEtapesSansDestinataire()).toEqual([
       leader,

@@ -15,7 +15,6 @@ import {
   messageRefusEvaluation,
   messageRefusValidation,
   peutEvaluerEtape3,
-  peutOuvrirEtape3,
   peutGererAdministration,
   peutGererRemises,
   peutTraiterDossierDe,
@@ -113,22 +112,6 @@ describe("droitsSelonRole (ADR-0001)", () => {
     expect(
       droitsSelonRole({ role: undefined, type: "ETAPE2", estAssigne: true }),
     ).toEqual({ peutOuvrir: false, peutEvaluer: false, peutValider: false });
-  });
-});
-
-describe("peutOuvrirEtape3", () => {
-  it("ADR-0001 lignes 10, 30 et 31 : ouvre l'Étape 3 la commission, le coordinateur et l'admin, jamais un référent, même assigné", () => {
-    for (const role of [
-      "COMMISSION_FORMATION",
-      "COORDINATEUR_NATIONAL",
-      "ADMIN",
-    ] as const) {
-      expect(peutOuvrirEtape3(role)).toBe(true);
-    }
-
-    for (const role of ["REFERENT", "CHEF", undefined] as const) {
-      expect(peutOuvrirEtape3(role)).toBe(false);
-    }
   });
 });
 

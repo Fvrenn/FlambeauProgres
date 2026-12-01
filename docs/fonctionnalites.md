@@ -297,8 +297,11 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       « Gérer les assignations ». Pour une Étape 3 : retirer le rôle à tous les membres de la Commission
       donne « aucun membre de la commission Formation ». Quand toutes les étapes ont un destinataire,
       **aucun encadré** n'est affiché. Le coordinateur voit l'encadré **sans** le lien.
-- [ ] Un `REFERENT` assigné (ligne en base) à une Étape 3, seul, sans membre de la Commission : l'étape
-      apparaît dans l'alerte, et ce référent ne reçoit ni notification ni email (ADR-0006 ligne 26).
+- [ ] Une Étape 3 sans membre de la Commission apparaît dans l'alerte, même si une ancienne ligne d'assignation
+      (un `REFERENT`, le Coordinateur National) subsiste en base : cette ligne n'est pas lue et personne n'est
+      prévenu d'un dépôt (ADR-0006 ligne 26).
+- [ ] Sur une Étape 3, un dépôt à évaluer prévient la Commission ; le dossier prêt à valider prévient le
+      Coordinateur National, et lui seul.
 - [ ] Le tableau de bord n'affiche plus la tuile « Étapes sans référent » : l'alerte la remplace. Les cinq
       tuiles restantes s'alignent sans trou gênant (grille 3 + 2 sur grand écran, 2 + 2 + 1 sur téléphone).
 - [ ] Le chef soumet une justification sur cette étape sans référent : succès pour lui, aucune

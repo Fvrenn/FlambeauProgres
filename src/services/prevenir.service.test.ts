@@ -83,7 +83,7 @@ const etapeValidee: Evenement = {
   etape: { id: "e2", name: "Cuisine" },
 };
 
-const REFERENT = { id: "ref1", email: "ref@x.fr", role: "REFERENT" };
+const REFERENT = { id: "ref1", email: "ref@x.fr" };
 const COORDINATEUR = { id: "cn1", email: "cn@x.fr" };
 const CHEF = { id: "c1", email: "chef@x.fr" };
 
@@ -161,7 +161,7 @@ describe("prevenir : une notification et un email à chaque destinataire (ADR-00
 
     db.etapeReferent.findMany.mockResolvedValue([
       { referent: REFERENT },
-      { referent: { id: "ref2", email: "ref2@x.fr", role: "REFERENT" } },
+      { referent: { id: "ref2", email: "ref2@x.fr" } },
     ] as never);
 
     for (const justificationId of ["j1", "j2", "j3"]) {
@@ -205,7 +205,7 @@ describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, c
     const { envoyer, envoyes } = creerBoiteEnvoi();
 
     db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "admin1", email: "admin@x.fr", role: "ADMIN" } },
+      { referent: { id: "admin1", email: "admin@x.fr" } },
     ] as never);
 
     await prevenir(justificationSoumise, envoyer);
@@ -262,6 +262,17 @@ describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, c
     expect(envoyes.map(({ to }) => to)).toEqual(["cf@x.fr"]);
   });
 
+  it("ADR-0006 ligne 2 : le dossier prêt à valider va au Coordinateur National, pas à la Commission", async () => {
+    const { envoyer } = creerBoiteEnvoi();
+
+    await prevenir(dossierAValider, envoyer);
+
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { role: "COORDINATEUR_NATIONAL" } }),
+    );
+    expect(db.etapeReferent.findMany).not.toHaveBeenCalled();
+  });
+
   it.each([
     [
       "ADR-0006 ligne 26 : justification soumise sur une Étape 3",
@@ -275,12 +286,13 @@ describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, c
       { ...messageDuChef, justification: justificationEtape3 },
     ],
   ] as const)(
-    "%s avec un référent assigné et personne d'autre : ni notification ni email",
+    "%s avec une ligne d'assignation héritée et la Commission vide : ni notification ni email",
     async (_titre, evenement) => {
       const { envoyer, envoyes } = creerBoiteEnvoi();
 
       db.etapeReferent.findMany.mockResolvedValue([
-        { referent: { id: "r1", email: "r1@x.fr", role: "REFERENT" } },
+        { referent: { id: "r1", email: "r1@x.fr" } },
+        { referent: { id: "co1", email: "co@x.fr" } },
       ] as never);
       db.user.findMany.mockResolvedValue([] as never);
 
@@ -398,7 +410,7 @@ describe("prevenir : un échec ne fait jamais échouer l'action (ADR-0006, ligne
 
     db.etapeReferent.findMany.mockResolvedValue([
       { referent: REFERENT },
-      { referent: { id: "ref2", email: "ref2@x.fr", role: "REFERENT" } },
+      { referent: { id: "ref2", email: "ref2@x.fr" } },
     ] as never);
 
     await expect(

@@ -60,15 +60,21 @@ validation, l'étape n'est rattachée à aucune remise (`remiseId` vide).
 
 ## Qui est prévenu sur une Étape 3
 
-Les destinataires d'une Étape 3 sont les assignations réelles **de qui peut l'ouvrir** (Commission,
-Coordinateur National, admin) plus toute la Commission. Le mot « évaluateurs » des évènements 1 et 3 désigne
-ces destinataires, y compris un Coordinateur National assigné, qui lit le fil sans y écrire. Un `REFERENT` assigné à une Étape 3 (la ligne
-existe en base, ADR-0001 ligne 10) n'a aucun droit sur elle (ADR-0001 ligne 31) : il n'est **pas**
-destinataire, ni de la notification ni de l'email. Si c'est le seul assigné et que la Commission est
-vide, l'étape n'a plus de destinataire et apparaît dans l'alerte de l'ADR-0004. La Commission, qui a le
-droit d'ouvrir l'étape, reste destinataire par son rôle même sans assignation (ADR-0001 ligne 20). Le
-filtre ne vaut que pour l'Étape 3 : une Étape 2 garde ses assignations telles quelles (le nettoyage des
-assignations d'un non-référent reste celui de l'ADR-0005).
+**Personne n'est assigné à une Étape 3** : `AssignationService.assign` refuse toute étape qui n'est pas une
+Étape 2, et la Commission et le Coordinateur National y sont **d'office** (ADR-0001 ligne 30). Les destinataires
+ne se lisent donc pas dans les assignations, ils se distinguent **selon l'évènement** :
+
+- **Un dépôt à évaluer** (évènements 1 et 3 : justification soumise, message du chef) : ceux qui évaluent,
+  c'est-à-dire la **Commission** (`COMMISSION_FORMATION`, d'office, ADR-0001 ligne 20).
+- **Un dossier prêt à valider** (évènement 2) : le **Coordinateur National**, qui valide.
+
+Le mot « évaluateurs » des évènements 1 et 3 désigne donc, sur une Étape 2, les référents assignés et, sur une
+Étape 3, la Commission. Une ligne d'assignation qui subsisterait en base sur une Étape 3 (ADR-0001 ligne 10,
+héritage) **n'est pas lue** : ni un `REFERENT`, qui n'a aucun droit sur cette étape (ligne 31), ni un
+Coordinateur National, qui ne l'évalue pas, n'est prévenu d'un dépôt. Si la Commission est vide, l'étape n'a
+plus de destinataire et apparaît dans l'alerte de l'ADR-0004. Une Étape 2 garde ses assignations telles quelles
+(le nettoyage des assignations d'un non-référent reste celui de l'ADR-0005). Un admin n'a pas de boîte de
+réception, même sur une Étape 3 (ADR-0001 ligne 18).
 
 ## Un échec de notification ne fait jamais échouer l'action
 
@@ -204,4 +210,4 @@ Cas des **destinataires d'une Étape 3** (ajouté le 01/12/2026) :
 
 | # | Cas | Attendu |
 | --- | --- | --- |
-| 26 | Justification soumise ou message du chef sur une Étape 3 où seul un `REFERENT` est assigné, Commission vide | ni notification ni email pour ce référent ; l'étape apparaît dans l'alerte de `/admin/dashboard` |
+| 26 | Justification soumise ou message du chef sur une Étape 3 qui garde une ligne d'assignation héritée (un `REFERENT`, un Coordinateur National), Commission vide | ni notification ni email : la ligne n'est pas lue ; l'étape apparaît dans l'alerte de `/admin/dashboard` |

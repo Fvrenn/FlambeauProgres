@@ -223,9 +223,10 @@ Référent, elle, ne liste que les assignations réelles (`getUser` n'ajoute auc
 à `etapesReferent`). Le tableau de bord admin n'a plus de compteur « étapes sans référent » :
 l'alerte « Personne ne sera prévenu » (ADR-0004) liste les étapes 2 et 3 dont personne ne sera prévenu.
 
-Les notifications suivent : `getEvaluateursEtape` (`services/destinataires.service.ts`) ajoute les membres de la
-commission aux destinataires d'une Étape 3 (type `ETAPE3`) et ignore un référent assigné à cette étape
-(il n'a pas le droit de l'ouvrir, ADR-0006 ligne 26), sans quoi une réalisation soumise sur `3b`
+Les notifications suivent : `getEvaluateursEtape` (`services/destinataires.service.ts`) donne pour destinataires d'une
+Étape 3 (type `ETAPE3`) les membres de la commission, d'office, et ne lit aucune assignation (il n'y en a
+pas sur l'Étape 3 ; le Coordinateur National est prévenu à part, quand le dossier est prêt à valider,
+ADR-0006), sans quoi une réalisation soumise sur `3b`
 n'aurait alerté personne.
 
 Côté écran, `peutEvaluer` / `peutValider` sont calculés sur le serveur et descendus en props

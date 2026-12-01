@@ -1,9 +1,9 @@
 import "server-only";
 
-import type { Prisma, TypeEtape, UserRole } from "@prisma/client";
+import type { Prisma, TypeEtape } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { estEtape3, peutOuvrirEtape3 } from "@/lib/roles";
+import { estEtape3 } from "@/lib/roles";
 
 export type Destinataire = { id: string; email: string };
 
@@ -12,23 +12,13 @@ const DESTINATAIRE_SELECT = {
   email: true,
 } as const satisfies Prisma.UserSelect;
 
-export async function getEvaluateursEtape(etape: {
+export function getEvaluateursEtape(etape: {
   id: string;
   type: TypeEtape;
 }): Promise<Destinataire[]> {
-  const [assignations, commission] = await Promise.all([
-    prisma.etapeReferent.findMany({
-      where: { etapeId: etape.id },
-      select: { referent: { select: { ...DESTINATAIRE_SELECT, role: true } } },
-    }),
-    estEtape3(etape.type) ? getMembresCommission() : [],
-  ]);
-  const assignes = assignations
-    .map((assignation) => assignation.referent)
-    .filter(({ role }) => peutRecevoirSur(etape, role))
-    .map(({ id, email }) => ({ id, email }));
-
-  return sansDoublon([...assignes, ...commission]);
+  return estEtape3(etape.type)
+    ? getMembresCommission()
+    : getReferentsAssignes(etape.id);
 }
 
 export function getCoordinateursNationaux(): Promise<Destinataire[]> {
@@ -38,8 +28,13 @@ export function getCoordinateursNationaux(): Promise<Destinataire[]> {
   });
 }
 
-function peutRecevoirSur(etape: { type: TypeEtape }, role: UserRole): boolean {
-  return !estEtape3(etape.type) || peutOuvrirEtape3(role);
+async function getReferentsAssignes(etapeId: string): Promise<Destinataire[]> {
+  const assignations = await prisma.etapeReferent.findMany({
+    where: { etapeId },
+    select: { referent: { select: DESTINATAIRE_SELECT } },
+  });
+
+  return assignations.map(({ referent }) => referent);
 }
 
 function getMembresCommission(): Promise<Destinataire[]> {
@@ -47,12 +42,4 @@ function getMembresCommission(): Promise<Destinataire[]> {
     where: { role: "COMMISSION_FORMATION" },
     select: DESTINATAIRE_SELECT,
   });
-}
-
-function sansDoublon(destinataires: Destinataire[]): Destinataire[] {
-  return [
-    ...new Map(
-      destinataires.map((destinataire) => [destinataire.id, destinataire]),
-    ).values(),
-  ];
 }

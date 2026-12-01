@@ -35,7 +35,8 @@ Deux règles transversales, qui ne dépendent pas du niveau de l'étape :
   validation refusées : valider ou annuler la validation d'une réalisation, valider l'étape), **sauf un
   admin** : il doit pouvoir essayer une fonctionnalité de bout en bout — déposer, évaluer, valider —
   sans ouvrir un deuxième compte. **Ouvrir** son propre dossier reste soumis aux lignes 1 à 14. La
-  validation finale exige en plus un dossier complet et non déjà validé. Le prédicat est unique :
+  validation finale exige en plus un dossier complet et **non déjà validé** : une étape validée ne peut pas
+  être revalidée (lignes 36 et 37). Le prédicat est unique :
   `peutTraiterDossierDe` (`lib/roles.ts`).
 - **Un Jalon n'a pas de dossier** : ni ouverture, ni évaluation, ni validation. Allume-feu,
   Découvrir et Servir sont des Jalons.
@@ -50,8 +51,9 @@ Les droits de l'admin sont universels, **sa boîte de réception n'existe pas** 
 les Étapes 2 (voir « Étapes suivies » plus bas). La liste des
 destinataires d'une notification se construit depuis les **assignations réelles** (plus la
 Commission Formation sur l'Étape 3), jamais depuis le rôle : c'est la ligne `EtapeReferent` qui
-fait le destinataire. Sur une Étape 3, seules comptent les assignations de qui a le droit de l'ouvrir
-(ligne 31 : un `REFERENT` assigné n'est pas destinataire, ADR-0006). Un admin sans assignation ne reçoit donc **ni cloche ni mail**, même s'il
+fait le destinataire. **Sur une Étape 3, personne n'est assigné** : la Commission est destinataire
+d'office d'un dépôt à évaluer (ligne 20), le Coordinateur National d'un dossier prêt à valider, et une ligne
+d'assignation héritée (ligne 10) n'est pas lue (ADR-0006). Un admin sans assignation ne reçoit donc **ni cloche ni mail**, même s'il
 peut tout ouvrir ; un admin qui possède une assignation réelle est prévenu pour cette étape-là,
 comme n'importe qui.
 
@@ -127,7 +129,8 @@ ni évaluer ni valider l'Étape 3) » de `docs/espaces-commission-coordination.m
 Un test par ligne ; son titre commence par « ADR-0001 ligne N : » (l'ADR-0005 a lui aussi des lignes
 numérotées). Les lignes 1 à 17 portent sur les droits, les lignes 18 à 20 sur les
 destinataires, les lignes 21 à 23 sur les étapes suivies, les lignes 24 à 31 sur la lecture du fil
-d'une justification et les lignes 32 à 35 sur les champs envoyés au navigateur.
+d'une justification, les lignes 32 à 35 sur les champs envoyés au navigateur et les lignes 36 et 37 sur une
+étape déjà validée.
 
 | # | Rôle | Étape | Assigné | Ouvrir | Évaluer | Valider |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -160,6 +163,15 @@ d'une justification et les lignes 32 à 35 sur les champs envoyés au navigateur
 | 21 | `ADMIN` sans aucune assignation | toutes les Étapes 2, dans l'ordre du parcours, sans assignation lue ; ni Étape 3 ni Jalon |
 | 22 | `REFERENT` assigné à une seule Étape 2 | cette seule étape ; une ligne d'assignation sur une autre étape que l'Étape 2 est ignorée (la requête filtre le type), dans l'ordre du parcours |
 | 23 | `COMMISSION_FORMATION` sans assignation | liste vide (aucune étape par le rôle) |
+
+| # | Cas d'une étape **déjà validée** pour ce chef | Attendu |
+| --- | --- | --- |
+| 36 | `validerEtape2` ou `validerEtape3` (deux encadrants sur la même page de validation, ou appel direct) | refus ; `valideeParId`, `valideeAt` et `origine` intacts ; aucune notification ni email au chef |
+| 37 | dernière pièce d'un dossier évaluée alors que l'étape est déjà validée pour ce chef (étape auto-déclarée sur la plateforme, objectif ajouté après coup) | « Dossier prêt à valider » n'est **pas** envoyé au Coordinateur National (ADR-0006, évènement 2) |
+
+Règle écrite le 01/12/2026 : l'écran l'applique déjà (`chargerDossier` bloque la validation), **le service ne
+l'applique pas encore** (`validerEtape2/3` et l'envoi de « Dossier prêt à valider »). Elle est à prouver par un
+test qui échoue puis à corriger en zone 4 (`docs/refacto-qualite.md`, bugs 1 et 2).
 
 La ligne 21 vaut aussi pour le périmètre de `/referent/suivi`, qui lit la même liste ; ce branchement
 de page n'est pas testable automatiquement (pas de rendu de page en test) et reste à vérifier à la main.

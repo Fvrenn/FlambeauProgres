@@ -183,6 +183,9 @@ annexe à refermer : `ServiceResult` (union discriminée, `types/index.ts:52-54`
 6 fichiers et **trois copies non discriminées** sont réapparues sur la chaîne WordPress
 (`ResultatEcritureWp`, `Resultat`, et un type inline `{ success: boolean; error?: string }`) — avec
 `success: boolean`, TypeScript ne garantit plus qu'`error` existe quand c'est faux.
+**Constat du 01/12/2026** (préparation de la zone 4, par lecture) : le chemin du `flatMap` n'est pas
+atteignable aujourd'hui, `aValider` étant calculé sur la liste d'étapes dans laquelle `lignesEnAttente` le
+recherche ensuite ; la faille se ferme par le type (le dossier à valider porte son étape), voir la zone 4.
 
 ### Ce que le rapport déclare déjà bien fait
 
@@ -211,13 +214,16 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | **2** | **Socle UI** : enveloppe de page, titres, états vides, `error.tsx` de segment, enveloppe des listes d'admin, `key` de `FormModal` | 0 | Moyenne |
 | **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, alerte de l'ADR-0004, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
 | **3 bis** | **« Traité par X » et destination des clics** : ADR-0006 (cas 19 à 25), notification d'étape validée reliée à son étape (migration) | 0, 1, 3 | Moyenne |
-| **4** | **Parcours, dossiers et suivi** : cartes C, D, H (+ bug du `flatMap`), statut optimiste de `JustificationModal` | 0, 1, 3 | Grande |
+| **4** | **Parcours, dossiers et suivi** : cartes C, D, H (la faille du `flatMap` se ferme par le type), double validation d'une étape, statut optimiste de `JustificationModal` | 0, 1, 3, **3 bis** | Grande |
 | **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
 | **7** | **Finitions** : gros fichiers et longues fonctions restants, `select` Prisma ciblés, code mort Knip, `BUG_REPORT_EMAIL`, §1/§3.2/§6 du guide | toutes | Moyenne |
 
 Une zone trop grosse pour une session se découpe en sous-zones au moment de l'attaquer, et le
 découpage est noté ici.
+
+**Ordre décidé le 01/12/2026 : la zone 3 bis passe avant la zone 4**, à cause de
+`(dashboard)/_component/DashboardClient.tsx` (voir « Ordre avec la zone 3 bis » dans la zone 4).
 
 Les zones **1, 3, 4, 5 et 6** s'ouvrent par une **séance de questions métier** (`/grill-with-docs`),
 dont la case est en tête de la zone : voir la règle 8 ci-dessus. Celles des **zones 1 et 3 sont faites**
@@ -328,8 +334,9 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
    — `REFERENT`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, `ADMIN` — peut légitimement avoir des
    assignations).
 6. **Les assignations qui portent sur une étape qui n'est pas une Étape 2** (le menu « Étapes suivies » et
-   `/referent/suivi` les ignorent désormais ; sur une Étape 3, celles d'un `REFERENT` ne comptent plus comme
-   destinataires depuis la zone 3, ADR-0006 ligne 26 ; les autres restent comptées) :
+   `/referent/suivi` les ignorent désormais ; sur une Étape 3, aucune assignation n'est plus lue depuis la
+   zone 3 pour désigner les destinataires, ADR-0006 ligne 26 ; sur une autre étape qu'une Étape 2 ou 3, elles
+   restent comptées) :
    `SELECT u.id, u.name, u.role, e.type, e.name AS etape FROM etape_referents er JOIN users u ON u.id =
    er.referentId JOIN etapes e ON e.id = er.etapeId WHERE e.type <> 'ETAPE2';`. Attendu : aucune ligne.
 
@@ -1096,8 +1103,9 @@ destinataire de repli**, et le cas devient une alerte. Ce que cette zone doit li
 3. **Un email part au chef quand son étape est validée** (gabarit nouveau dans `lib/email-templates.ts`).
 4. **Le texte de l'étape validée**, notification **et** email, sans « coudre son écusson » et sans
    nommer le valideur (texte exact dans l'ADR-0006).
-5. **Un `REFERENT` assigné à une Étape 3 n'est plus prévenu** (il ne peut pas l'ouvrir, ADR-0001 ligne 31) ;
-   l'étape apparaît dans l'alerte si elle n'a pas d'autre destinataire (décision du 01/12/2026).
+5. **Sur une Étape 3, personne n'est assigné** : la Commission est prévenue d'office d'un dépôt à évaluer,
+   le Coordinateur National d'un dossier prêt à valider, et une ligne d'assignation héritée n'est pas lue ;
+   l'étape apparaît dans l'alerte si la Commission est vide (décisions du 01/12/2026).
 6. **La tuile « Étapes sans référent » disparaît** du tableau de bord : l'alerte la remplace (décision du
    01/12/2026).
 
@@ -1193,8 +1201,8 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
         (`Notification impossible (<évènement>, <identifiant>) :`), donc un seul comportement d'erreur ;
         chaque envoi d'email est protégé à part, un échec n'empêche pas les destinataires suivants.
       - `services/destinataires.service.ts` (nouveau, + test) : `getEvaluateursEtape(etape)` (assignations
-        réelles + Commission sur `ETAPE3` ; **sur une Étape 3, seules les assignations de qui
-        peut l'ouvrir** : `peutOuvrirEtape3`, `lib/roles.ts`) et `getCoordinateursNationaux()`.
+        réelles sur une Étape 2 ; **sur une Étape 3, personne n'est assigné : la Commission, d'office, sans
+        lire aucune assignation**) et `getCoordinateursNationaux()` (le dossier prêt à valider).
       - `services/notification.service.ts` (+ test, le premier) : ne garde que la lecture pour l'écran et le
         marquage par la personne elle-même ; `getForUser` a un `select` ciblé, **réduit à ce que le panneau lit**
         (`NOTIFICATION_AFFICHEE_SELECT` : `id`, `type`, `titre`, `message`, `lue`, `createdAt`,
@@ -1295,11 +1303,14 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
       (vocabulaire technique de la carte B, pas du métier) ; `discussion.service.ts` (468 lignes) et
       `justification.service.ts` (274), zone 7 ; l'alerte lit les assignations Étape par Étape (voir « Restent ouverts »).
       **Décisions du mainteneur, 01/12/2026, après la relecture, appliquées dans la zone.**
-      1. **Un `REFERENT` assigné à une Étape 3 n'est pas destinataire** : il n'a pas le droit de l'ouvrir
-         (ADR-0001 ligne 31). Le filtre est dans `getEvaluateursEtape`, par le prédicat de droit
-         `peutOuvrirEtape3` (et non par une comparaison de rôle copiée) ; il ne vaut que pour l'Étape 3. Test
-         au niveau des destinataires, de `prevenir` (ni notification ni email) et de l'alerte (l'étape y
-         figure). Cas 26 ajouté à l'ADR-0006, cas 6 à l'ADR-0004.
+      1. **Destinataires d'une Étape 3 : personne n'y est assigné** (ADR-0001 ligne 30 ; `AssignationService.assign`
+         refuse une étape qui n'est pas une Étape 2). Selon l'évènement : un dépôt à évaluer (évènements 1 et 3)
+         prévient la Commission, d'office ; un dossier prêt à valider (évènement 2) prévient le Coordinateur
+         National. `getEvaluateursEtape` ne lit plus aucune assignation sur une Étape 3, ce qui remplace le filtre
+         `peutOuvrirEtape3` d'une première version (supprimé) : une ligne héritée (un `REFERENT`, un Coordinateur)
+         ne prévient personne. Le prédicat `peutEvaluerEtape3` admet aussi l'`ADMIN`, qui n'a pas de boîte de
+         réception (ADR-0001 ligne 18) : le destinataire reste donc défini par le rôle `COMMISSION_FORMATION`.
+         Tests : destinataires, `prevenir`, alerte. Cas 26 de l'ADR-0006 reformulé, cas 6 de l'ADR-0004.
       2. **Texte neutre de l'étape validée**, qui ne nomme pas le valideur : « Félicitations ! Votre étape "X" a
          été validée. Votre écusson vous sera remis lors de la prochaine remise au weekend partAGe. » Le
          champ `validePar` de l'évènement et `VALIDEUR_PAR_TYPE` disparaissent. ADR-0006 mis à jour.
@@ -1315,8 +1326,8 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
       **Changements visibles voulus (règle 1), à vérifier à la main** : l'alerte de `/admin/dashboard` et la
       disparition de la tuile « Étapes sans référent » ; plus de « Erreur serveur » quand le travail est
       enregistré ; un email au chef quand son étape est validée ; le texte de l'étape validée (notification et
-      email) ne promet plus l'écusson et ne nomme pas le valideur ; un référent assigné à une Étape 3 ne reçoit
-      plus rien.
+      email) ne promet plus l'écusson et ne nomme pas le valideur ; une ligne d'assignation héritée sur une
+      Étape 3 ne prévient plus personne.
 
       **Restent ouverts.** L'alerte fait une lecture des assignations par étape à obtenir (une trentaine de
       petites requêtes en parallèle, sur une page d'admin) ; une lecture groupée existe mais n'aurait plus été
@@ -1325,7 +1336,7 @@ d'évaluations), §4.1 (compteur de validations), §6 « Notifications », §6 �
 
       **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **17 erreurs** (les
       mêmes, zones 4, 5 et 7) et 82 avertissements (89 au départ) ; Knip 6 (7 au départ : l'export mort
-      `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` a disparu) ; Vitest 839 verts et 0 ignorés (732 au départ) avec
+      `DUREE_AFFICHAGE_NOTIFICATION_LUE_MS` a disparu) ; Vitest 836 verts et 0 ignorés (732 au départ) avec
       ou sans `SMTP_HOST`, **test d'intégration compris** (base locale démarrée) ; `next build` OK.
 
 ---
@@ -1388,48 +1399,58 @@ règles)** et **4b (carte H, le suivi)** si nécessaire.
 
 ### Questions métier — à faire avant d'ouvrir la zone
 
-- [ ] **Séance de questions métier faite** (`/grill-with-docs`)
+- [ ] **Séance de questions métier faite** (`/grill-with-docs`) — **partielle** : sur les six questions,
+      trois sont déjà documentées, une est tranchée, une est reformulée ; **il en reste deux** (Q1 et Q4 a).
 
-1. **Quel message exact le chef doit-il lire pour chacun des trois motifs de refus** de la carte C
-   (`niveau-bloque`, `specialite-manquante`, `profils-incomplets`) ? Le motif est la décision
-   technique, le texte est la décision métier — et c'est tout ce qui restera dans le service.
-2. **Un dossier déjà validé peut-il redevenir « à réviser » ?** Si un chef dépose une nouvelle
-   justification sur une étape qu'il a déjà obtenue, doit-elle réapparaître chez l'encadrant ? C'est
-   la divergence exacte des deux compositions de la carte D (seule celle du référent exclut les
-   dossiers `VALIDE`).
-3. **Un objectif ajouté par l'admin après la validation d'une étape rend-il le dossier incomplet
-   rétroactivement ?** Les chefs qui l'avaient obtenue perdent-ils quelque chose ?
-4. **La ligne de suivi perdue (carte H) doit-elle apparaître, et à qui ?** Un dossier complet sur une
-   étape absente du périmètre de l'encadrant : ligne visible, ligne visible ailleurs, ou refus
-   explicite ? Aujourd'hui elle disparaît en silence.
-5. **Une spécialité validée sur la plateforme WordPress compte-t-elle** pour la condition « au moins
-   une spécialité validée » qui débloque le niveau 3 ?
-6. **L'auto-validation des compétences sous le niveau 3 est-elle toujours la règle voulue** (le chef
-   se valide lui-même ses compétences d'Étape 2) ?
+Préparation du 01/12/2026, par lecture seule du dépôt (notes locales `.scratch/preparation-zone4.md`, non
+versionnées). **Rien n'a été exécuté** : chaque « test qui échoue » ci-dessous est établi en lisant le code,
+il sera prouvé en ouvrant la zone (règle 2).
+
+| # | Question | État | Réponse, ou ce qui reste à trancher |
+| --- | --- | --- | --- |
+| Q1 | Quel texte pour chaque motif de refus de déblocage (carte C) ? | **à trancher** | Les trois motifs du plan ne suffisent pas à écrire des messages justes : un Expert Cuisine dont le chef n'a validé que « Nature » a une spécialité, « valider une spécialité » serait faux (il faut dire laquelle manque) ; « livret Servir non validé » n'est pas « spécialité manquante » (autre action pour le chef) ; le troisième motif n'est jamais produit par `autoValiderJalon`, seulement lisible par `preparerSoumission`. Motifs proposés : `niveau-bloque`, `specialite-manquante`, spécialité de l'Expert manquante, `livret-servir-non-valide` (remplace `profils-incomplets`), avec une priorité figée par un test. Défaut proposé : garder les deux textes existants (« Tu dois d'abord valider l'étape précédente », « Tu dois d'abord valider une spécialité »), écrire les deux nouveaux, des constantes nommées comparées par les tests. À trancher aussi : `preparerSoumission` garde-t-il « Cette étape n'est pas encore débloquée » pour tous les motifs ? (changement visible, mais seulement sur un écran périmé : les écrans cachent les étapes verrouillées). Aucun test ne vérifie aujourd'hui les textes. |
+| Q2 | Un dossier déjà validé peut-il redevenir « à réviser » ? | **tranchée le 01/12/2026 : non** | Une étape validée ne revient pas à valider et **ne peut pas être revalidée** : [ADR-0001](./adr/0001-droits-sur-un-dossier.md) lignes 36 et 37. Le travail de la zone est d'appliquer la règle aux deux endroits qui l'oublient (bugs 1 et 2 ci-dessous). |
+| Q3 | Un objectif ajouté après la validation rend-il le dossier incomplet rétroactivement ? | **documentée, pas tranchée** | `docs/evolution-referentiel.md` (l. 52-55), statut « idée à valider, rien n'est décidé » ; ses pistes 1 et 3 (« une étape validée reste validée », « les nouveaux objectifs s'ajoutent pour les chefs qui n'ont pas terminé ») décrivent à peu près le code actuel. **Hors zone 4** : tests de caractérisation (une étape validée reste validée ; un chef au dossier complet sort de « à valider » quand un objectif est ajouté), décision renvoyée à `evolution-referentiel.md`. |
+| Q4 | La ligne de suivi perdue doit-elle apparaître, et à qui ? | **reformulée** | Telle que posée (« un dossier complet sur une étape absente du périmètre »), elle décrit un cas qui ne peut pas arriver : les dossiers à valider sont calculés **à partir** des étapes du périmètre (voir le bug 3). Deux questions voisines remplacent : **(a) à trancher** : dans le suivi de la Commission et de la Coordination, les « Dossier complet » d'**Étape 2** s'affichent **sans lien** (`ouvrable` de `lib/suivi.ts`, `suivi.test.ts`), puisque seul le référent peut ouvrir une Étape 2 ; cohérent avec l'ADR-0004 (« le travail reste visible dans En attente… ») : voulu ? **(b)** si une ligne ne pouvait pas être construite : une ligne sans lien, jamais un silence ; l'état « étape inconnue » devient irreprésentable par le type, la question ne se pose plus. |
+| Q5 | Une spécialité validée sur WordPress compte-t-elle pour débloquer le niveau 3 ? | **documentée : oui, voulu** | `docs/sync-progression-plateforme.md` (l. 43-45 : l'étape compte pour l'affichage, le déblocage des niveaux et la chemise, seule l'origine change) et `docs/etape-3-profils.md` (l. 51-53, le chef qui coche « Leader » sans spécialité). **L'enjeu réel est l'auto-déclaration** : une ligne `PLATEFORME` n'est pas vérifiée par un encadrant, donc cocher « Cuisine » dans `/profil` débloque le Jalon Servir puis le profil Expert, sans qu'aucun référent n'intervienne. On garde, en connaissance de cause ; test de caractérisation (ligne `PLATEFORME` ⇒ `specialiteValidee`). |
+| Q6 | L'auto-validation des compétences sous le niveau 3 est-elle toujours voulue ? | **documentée : état de fait** | `docs/fonctionnalites.md` (l. 77-78) et `docs/etape-3-profils.md` (l. 241-244), sans raison donnée. La zone 4 **ne fait que factoriser** la règle, aujourd'hui écrite trois fois (`statutValidant`, `submitCompetence`, le statut optimiste de `JustificationModal`) en une fonction pure de `lib/` appelée par le service et par la modale. Un « non » est un chantier à part (renvoyer les `AUTO_VALIDEE` en évaluation par migration, comme `20260928160000_etape3_evaluation_commission`, et notifier les évaluateurs), hors de ce refacto : à poser avec la réécriture des objectifs de la Commission. |
 
 ### Fichiers concernés
 
-- Carte C : `lib/parcours.ts:112-140` (+ `parcours.test.ts:142`),
-  `services/etape.service.ts:231-269` (`autoValiderJalon`, + `etape.service.test.ts:143/171/184`).
-  `etapeEstAccessible` → `accessibilite(…) → { accessible } | { accessible: false, motif }`, et les
-  6 appelants gagnent le motif. **Ne toucher `lib/parcours.ts` que sur ce point** (module le plus
-  *deep* du dépôt).
-- Carte D : `services/etape.service.ts:193-229` (`estDossierComplet`),
-  `services/referent.service.ts:141-191` (`chefsAReviserPourEtape`), `lib/justification.ts`
+(Lignes relevées le 01/12/2026 ; elles bougent avec la zone 3 bis, les **noms** sont stables.)
+
+- Carte C : `lib/parcours.ts` (`etapeEstAccessible`, l. 117-145, + `parcours.test.ts`),
+  `services/etape.service.ts` (`autoValiderJalon`, l. 201-239, + `etape.service.test.ts`, l. 152-216).
+  `etapeEstAccessible` → `accessibilite(…) → { accessible } | { accessible: false, motif }`. Il a **3 sites**
+  dans `etape.service.ts` (`getProgressForChef`, `estAccessiblePourChef`, `getDashboardEtapesForChef`) et
+  **1 indirect** (`estAccessiblePourChef` → `preparerSoumission` de `justification.service.ts`), et non 6 :
+  `autoValiderJalon` ne l'appelle pas, il en **réécrit** les deux premières branches. Seuls deux consommateurs
+  ont besoin d'un texte : `autoValiderJalon` et `preparerSoumission`. **Ne toucher `lib/parcours.ts` que sur
+  ce point** (module le plus *deep* du dépôt).
+- Carte D : `services/etape.service.ts` (`estDossierComplet`, l. 163-199),
+  `services/referent.service.ts` (`chefsAReviserPourEtape`, l. 198-248), `lib/justification.ts`
   (`statutValidant`, `filtreJustificationsValidantes`, `chefsAyantToutValide`, `compterParType`).
   Emplacement cible : un module `Dossier` (`services/dossier.service.ts` + `.test.ts`) avec
   `estComplet(chefId, etapeId)` et `chefsAvecDossierComplet(etapeId)` sur **une seule**
-  implémentation, interrogé par `EtapeService`, `ReferentService` et `SuiviService`.
+  implémentation, interrogé par `EtapeService`, `ReferentService` et `SuiviService`. **Deux notions à
+  nommer** : *complet* (toutes les compétences et réalisations validées) et *à valider* (complet **et** non
+  validée) ; `estDossierComplet` dit la première, la liste du référent la seconde.
 - Carte D, détail de *seam* : `filtreJustificationsValidantes` renvoie un fragment `where` Prisma
   depuis `lib/`, module aussi importé par **6 composants client**. Séparer les libellés d'écran de la
   forme des requêtes (le fragment `where` descend côté serveur).
-- Carte H : `lib/suivi.ts:171-189` (`lignesEnAttente`), `components/suivi/SuiviValidations.tsx:30-40`,
+- Carte H : `lib/suivi.ts` (`lignesEnAttente`), `components/suivi/SuiviValidations.tsx` (l. 31-41),
   `lib/wordpress-progression-client.ts:8`, `services/accueil.service.ts:27`,
-  `services/wp-progression.service.ts:288`. La composition descend derrière l'interface du suivi
-  (`suivi(espace, perimetre)`, 4 appels de `SuiviService`), `estJalonBloquant` sort des pages.
-- Statut optimiste : `(dashboard)/_component/contentAction/panels/JustificationModal.tsx:118-123` recalcule
-  côté client `AUTO_VALIDEE` vs `SOUMISE`, `valideeAt`, `soumiseAt` — la règle est écrite deux fois
-  (audit §4.4). À extraire en fonction pure partagée dans `lib/` (le composant réutilise déjà
+  `services/wp-progression.service.ts:288` (ces trois copies de `ServiceResult` sont **reportées en zone 6**,
+  décision du 01/12/2026). La composition descend derrière l'interface du suivi (`suivi(espace, perimetre)`,
+  4 appels de `SuiviService`), `estJalonBloquant` sort des pages. **Contrat** : `ChefAReviser`
+  (`types/index.ts`) passe de `{ chef, etapeId, etapeName }` à `{ chef, etape: { id, name, niveau, type } }`,
+  comme les justifications en attente portent déjà leur étape (`JUSTIFICATION_SUIVI_SELECT`) ; `type` rejoint
+  `ETAPE_SUIVI_SELECT`. Plus de `Map`, plus de `flatMap`. Consommateurs à mettre à jour dans la même
+  modification (règle 3) : `RevisionPanel` / `ReferentDashboardClient`, `coordination/validations`,
+  `syntheseParEtape`.
+- Statut optimiste : `(dashboard)/_component/contentAction/panels/JustificationModal.tsx` (l. 106-123) recalcule
+  côté client `AUTO_VALIDEE` vs `SOUMISE`, `valideeAt`, `soumiseAt` — la règle est écrite trois fois (audit §4.4,
+  Q6). À extraire en fonction pure partagée dans `lib/` (le composant réutilise déjà
   `competenceSoumiseAEvaluation`, donc seule la construction du statut est à factoriser).
 - Code mort Knip de cette zone : `EcussonARemettreLigne` (ex-`BadgeARemettreLigne`) (`components/suivi/ARemettre.tsx:29`),
   `LigneAttenteDatee` (`components/suivi/EnAttente.tsx:33`), `RemisePassee`
@@ -1440,6 +1461,57 @@ règles)** et **4b (carte H, le suivi)** si nécessaire.
 - **`select` de cette zone** (règle 10) : `etape.service.ts:124` et `:154` (qui ramène la ligne `User`
   entière, email compris — à vérifier, pas à supposer), `referent.service.ts:49/76/87/99`,
   `justification.service.ts:59/218`.
+
+### Points d'attention (préparation du 01/12/2026)
+
+1. **Cycles d'imports.** `referent.service` → `etape.service`, `suivi.service` et `suivi-etape3.service` →
+   `referent.service`. Le futur `dossier.service` ne dépend ni d'`EtapeService` ni de `ReferentService`
+   (Prisma et `lib/justification` seulement) ; `etape.service`, `referent.service`, `suivi.service`,
+   `suivi-etape3.service` et `discussion.service` l'importent. Le message « déjà validée » vit dans `lib/`.
+2. **Collision de nom.** `referent.service.ts` exporte déjà un type `Dossier` (la vue chargée : chef,
+   objectifs, `estComplet`, `peutValider`…). Renommer l'un des deux avant d'écrire le module.
+3. **Vocabulaire.** `GLOSSARY.md` dit « _Éviter_ : révision, revue » ; le code dit `chefsAReviserPourEtape`,
+   `ChefAReviser`, `RevisionPanel`, l'onglet `a-reviser`. Renommer au passage (un dossier à valider), **sans
+   toucher à la route `/referent/revision`**, qui est une URL.
+4. **Trois définitions de « validée »** : `STATUTS_VALIDES` (progression, lecture seule du fil),
+   `filtreJustificationsValidantes(niveau)` (« dossier complet », strict selon le niveau), `statutValidant`.
+   Elles s'accordent tant que le statut d'une compétence correspond au niveau de son étape ; un changement de
+   type d'objectif (`ObjectifService.update` l'autorise) ou de niveau les fait diverger. Un test de
+   caractérisation suffit ; pas de décision à prendre ici.
+5. **`ouvrable` décide par le niveau, `lib/links.ts` par le type.** Sans effet aujourd'hui (niveau et type sont
+   cohérents) ; à aligner sur le type en zone 4, ce qui demande `type` dans `ETAPE_SUIVI_SELECT`, sinon la
+   fonction de destination de la zone 3 bis et la ligne du suivi pourraient diverger.
+6. **Performance.** `compterValidations()` s'exécute à chaque rendu du layout pour un Coordinateur ou un admin
+   (3 requêtes par Étape 3) et `getEnAttente("tout")` en fait 3 par étape à obtenir (une trentaine). Garder
+   ce coût ; une version groupée change la forme des requêtes (le niveau varie) : **pas dans cette zone**,
+   sauf mesure.
+7. **Tests existants.** À garder verts : `referent.service.test.ts` (chef déjà validé exclu), `suivi.service.test.ts`,
+   `suivi.test.ts`, les lignes ADR-0001 et ADR-0006 de `etape.service.test.ts`. À réécrire (mocks de
+   `EtapeService`) : `discussion.service.test.ts`, `referent.service.test.ts`, `suivi.service.test.ts`.
+
+### Ordre avec la zone 3 bis (décidé le 01/12/2026)
+
+**La zone 3 bis passe avant la zone 4, migration comprise.** Le point dur est
+`(dashboard)/_component/DashboardClient.tsx` : la 3 bis y réécrit `handleNotificationClick` (la destination
+passe par une fonction pure de `lib/`), la 4 en supprime trois `set-state-in-effect` (les effets des liens
+profonds `?etape=` et `?justification=` et de la synchronisation de l'étape sélectionnée). Les deux modifient
+`selectedEtape` / `targetSubTab`, et le clic d'une notification d'étape validée doit ouvrir « la fiche de
+l'étape », ce que fait déjà `?etape=`. Écrire la destination d'un côté et supprimer l'effet de l'autre sans
+se coordonner casse l'un ou l'autre.
+
+| Fichier | Zone 3 bis | Zone 4 |
+| --- | --- | --- |
+| `DashboardClient.tsx`, `contentAction/panels/ObjectifPanel.tsx` | `handleNotificationClick` ; `targetSubTab` alimenté par le clic | les `set-state-in-effect` ci-dessus |
+| `contentAction/panels/JustificationModal.tsx`, `ReferentValidationModal.tsx` | le marquage « lue » à l'ouverture fait partie du parcours « Traité par » | effet à supprimer (réinitialisation par `key`), statut optimiste ; **garder** l'appel serveur `markNotificationsAsReadForJustification` dans un gestionnaire |
+| `services/etape.service.ts`, `discussion.service.ts` | l'évènement 6 relié à l'étape (migration) ; `valideeParId` lu pour « Traité par X » | garde « déjà validée », appel à `Dossier` : la correction du bug 1 est un **prérequis de fiabilité** de l'affichage 3 bis (sans elle, « Validé par X » peut être écrasé par une 2ᵉ validation) |
+| `lib/links.ts`, `lib/espaces-suivi.ts`, `types/index.ts`, `lib/prevenir.ts` | mêmes destinations que les emails ; `NotificationAffichee` ; colonne pour l'évènement 6 | `lignesEnAttente` ; `ChefAReviser` ; la condition de `DOSSIER_A_VALIDER` |
+
+- **4a (cartes C et D)** : essentiellement `lib/` et `services/`, peu de recouvrement avec la 3 bis (surtout
+  `validerEtape`) ; à démarrer quand la 3 bis aura commité `etape.service.ts`, `types/index.ts` et `roles.ts`.
+- **4b (carte H et effets de `DashboardClient`, `ObjectifPanel`, `JustificationModal`)** : après la 3 bis, en
+  reprenant sa fonction de destination au lieu d'en recréer une.
+- Si Q3 ou Q5 poussaient vers un statut ou un archivage, ce serait une migration de plus : **à refuser**, c'est
+  le chantier de `evolution-referentiel.md`.
 
 ### Écarts au guide corrigés
 
@@ -1456,18 +1528,62 @@ compteurs), §2.3 (dossier complet / incomplet), §2.4 / §3.3 / §4.3 (les troi
 
 ### Bugs à corriger dans cette zone
 
-1. **Une ligne de suivi disparaît en silence** (carte H). `lignesEnAttente` (`lib/suivi.ts:171-189`)
-   laisse tomber une ligne « dossier complet » dont l'étape est absente de `enAttente.etapes` : le
-   `flatMap` renvoie `[]`. Test d'abord : un dossier complet sur une étape **non présente** dans
-   `enAttente.etapes` doit produire une ligne (ou un refus explicite), pas disparaître.
-2. **Les deux « dossier complet » peuvent divergir** (carte D). Seule la composition de
-   `referent.service` exclut les dossiers déjà `VALIDE`. Test d'abord : un chef dont l'étape est déjà
-   `VALIDE` ne doit pas réapparaître comme « à réviser », et `estComplet` doit répondre la même chose
-   des deux entrées pour le même chef.
-3. **La règle de déblocage est testée deux fois par deux portes** (carte C) : après le changement,
+1. **Une étape déjà validée peut être revalidée** (carte D, **bug réel**). `EtapeService.validerEtape2` et
+   `validerEtape3` (`verifierValidation`) ne refusent pas une étape déjà validée pour ce chef : le `upsert`
+   **réécrit** `valideeParId`, `valideeAt` et `origine`, et le chef reçoit un **deuxième « Félicitations »**
+   (notification et email). L'ADR-0001 le dit dans sa prose (« non déjà validé »), l'écran
+   (`chargerDossier`) l'applique, le service non. **Atteignable** par l'écran : deux encadrants, ou deux
+   onglets, sur la même page de validation ; par appel direct de l'action ; le double clic seul est
+   improbable (le bouton passe en `isLoading` et la modale se ferme). Conséquence pour la zone 3 bis : le
+   « Validé par X », lu dans `ChefEtapeStatut.valideeParId`, pourrait changer après coup.
+   **Test d'abord** (ADR-0001 ligne 36), dans le `describe("EtapeService.validerEtape2")` de
+   `etape.service.test.ts` : avec `chefEtapeStatut.findUnique` qui renvoie `VALIDE`, `validerEtape2(validation)`
+   doit répondre par le refus (message comparé à une constante nommée), sans `upsert` ni `prevenir`.
+   Il échoue aujourd'hui (succès, `upsert` et `prevenir` appelés). **Trois points à connaître avant de
+   l'écrire** : le mock `chefEtapeStatut` de ce test n'a ni `findUnique`, donc tous les tests de
+   `validerEtape2/3` casseront jusqu'à ce qu'on l'ajoute ; `MESSAGE_ETAPE_VALIDEE` est exporté par
+   `referent.service.ts`, qui importe `etape.service` : l'importer ici fermerait un **cycle**, il descend dans
+   `lib/justification.ts` ; deux constantes presque identiques existent (`MESSAGE_ETAPE_VALIDEE` : « Cette étape
+   est déjà validée pour ce chef », `MESSAGE_ETAPE_DEJA_VALIDEE` : « …on ne peut plus revenir en arrière »),
+   qui ne disent pas la même chose : **en garder deux ou en unifier une est une décision**, pas un détail.
+   La même garde vaut pour `autoValiderJalon` (un Jalon déjà validé est réécrit alors que
+   `docs/fonctionnalites.md` dit « n'est plus validable » ; effet visible nul, les Jalons n'ont pas
+   d'écusson) : **un seul contrôle « déjà validée »**, partagé.
+2. **« Dossier prêt à valider » envoyé pour une étape déjà validée** (carte D, **bug réel**).
+   `validateRealisation` appelle `prevenirSiDossierComplet` : le Coordinateur National reçoit la notification
+   et l'email dès que `estDossierComplet` est vrai, **sans regarder si l'étape est déjà validée**. Or ce dossier
+   n'apparaîtra jamais dans ses « Validations » (la liste exclut les chefs `VALIDE`). **Atteignable sans qu'un
+   admin ajoute d'objectif** : une Étape 3 auto-déclarée dans `/profil` est enregistrée `VALIDE` /
+   `PLATEFORME`, elle reste accessible, le chef y dépose ses réalisations, la Commission évalue la dernière
+   pièce. Variante : un admin ajoute un objectif à un profil réellement obtenu. *À confirmer à la main (non
+   fait) : que l'écran propose bien les objectifs d'une Étape 3 auto-déclarée.*
+   **Test d'abord** (ADR-0001 ligne 37), dans `discussion.service.test.ts` sur le modèle de « prévient le
+   Coordinateur National sous la condition que le dossier soit complet » : dossier complet **et** étape déjà
+   validée pour ce chef ⇒ `DOSSIER_A_VALIDER` n'est pas envoyé. Il échoue aujourd'hui. Les lignes 2 et 6 de
+   l'ADR-0006 restent vertes (étape non validée). Ce fichier mocke `EtapeService.estDossierComplet` et
+   `estValideePourChef` : ces mocks changent avec le module `Dossier` (règle 3).
+   **Invariant à écrire pour l'unification des deux « dossier complet »**, avec **une seule fixture** passée
+   aux deux entrées du module : `validerEtape` accepte ⟺ le chef figure dans la liste « à valider » de son
+   étape (il échoue aujourd'hui sur le chef déjà validé : le service accepte, la liste l'exclut) ; un second
+   test sépare les notions (chef validé : *complet* vrai, *à valider* faux). **À figer au passage** :
+   `estDossierComplet` est faux pour une étape sans objectif ; la comparaison est une égalité stricte ;
+   `estDossierComplet` lit le niveau lui-même alors que `chefsAReviserPourEtape` le reçoit de l'appelant :
+   un seul des deux modes survit.
+3. **Une ligne de suivi pourrait disparaître en silence** (carte H) : **pas un bug atteignable, donc pas de
+   test rouge.** `SuiviService.getEnAttente` lit la liste d'étapes, calcule `aValider` **sur cette liste**, puis
+   renvoie **cette même liste** : chaque `aValider.etapeId` est dans `enAttente.etapes` par construction, et la
+   branche `[]` du `flatMap` de `lignesEnAttente` n'est atteignable que par des données fabriquées (un test) ou
+   une évolution future de `getEnAttente`. Note de règle 2 : « Non atteignable : `aValider` est calculé sur la
+   liste d'étapes qu'il est ensuite cherché dans. Refermé par le contrat (le dossier porte son étape), pas par
+   un test rouge. » Le contrat est décrit dans « Fichiers concernés » (carte H) : une erreur de type remplace
+   l'état inatteignable, et le test pur qui le décrirait ne peut plus s'écrire. Un test de composition (les
+   `etapeId` de `aValider` sont inclus dans les `id` des étapes) protège le contrat sans prouver plus que le
+   code. Symptôme si la branche était atteinte : le compteur d'onglet dirait 3 pendant que la liste montre 2.
+4. **La règle de déblocage est testée deux fois par deux portes** (carte C) : après le changement,
    `etape.service.test.ts` ne reteste plus la règle, seulement la **traduction du motif en message**.
    Ce n'est pas un bug mais un risque de divergence : le test qui le prouve est un cas de refus où le
-   message du service doit correspondre au motif rendu par `lib/parcours.ts`.
+   message du service doit correspondre au motif rendu par `lib/parcours.ts`, comparé à des constantes
+   nommées (les messages actuels ne sont protégés par aucun test, voir Q1).
 
 - [ ] Zone 4 terminée
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->

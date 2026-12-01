@@ -32,14 +32,14 @@ describe("getEvaluateursEtape (ADR-0001, lignes 18 à 20)", () => {
     expect(evaluateurs).toEqual([]);
     expect(db.etapeReferent.findMany).toHaveBeenCalledWith({
       where: { etapeId: "e2" },
-      select: { referent: { select: { ...SELECT_DESTINATAIRE, role: true } } },
+      select: { referent: { select: SELECT_DESTINATAIRE } },
     });
     expect(db.user.findMany).not.toHaveBeenCalled();
   });
 
   it("ADR-0001 ligne 19 : un admin qui a une assignation réelle est destinataire comme un référent", async () => {
     db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "admin1", email: "admin@x.fr", role: "ADMIN" } },
+      { referent: { id: "admin1", email: "admin@x.fr" } },
     ] as never);
 
     expect(await getEvaluateursEtape(etape2)).toEqual([
@@ -47,7 +47,7 @@ describe("getEvaluateursEtape (ADR-0001, lignes 18 à 20)", () => {
     ]);
   });
 
-  it("ADR-0001 ligne 20 : sur une Étape 3, ajoute toute la Commission, même sans assignation", async () => {
+  it("ADR-0001 ligne 20 : sur une Étape 3, la Commission est destinataire d'office, sans assignation", async () => {
     db.user.findMany.mockResolvedValue([
       { id: "cf1", email: "cf@x.fr" },
     ] as never);
@@ -61,60 +61,19 @@ describe("getEvaluateursEtape (ADR-0001, lignes 18 à 20)", () => {
     });
   });
 
-  it("ne compte pas deux fois un membre de la Commission déjà assigné à l'Étape 3", async () => {
-    const membre = { id: "cf1", email: "cf@x.fr" };
-
+  it("ADR-0006 ligne 26 : une Étape 3 n'a pas d'assignation, les lignes héritées de la base ne sont pas lues du tout", async () => {
     db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { ...membre, role: "COMMISSION_FORMATION" } },
-    ] as never);
-    db.user.findMany.mockResolvedValue([membre] as never);
-
-    expect(await getEvaluateursEtape(etape3)).toEqual([membre]);
-  });
-
-  it("garde les référents assignés avant la Commission", async () => {
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "a1", email: "a1@x.fr", role: "ADMIN" } },
-    ] as never);
-    db.user.findMany.mockResolvedValue([
-      { id: "cf1", email: "cf@x.fr" },
+      { referent: { id: "r1", email: "r1@x.fr" } },
+      { referent: { id: "co1", email: "co@x.fr" } },
     ] as never);
 
-    const ids = (await getEvaluateursEtape(etape3)).map(({ id }) => id);
-
-    expect(ids).toEqual(["a1", "cf1"]);
-  });
-
-  it("ADR-0006 ligne 26 : un référent assigné à une Étape 3 (ADR-0001 ligne 10) n'est pas destinataire, il ne peut pas l'ouvrir", async () => {
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "r1", email: "r1@x.fr", role: "REFERENT" } },
-      {
-        referent: {
-          id: "co1",
-          email: "co@x.fr",
-          role: "COORDINATEUR_NATIONAL",
-        },
-      },
-    ] as never);
-
-    expect(await getEvaluateursEtape(etape3)).toEqual([
-      { id: "co1", email: "co@x.fr" },
-    ]);
-  });
-
-  it("le filtre de l'ADR-0006 ligne 26 ne touche que l'Étape 3 : une Étape 2 garde ses assignations telles quelles", async () => {
-    db.etapeReferent.findMany.mockResolvedValue([
-      { referent: { id: "r1", email: "r1@x.fr", role: "REFERENT" } },
-    ] as never);
-
-    expect(await getEvaluateursEtape(etape2)).toEqual([
-      { id: "r1", email: "r1@x.fr" },
-    ]);
+    expect(await getEvaluateursEtape(etape3)).toEqual([]);
+    expect(db.etapeReferent.findMany).not.toHaveBeenCalled();
   });
 });
 
 describe("getCoordinateursNationaux", () => {
-  it("cherche les comptes qui ont le rôle de Coordinateur National, et rien d'autre", async () => {
+  it("ADR-0006 ligne 2 : le dossier prêt à valider va au Coordinateur National, qui valide, et à personne d'autre", async () => {
     db.user.findMany.mockResolvedValue([
       { id: "cn1", email: "cn@x.fr" },
     ] as never);
