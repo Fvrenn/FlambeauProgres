@@ -157,6 +157,13 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
   retour sur un écran dont la copie n'était pas en cache (cache de 5 minutes expiré, ou vidé par une écriture)
   déclenche aussi un rafraîchissement, redondant mais sans effet visible.
 
+- **Décision 4, constat partiel du 01/12/2026.** Avec la barre latérale revalidée comme cible nommée, un chef soumet
+  une justification d'Étape 3 ; sur le compte Commission, après navigation, le compteur « Évaluations » égale la liste.
+  Le constat ne distingue pas la **première visite** d'une adresse : un layout partagé n'est re-rendu que sur un
+  `refetch` explicite (`renderComponentsOnThisLevel`, `walk-tree-with-flight-router-state.js`), et le mécanisme de la
+  décision 5 ne rafraîchit qu'au retour sur une adresse déjà visitée. La décision 4 reste **ouverte** jusqu'à un
+  constat sur une page jamais ouverte dans l'onglet (cas 25).
+
 ## Cas à tester
 
 Un test par ligne ; son titre commence par « ADR-0007 ligne N : ». Les lignes 1 à 16 sont celles du tableau des

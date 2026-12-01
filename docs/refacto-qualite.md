@@ -2061,8 +2061,8 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
    doc de Next, **à vérifier à l'écran avant d'implémenter** : si le constat se confirme, le compteur et
    la liste doivent venir du même instant à chaque navigation.
 
-- [ ] Zone 5 terminée — **code fait, case laissée ouverte** : la décision 4 (bug 3) reste à constater à l'écran et la
-      passe manuelle (règle 9) n'est pas faite. Cocher quand elles le sont.
+- [ ] Zone 5 terminée — **code fait, passe manuelle faite, case laissée ouverte** : la décision 4 (bug 3) n'est constatée
+      que pour un retour sur une page déjà visitée (voir « Restent ouverts »). Cocher quand une première visite l'est aussi.
       🟡 Code fait — **Quoi.** Une écriture a **une** liste d'écrans, écrite une fois ; les actions la lisent au lieu de
       la recopier. Le mécanisme de rafraîchissement n'est plus monté écran par écran, la sonde de 30 s est partie, le
       fil de discussion se recharge sans les deux erreurs ESLint.
@@ -2165,11 +2165,23 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
         régression. Le hook fait environ 170 lignes : `max-lines-per-function` ne couvre que les `.tsx` de `components/`, à voir
         en zone 7. Le coût de la barre latérale revalidée à chaque message n'est pas mesuré : case de passe manuelle.
 
+      **Passe manuelle (mainteneur, 01/12/2026) : conforme.** Fil de discussion en direct ; soumission vue tout de suite
+      par le référent ; changement d'étape dans le menu du référent ; étape créée par l'admin visible dans le menu ; lien
+      profond depuis `/`. **Choix validés** : la barre latérale revalidée par `revalidatePath("/", "layout")` (cible nommée,
+      jusqu'à la décision 4) et les trois règles ajoutées au guide (case §3.8 sur les tests nommés d'après un cas d'ADR,
+      exception d'effet du rechargement périodique, identité d'un écran par son adresse complète). **Non vérifié, reporté à la
+      passe finale (§4)** : l'accueil avec des étapes déclarées.
+
       **Restent ouverts.**
       - **Décision 4 (bug 3) : le compteur de la barre latérale et la liste peuvent se contredire.** Lu dans la doc de Next
-        (`staleTimes.md` : un layout partagé n'est pas rechargé à chaque navigation), **pas observé** : le serveur de dev
-        (port 3000) ne répondait pas (réponse vide) et la session WordPress n'est pas atteignable depuis `localhost`.
-        L'ADR exige de le constater à l'écran avant d'implémenter. Pistes : un template de segment ne se re-rend pas pour
+        (`staleTimes.md` : un layout partagé n'est pas rechargé à chaque navigation). Constat du mainteneur (01/12/2026) : un chef soumet une justification d'Étape 3 ; sur le compte
+        Commission, après navigation, le compteur « Évaluations » égale le nombre de lignes de la liste. **Ce que ce constat
+        ne distingue pas** : une navigation vers une adresse **jamais ouverte** dans l'onglet. Le rendu serveur ne démarre
+        qu'au premier segment qui ne correspond pas à l'état du routeur, et un layout partagé n'est re-rendu que sur un
+        `refetch` explicite (`walk-tree-with-flight-router-state.js`, `renderComponentsOnThisLevel`, lignes 58 à 61) : or le
+        mécanisme de la décision 5 n'appelle `router.refresh()` qu'au **retour** sur une adresse déjà visitée. Une première
+        visite après l'écriture d'un autre peut donc encore afficher un compteur périmé. **Non tranché** : à constater avec
+        le cas décrit dans `fonctionnalites.md` §6 (« Compteur et liste »). Pistes : un template de segment ne se re-rend pas pour
         une navigation plus basse ; un slot parallèle `@compteurs/[[...chemin]]` forcerait un rendu par navigation, **non
         vérifié**. Aucune n'est implémentée.
       - **`router.refresh()` encore appelés après une action qui revalide** : `JustificationModal` (2), `Historique`,
@@ -2505,6 +2517,10 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
 Ce qui n'a pas pu être vérifié zone par zone et que la revue finale (`docs/prompts-refacto.md`, phase 3) reprend, avec
 un compte de chaque rôle, sur la version en ligne quand c'est précisé.
+
+- [ ] **Zone 5 — accueil avec des étapes déclarées** (ADR-0007 ligne 10) : terminer l'accueil en déclarant des étapes met à
+      jour `/progression` et `/profil` sans recharger ; passer l'accueil le ferme sans rechargement. Non couvert par la
+      passe manuelle de la zone 5.
 
 - [ ] **Zone 4 — anomalie connue non reproduite** : la fenêtre d'une justification se rouvre après « Précédent » sur le
       tableau de bord du chef (observée une fois en mode téléphone, sans effet sur les données). **À vérifier sur un vrai

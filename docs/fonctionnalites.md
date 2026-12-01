@@ -523,7 +523,7 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         de la barre latérale sans recharger la page ;
   - [ ] **Compteur et liste** (cas 25, ADR-0007 décision 4, **toujours ouverte**) : le compteur
         « Évaluations » de la barre latérale et la liste de `/commission/evaluations` affichent le même
-        nombre après une navigation. À constater à l'écran avant toute implémentation.
+        nombre après une navigation. **Cas à constater** : charger l'app sur le compte Commission (rechargement complet), faire soumettre une justification d'Étape 3 par un autre compte, puis ouvrir « Évaluations » **pour la première fois** depuis la barre latérale : compteur et liste doivent afficher le même nombre. Le retour sur une page déjà visitée est déjà constaté conforme.
 - [ ] **États vides** : chaque liste vide affiche un texte explicite.
 - [ ] **Titres de page** (zone 2) : chaque page a un titre de même taille et de même style (tableau de
       bord du chef, progression, formation, profil, remonter un bug, suivi, dashboards référent /
