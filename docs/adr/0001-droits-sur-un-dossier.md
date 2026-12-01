@@ -25,13 +25,13 @@ n'est pas un droit d'exception éparpillé dans le code, c'est le premier terme 
 
 | Action sur un dossier | Étape 2 | Étape 3 |
 | --- | --- | --- |
-| **ouvrir** | `estEncadrant` et `estReferentDe` | `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL` ou `ADMIN` |
+| **ouvrir** | `estEncadrant` et `estReferentDe` ; **en lecture seule** (lignes 38 et 39), aussi `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL` sans assignation | `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL` ou `ADMIN` |
 | **évaluer** un objectif | `estEncadrant` et `estReferentDe` | `COMMISSION_FORMATION` ou `ADMIN` |
 | **valider** l'étape | `estEncadrant` et `estReferentDe` | `COORDINATEUR_NATIONAL` ou `ADMIN` |
 
-> **Décidé le 01/12/2026, pas encore construit** : une Étape 2 s'ouvrira aussi en **lecture seule** pour
-> `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`, sans assignation (voir « Lecture seule d'une Étape 2 par
-> la Commission et la Coordination »). Le tableau ci-dessus décrit ce que le code applique aujourd'hui.
+> **Construit le 01/12/2026** (chantier qui suit la zone 4) : une Étape 2 s'ouvre aussi en **lecture seule**
+> pour `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL`, sans assignation (voir « Lecture seule d'une Étape 2
+> par la Commission et la Coordination »). Évaluer et valider ne changent pas.
 
 Deux règles transversales, qui ne dépendent pas du niveau de l'étape :
 
@@ -92,7 +92,7 @@ des lignes 1 à 14 en plus) et **lire un fichier joint** (`/api/files/[id]`).
 | 26 | une justification **inexistante** | non, sans erreur serveur |
 | 27 | un `REFERENT` sur une **Étape 2** | oui s'il y est assigné, non sinon |
 | 28 | un `ADMIN` sur une **Étape 2** | oui, sans assignation |
-| 29 | `COMMISSION_FORMATION` ou `COORDINATEUR_NATIONAL` sur une **Étape 2** non assignée | non |
+| 29 | `COMMISSION_FORMATION` ou `COORDINATEUR_NATIONAL` sur une **Étape 2** non assignée | ~~non~~ **oui, lecture seule : ligne 40** |
 | 30 | `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL` ou `ADMIN` sur une **Étape 3** | oui, sans assignation |
 | 31 | un `REFERENT` sur une **Étape 3**, même assigné | non |
 
@@ -133,7 +133,7 @@ ni évaluer ni valider l'Étape 3) » de `docs/espaces-commission-coordination.m
 Un test par ligne ; son titre commence par « ADR-0001 ligne N : » (l'ADR-0005 a lui aussi des lignes
 numérotées). Les lignes 1 à 17 portent sur les droits, les lignes 18 à 20 sur les
 destinataires, les lignes 21 à 23 sur les étapes suivies, les lignes 24 à 31 sur la lecture du fil
-d'une justification, les lignes 32 à 35 sur les champs envoyés au navigateur, les lignes 38 à 45 sur la lecture seule d'une Étape 2 et les textes qui disent pourquoi on ne peut pas valider (décidées, pas encore construites) et les lignes 36 et 37 sur une
+d'une justification, les lignes 32 à 35 sur les champs envoyés au navigateur, les lignes 38 à 45 sur la lecture seule d'une Étape 2 et les textes qui disent pourquoi on ne peut pas valider et les lignes 36 et 37 sur une
 étape déjà validée.
 
 | # | Rôle | Étape | Assigné | Ouvrir | Évaluer | Valider |
@@ -142,9 +142,9 @@ d'une justification, les lignes 32 à 35 sur les champs envoyés au navigateur, 
 | 2 | `REFERENT` | Étape 2 | oui | **oui** | **oui** | **oui** |
 | 3 | `REFERENT` | Étape 2 | non | non | non | non |
 | 4 | `COMMISSION_FORMATION` | Étape 2 | oui | **oui** | **oui** | **oui** |
-| 5 | `COMMISSION_FORMATION` | Étape 2 | non | non | non | non |
+| 5 | `COMMISSION_FORMATION` | Étape 2 | non | ~~non~~ **lecture seule : ligne 38** | non | non |
 | 6 | `COORDINATEUR_NATIONAL` | Étape 2 | oui | **oui** | **oui** | **oui** |
-| 7 | `COORDINATEUR_NATIONAL` | Étape 2 | non | non | non | non |
+| 7 | `COORDINATEUR_NATIONAL` | Étape 2 | non | ~~non~~ **lecture seule : ligne 39** | non | non |
 | 8 | `ADMIN` | Étape 2 | **non** | **oui** | **oui** | **oui** |
 | 9 | `CHEF` | Étape 3 | — | non | non | non |
 | 10 | `REFERENT` | Étape 3 | oui (ligne en base) | non | non | non |
@@ -187,20 +187,23 @@ chef inexistant doivent être refusés, pas produire une erreur serveur.
 
 ## Lecture seule d'une Étape 2 par la Commission et la Coordination
 
-> Décidé le 01/12/2026 (séance de questions de la zone 4). **Pas encore construit** : le code applique
-> encore les lignes 5, 7 et 29, et leurs tests aussi. Les lignes 38 à 42 se prouvent par des tests écrits avec
-> le chantier (`docs/refacto-qualite.md`, §3) ; elles remplaceront alors les lignes 5, 7 et 29.
+> Décidé le 01/12/2026 (séance de questions de la zone 4), **construit le même jour**
+> (`docs/refacto-qualite.md`, §3). Les lignes 38 à 40 remplacent les lignes 5, 7 et 29 : leurs tests portent
+> le nouveau numéro, les anciens ont disparu.
 
 La Commission et la Coordination font le point sur ce qui n'est pas encore validé : les lignes d'Étape 2 de
 leur suivi « En attente » leur sont visibles (ADR-0004), mais elles ne peuvent pas regarder le travail
-derrière. Elles pourront **ouvrir** n'importe quelle Étape 2, sans assignation, **en lecture seule** : le
+derrière. Elles **ouvrent** n'importe quelle Étape 2, sans assignation, **en lecture seule** : le
 dossier, le fil de chaque justification et ses **fichiers joints**. Les fichiers joints sont inclus en
 connaissance de cause : c'est l'effet le plus sensible de la décision, confirmé le 01/12/2026.
 
-- **Lire n'est pas écrire.** Le prédicat de lecture du fil (`peutOuvrirJustification`) décide aujourd'hui de
-  lire, d'écrire et de lire un fichier joint. Sur une Étape 2, **écrire** dans le fil exige le droit
-  d'**évaluer** (ou d'être le chef propriétaire), pas seulement celui d'ouvrir : sinon la Commission
-  obtiendrait le champ de message que cette décision lui refuse.
+- **Lire n'est pas écrire.** Le prédicat de lecture du fil (`peutOuvrirJustification`) décide de lire le fil
+  et de lire un fichier joint ; il laisse maintenant passer la Commission et la Coordination sur une Étape 2.
+  Sur une Étape 2, **écrire** dans le fil exige le droit d'**évaluer** (ou d'être le chef propriétaire), pas
+  seulement celui d'ouvrir : c'est le **second contrôle** de `postMessage` (`estEvaluateur`) qui tient cette
+  règle, et la ligne 41 le verrouille. Retirer ce contrôle donnerait à la Commission le champ de message que
+  cette décision lui refuse. « Qui écrit » est **un seul prédicat**, `peutEcrireDansLeFil`
+  (`lib/justification.ts`), appelé par `postMessage` et par l'écran.
 - **Évaluer et valider ne changent pas** : le référent assigné ou l'admin, jamais la Commission ni la
   Coordination sur une Étape 2.
 - **Un droit n'est pas un destinataire.** Ouvrir ne prévient personne de plus (ADR-0004, règle 1 : pas de
@@ -214,12 +217,12 @@ connaissance de cause : c'est l'effet le plus sensible de la décision, confirm�
 | # | Cas | Attendu | Remplace |
 | --- | --- | --- | --- |
 | 40 | `COMMISSION_FORMATION` ou `COORDINATEUR_NATIONAL` non assigné lit le fil et un fichier joint d'une justification d'Étape 2 | oui | ligne 29 |
-| 41 | le même écrit un message dans ce fil | refus, motif comparé à la constante du texte « pas référent » (ci-dessous) | |
+| 41 | le même écrit un message dans ce fil | refus, motif comparé à la constante du texte « pas référent » (`MESSAGE_PAS_REFERENT_ETAPE_2`, ligne 45) | |
 | 42 | justification soumise sur une Étape 2 sans référent, Commission non assignée | succès pour le chef, ni notification ni email (ADR-0004, ligne 1) | |
 
 ## Dire pourquoi on ne peut pas valider
 
-> Décidé le 01/12/2026, **pas encore construit** (même chantier que la lecture seule).
+> Décidé et **construit le 01/12/2026** (même chantier que la lecture seule).
 
 Un bouton « Valider » qui disparaît sans explication pousse à écrire « oui » dans le fil : le cas s'est
 produit pour un membre de la Commission, sur sa propre réalisation. Chaque absence du bouton est expliquée
@@ -234,8 +237,18 @@ produit pour un membre de la Commission, sur sa propre réalisation. Chaque abse
 - Ces textes sont déjà des **refus du serveur** (`MESSAGE_AUTO_EVALUATION_VALIDER` et
   `MESSAGE_AUTO_VALIDATION` de `lib/justification.ts`, la branche Étape 2 de `messageRefusValidation` de
   `lib/roles.ts`) : la fin de phrase s'ajoute à ces refus aussi, pas seulement à l'écran.
-- Le texte est **calculé côté serveur** (`refusEvaluation`, sur le modèle de `refusValidation` de la page du
-  dossier) : le composant l'affiche, il ne décide d'aucun droit (guide, §3.4).
+- Le texte est **calculé côté serveur** : `refusValidation` pour la page du dossier (`refusDeValidation`),
+  `refusEvaluation` pour le fil d'une justification (`refusDeEvaluation` et `buildJustificationAvecDroits`,
+  `lib/justification.ts`, avec `peutEcrire` et `peutValider`). Le composant l'affiche, il ne décide d'aucun droit
+  (guide, §3.4). Le serveur refuse avec la **même fonction** que celle qui prépare l'écran (`validateRealisation`
+  appelle `refusDeEvaluation`), donc avec le même texte et la même priorité : pas le droit, puis son propre travail.
+- Le fil d'une Étape 3 lu sans pouvoir l'évaluer (le Coordinateur National, qui la valide mais ne l'évalue
+  pas) montre le texte du refus du serveur, « Seuls la commission Formation et un administrateur évaluent… » :
+  il remplace la phrase écrite en dur « Lecture seule : l'évaluation revient à la commission Formation ».
+- Dans l'espace Coordination, le fil d'une Étape 3 est **en lecture seule pour tout le monde, admin compris** :
+  la page ne propose pas l'évaluation (comme avant ce chantier), alors que le serveur l'accepterait d'un admin
+  (ligne 14). L'admin évalue dans l'espace Commission. Le texte qu'il lit dans l'espace Coordination dit que
+  l'évaluation revient à la Commission **et à un administrateur** : vrai, sans bouton ici.
 - Un admin ne voit jamais le texte 43 sur son propre travail : il peut le valider (ligne 16).
 - Le champ de message reste disponible quand c'est son propre travail : le chef répond aux questions d'un
   évaluateur.

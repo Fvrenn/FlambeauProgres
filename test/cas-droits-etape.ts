@@ -30,6 +30,12 @@ const AUCUN_DROIT_ATTENDU = {
   peutValider: false,
 };
 
+const OUVRIR_SEULEMENT = {
+  peutOuvrir: true,
+  peutEvaluer: false,
+  peutValider: false,
+};
+
 const casJalon = ROLES.flatMap((role) =>
   [true, false].map(
     (estAssigne): CasDroits => ({
@@ -79,11 +85,12 @@ const LIGNES_ADR_0001: CasDroits[] = [
     ...DROIT_PARTOUT,
   },
   {
-    libelle: "ADR-0001 ligne 5 : la Commission non assignée à une Étape 2",
+    libelle:
+      "ADR-0001 ligne 38 : la Commission non assignée à une Étape 2, en lecture seule (remplace la ligne 5)",
     role: "COMMISSION_FORMATION",
     type: "ETAPE2",
     estAssigne: false,
-    ...AUCUN_DROIT_ATTENDU,
+    ...OUVRIR_SEULEMENT,
   },
   {
     libelle: "ADR-0001 ligne 6 : le Coordinateur assigné à une Étape 2",
@@ -93,11 +100,12 @@ const LIGNES_ADR_0001: CasDroits[] = [
     ...DROIT_PARTOUT,
   },
   {
-    libelle: "ADR-0001 ligne 7 : le Coordinateur non assigné à une Étape 2",
+    libelle:
+      "ADR-0001 ligne 39 : le Coordinateur non assigné à une Étape 2, en lecture seule (remplace la ligne 7)",
     role: "COORDINATEUR_NATIONAL",
     type: "ETAPE2",
     estAssigne: false,
-    ...AUCUN_DROIT_ATTENDU,
+    ...OUVRIR_SEULEMENT,
   },
   {
     libelle: "ADR-0001 ligne 8 : un admin sans assignation sur une Étape 2",

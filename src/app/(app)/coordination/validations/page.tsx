@@ -1,11 +1,11 @@
+import type { JustificationSuivie } from "@/types";
+
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { exigerRole } from "@/lib/auth-guards";
-import {
-  peutTraiterSonPropreDossier,
-  ROLES_ESPACE_COORDINATION,
-} from "@/lib/roles";
+import { buildJustificationAvecDroits } from "@/lib/justification";
+import { ROLES_ESPACE_COORDINATION } from "@/lib/roles";
 import { NotificationService } from "@/services/notification.service";
 import { SuiviEtape3Service } from "@/services/suivi-etape3.service";
 
@@ -27,6 +27,13 @@ export default async function ValidationsPage({
       : null,
   ]);
 
+  const avecDroits = (justificationSuivie: JustificationSuivie) =>
+    buildJustificationAvecDroits(justificationSuivie, {
+      acteur: user,
+      type: "ETAPE3",
+      aLeDroit: false,
+    });
+
   return (
     <>
       <RafraichissementArrierePlan />
@@ -35,15 +42,11 @@ export default async function ValidationsPage({
         description="Dossiers de l'Étape 3 entièrement évalués par la commission Formation, à valider."
         dossiersAValider={dossiersAValider}
         espace="coordination"
-        justificationCiblee={justificationCiblee}
-        peutEvaluer={false}
+        justificationCiblee={
+          justificationCiblee && avecDroits(justificationCiblee)
+        }
         titre="Validations"
-        viewer={{
-          id: user.id,
-          name: user.name,
-          image: user.image ?? null,
-          peutTraiterSonPropreDossier: peutTraiterSonPropreDossier(user.role),
-        }}
+        viewer={{ id: user.id, name: user.name, image: user.image ?? null }}
       />
     </>
   );

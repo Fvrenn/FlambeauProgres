@@ -280,12 +280,10 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
                   </span>
                 </TableCell>
                 <TableCell>
-                  {ligne.lien && (
-                    <BoutonOuvrirLigne
-                      label={`Ouvrir : ${ligne.objet}`}
-                      onOuvrir={() => router.push(ligne.lien as string)}
-                    />
-                  )}
+                  <BoutonOuvrirLigne
+                    label={`Ouvrir : ${ligne.objet}`}
+                    onOuvrir={() => router.push(ligne.lien)}
+                  />
                 </TableCell>
               </TableRow>
             )}

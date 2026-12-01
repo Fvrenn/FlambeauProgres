@@ -17,7 +17,6 @@ export type DiscussionViewer = {
   id: string;
   name: string;
   image: string | null;
-  peutTraiterSonPropreDossier?: boolean;
 } | null;
 
 type ResultatAction = { success: boolean; error?: string };
@@ -28,6 +27,7 @@ interface DiscussionThreadProps {
   viewer: DiscussionViewer;
   peutValider: boolean;
   peutEcrire?: boolean;
+  refusEvaluation?: string;
   onRetirer?: () => Promise<ResultatAction>;
 }
 
@@ -37,6 +37,7 @@ export default function DiscussionThread({
   viewer,
   peutValider,
   peutEcrire = true,
+  refusEvaluation = "",
   onRetirer,
 }: DiscussionThreadProps) {
   const libelle = LIBELLE_TYPE_OBJECTIF[objectif.type];
@@ -130,16 +131,16 @@ export default function DiscussionThread({
                 )}
               </>
             )}
-            {peutEcrire ? (
+            {refusEvaluation && (
+              <p className="text-center text-xs text-default-500">
+                {refusEvaluation}
+              </p>
+            )}
+            {peutEcrire && (
               <MessageComposer
                 disabled={!viewerId}
                 onSend={(text, file) => sendMessage({ text, file })}
               />
-            ) : (
-              <p className="text-center text-xs text-default-500">
-                Lecture seule : l&apos;évaluation revient à la commission
-                Formation.
-              </p>
             )}
             {peutRetirer && onRetirer && (
               <ConfirmPopover

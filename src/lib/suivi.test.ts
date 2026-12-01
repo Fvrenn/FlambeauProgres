@@ -172,11 +172,11 @@ describe("lignesEnAttente", () => {
     );
   });
 
-  it("n'ouvre à l'encadrement que l'Étape 3, qui se traite dans son espace", () => {
+  it("ouvre une Étape 3 dans l'espace de l'encadrement, et une Étape 2 dans l'espace Référent", () => {
     const lignes = lignesEnAttente(enAttente, "coordination", MAINTENANT);
 
     expect(lignes.map(({ lien }) => lien)).toEqual([
-      null,
+      "/referent/dashboard?etapeId=e2&justification=j1",
       "/coordination/validations?justification=j2",
       "/coordination/dossier?chefId=c1&etapeId=e3",
     ]);
@@ -211,9 +211,18 @@ describe("lignesEnAttente — ADR-0004 cas 7 : une Étape 2 vue de la Commission
     aValider: [{ chef, etape: cuisine }],
   };
 
-  it.each(["commission", "coordination"] as const)(
-    "montre les trois sortes de lignes d'une Étape 2 dans l'espace %s, sans lien",
-    (espace) => {
+  const liensVersLEspaceReferent = [
+    "/referent/dashboard?etapeId=e2&justification=j1",
+    "/referent/dashboard?etapeId=e2&justification=j2",
+    "/referent/revision?chefId=c1&etapeId=e2",
+  ];
+
+  it.each([
+    [38, "commission"],
+    [39, "coordination"],
+  ] as const)(
+    "ADR-0001 ligne %s : montre les trois sortes de lignes d'une Étape 2 dans l'espace %s, avec un lien vers l'espace Référent où elle s'ouvre en lecture seule",
+    (_ligne, espace) => {
       const lignes = lignesEnAttente(uneLigneDeChaqueSorte, espace, MAINTENANT);
 
       expect(lignes.map(({ type }) => type)).toEqual([
@@ -221,18 +230,18 @@ describe("lignesEnAttente — ADR-0004 cas 7 : une Étape 2 vue de la Commission
         "attente-chef",
         "a-valider",
       ]);
-      expect(lignes.map(({ lien }) => lien)).toEqual([null, null, null]);
+      expect(lignes.map(({ lien }) => lien)).toEqual(liensVersLEspaceReferent);
     },
   );
 
-  it("garde les trois liens ouverts pour le référent de cette Étape 2", () => {
+  it("mène le référent de cette Étape 2 vers les mêmes pages", () => {
     const lignes = lignesEnAttente(
       uneLigneDeChaqueSorte,
       "referent",
       MAINTENANT,
     );
 
-    expect(lignes.every(({ lien }) => lien !== null)).toBe(true);
+    expect(lignes.map(({ lien }) => lien)).toEqual(liensVersLEspaceReferent);
   });
 });
 

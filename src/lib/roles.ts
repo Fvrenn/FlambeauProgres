@@ -33,6 +33,9 @@ export const ROLES_GESTION_ADMIN: UserRole[] = [
 export const MESSAGE_REFUS_ASSIGNATION =
   "Seuls un administrateur et la commission Formation assignent des référents";
 
+export const MESSAGE_PAS_REFERENT_ETAPE_2 =
+  "Vous n'êtes pas référent de cette étape : seul son référent l'évalue et la valide.";
+
 export const roleColorMap: Record<
   UserRole,
   "default" | "primary" | "secondary" | "success" | "warning" | "danger"
@@ -117,21 +120,26 @@ export function droitsSelonRole(input: {
         estEncadrant(role) && (estReferentDOffice(role) || estAssigne);
 
       return {
-        peutOuvrir: estReferentDeLEtape,
+        peutOuvrir: estReferentDeLEtape || peutConsulterTousLesDossiers(role),
         peutEvaluer: estReferentDeLEtape,
         peutValider: estReferentDeLEtape,
       };
     }
     case "ETAPE3":
       return {
-        peutOuvrir:
-          accedeEspaceCommission(role) || accedeEspaceCoordination(role),
+        peutOuvrir: peutConsulterTousLesDossiers(role),
         peutEvaluer: accedeEspaceCommission(role),
         peutValider: accedeEspaceCoordination(role),
       };
     case "JALON":
       return AUCUN_DROIT;
   }
+}
+
+function peutConsulterTousLesDossiers(
+  role: UserRole | null | undefined,
+): boolean {
+  return accedeEspaceCommission(role) || accedeEspaceCoordination(role);
 }
 
 export function peutEvaluerEtape3(role: UserRole | null | undefined): boolean {
@@ -144,7 +152,7 @@ export function peutValiderEtape3(role: UserRole | null | undefined): boolean {
     .peutValider;
 }
 
-export function peutTraiterSonPropreDossier(
+function peutTraiterSonPropreDossier(
   role: UserRole | null | undefined,
 ): boolean {
   return role === "ADMIN";
@@ -173,11 +181,11 @@ export function competenceSoumiseAEvaluation(niveau: number): boolean {
 export function messageRefusEvaluation(type: TypeEtape): string {
   return estEtape3(type)
     ? "Seuls la commission Formation et un administrateur évaluent les compétences et réalisations de l'étape 3"
-    : "Vous n'êtes pas référent de cette étape";
+    : MESSAGE_PAS_REFERENT_ETAPE_2;
 }
 
 export function messageRefusValidation(type: TypeEtape): string {
   return estEtape3(type)
     ? "Seuls le Coordinateur National et un administrateur valident l'étape 3"
-    : "Vous n'êtes pas référent de cette étape";
+    : MESSAGE_PAS_REFERENT_ETAPE_2;
 }

@@ -24,11 +24,12 @@ import {
 import {
   LIBELLE_TYPE_OBJECTIF,
   MESSAGE_AUTO_EVALUATION_ANNULER,
-  MESSAGE_AUTO_EVALUATION_VALIDER,
   MESSAGE_RETOUR_EN_ARRIERE_REFUSE,
   TITRE_VALIDATION,
   estAValider,
   estJustificationValidee,
+  peutEcrireDansLeFil,
+  refusDeEvaluation,
 } from "@/lib/justification";
 import {
   droitsSurEtape,
@@ -230,10 +231,12 @@ export class DiscussionService {
 
     const fromChef = justification.chefId === viewerId;
 
-    if (
-      !fromChef &&
-      !(await estEvaluateur(viewerId, viewerRole, justification))
-    ) {
+    const peutEcrire = peutEcrireDansLeFil({
+      estProprietaire: fromChef,
+      aLeDroit: await estEvaluateur(viewerId, viewerRole, justification),
+    });
+
+    if (!peutEcrire) {
       return {
         success: false,
         error: messageRefusEvaluation(justification.etape.type),
@@ -285,18 +288,18 @@ export class DiscussionService {
       return { success: false, error: "Justification introuvable" };
     }
 
-    if (!(await estEvaluateur(referentId, referentRole, justification))) {
-      return {
-        success: false,
-        error: messageRefusEvaluation(justification.etape.type),
-      };
-    }
+    const refus = refusDeEvaluation({
+      type: justification.etape.type,
+      aLeDroit: await estEvaluateur(referentId, referentRole, justification),
+      peutTraiterCeChef: peutTraiterDossierDe(
+        referentRole,
+        referentId,
+        justification.chefId,
+      ),
+    });
 
-    if (!peutTraiterDossierDe(referentRole, referentId, justification.chefId)) {
-      return {
-        success: false,
-        error: MESSAGE_AUTO_EVALUATION_VALIDER,
-      };
+    if (refus) {
+      return { success: false, error: refus };
     }
 
     if (justification.statut === "VALIDEE") {

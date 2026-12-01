@@ -1,11 +1,11 @@
+import type { JustificationSuivie } from "@/types";
+
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { exigerRole } from "@/lib/auth-guards";
-import {
-  peutTraiterSonPropreDossier,
-  ROLES_ESPACE_COMMISSION,
-} from "@/lib/roles";
+import { buildJustificationAvecDroits } from "@/lib/justification";
+import { ROLES_ESPACE_COMMISSION } from "@/lib/roles";
 import { NotificationService } from "@/services/notification.service";
 import { SuiviEtape3Service } from "@/services/suivi-etape3.service";
 
@@ -31,6 +31,13 @@ export default async function EvaluationsPage({
       : null,
   ]);
 
+  const avecDroits = (justificationSuivie: JustificationSuivie) =>
+    buildJustificationAvecDroits(justificationSuivie, {
+      acteur: user,
+      type: "ETAPE3",
+      aLeDroit: peutEvaluer,
+    });
+
   return (
     <>
       <RafraichissementArrierePlan />
@@ -38,17 +45,13 @@ export default async function EvaluationsPage({
       <ReferentDashboardClient
         description="Réalisations de l'Étape 3 à évaluer : Experts, Formateur et Leader, tous chefs confondus."
         espace="commission"
-        justificationCiblee={justificationCiblee}
-        justificationsAValider={justificationsAEvaluer}
-        justificationsEnAttente={justificationsEnAttente}
-        peutEvaluer={peutEvaluer}
+        justificationCiblee={
+          justificationCiblee && avecDroits(justificationCiblee)
+        }
+        justificationsAValider={justificationsAEvaluer.map(avecDroits)}
+        justificationsEnAttente={justificationsEnAttente.map(avecDroits)}
         titre="Évaluations"
-        viewer={{
-          id: user.id,
-          name: user.name,
-          image: user.image ?? null,
-          peutTraiterSonPropreDossier: peutTraiterSonPropreDossier(user.role),
-        }}
+        viewer={{ id: user.id, name: user.name, image: user.image ?? null }}
       />
     </>
   );

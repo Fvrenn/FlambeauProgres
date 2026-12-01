@@ -1,6 +1,6 @@
 "use client";
 
-import type { DossierAValider, JustificationSuivie } from "@/types";
+import type { DossierAValider, JustificationSuivieAvecDroits } from "@/types";
 import type { EspaceSuivi } from "@/lib/espaces-suivi";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -23,12 +23,11 @@ import { type DiscussionViewer } from "@/components/discussion/DiscussionThread"
 interface ReferentDashboardClientProps {
   titre: string;
   description: string;
-  justificationsAValider?: JustificationSuivie[];
-  justificationsEnAttente?: JustificationSuivie[];
+  justificationsAValider?: JustificationSuivieAvecDroits[];
+  justificationsEnAttente?: JustificationSuivieAvecDroits[];
   dossiersAValider?: DossierAValider[];
-  justificationCiblee: JustificationSuivie | null;
+  justificationCiblee: JustificationSuivieAvecDroits | null;
   viewer: DiscussionViewer;
-  peutEvaluer: boolean;
   espace: EspaceSuivi;
 }
 
@@ -40,7 +39,6 @@ export default function ReferentDashboardClient({
   dossiersAValider,
   justificationCiblee,
   viewer,
-  peutEvaluer,
   espace,
 }: ReferentDashboardClientProps) {
   const router = useRouter();
@@ -78,7 +76,9 @@ export default function ReferentDashboardClient({
     setIsModalOpen(true);
   }, [justificationCiblee, justificationsEnAttente]);
 
-  const handleJustificationClick = (justification: JustificationSuivie) => {
+  const handleJustificationClick = (
+    justification: JustificationSuivieAvecDroits,
+  ) => {
     setSelectedJustification(justification);
     setIsModalOpen(true);
   };
@@ -166,7 +166,6 @@ export default function ReferentDashboardClient({
         espace={espace}
         isOpen={isModalOpen}
         justification={selectedJustification}
-        peutEvaluer={peutEvaluer}
         viewer={viewer}
         onOpenChange={handleCloseModal}
       />

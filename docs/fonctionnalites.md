@@ -188,7 +188,8 @@ assignées. Il garde tout le §1.
 - [ ] Sans `etapeId`, la page invite à choisir une étape dans le menu.
 - [ ] Le menu latéral liste les étapes suivies par le référent.
 - [ ] Demander une étape **non assignée** via `?etapeId=<id>` affiche « Vous ne suivez pas cette
-      étape » (et aucune donnée).
+      étape » (et aucune donnée) pour un `REFERENT`. La Commission et la Coordination, elles, l'ouvrent en
+      lecture seule (§2.5).
 - [ ] L'onglet des justifications à évaluer liste les réalisations et compétences soumises.
 - [ ] L'onglet « En attente du chef » liste celles qui attendent une précision.
 - [ ] L'onglet des chefs à réviser liste les chefs dont le dossier est complet.
@@ -220,7 +221,8 @@ assignées. Il garde tout le §1.
       lors de la prochaine remise au weekend partAGe » : il ne nomme pas le valideur et ne dit jamais
       « coudre son écusson » (ADR-0006), même quand c'est un admin qui valide.
 - [ ] Un référent ne peut **pas** valider sa propre étape (message « Vous ne pouvez pas valider
-      votre propre étape »), alors qu'un `ADMIN` le peut (il essaie l'app de bout en bout).
+      votre propre étape : un autre encadrant doit le faire à votre place. », ADR-0001 ligne 44), alors qu'un
+      `ADMIN` le peut (il essaie l'app de bout en bout).
 - [ ] Un dossier incomplet refuse la validation avec le message correspondant.
 - [ ] **Une étape déjà validée ne se revalide pas** (zone 4, ADR-0001 ligne 36) : avec deux onglets sur la
       même page de validation, le second « Valider » répond « Cette étape est déjà validée pour ce chef » ;
@@ -236,6 +238,37 @@ assignées. Il garde tout le §1.
       `ROLES_GESTION_REMISES`).
 - [ ] **Dans « En attente », changer un filtre** (statut, groupe, recherche, clic sur une étape) **revient à la
       page 1** de la liste (zone 4) ; les compteurs des onglets sont égaux au nombre de lignes de chaque sorte.
+
+### 2.5 Lecture seule d'une Étape 2 par la Commission et la Coordination (ADR-0001, lignes 38 à 45)
+
+À tester avec un compte `COMMISSION_FORMATION` et un compte `COORDINATEUR_NATIONAL` **sans assignation** à
+l'étape testée, sur une Étape 2 qui a une justification soumise (avec un fichier joint si possible), puis avec
+un `REFERENT` non assigné et un référent assigné pour la comparaison.
+
+- [ ] Dans `/commission/suivi` puis `/coordination/suivi`, onglet « En attente » : les trois sortes de lignes
+      d'une Étape 2 (justification à évaluer, en attente du chef, dossier complet) ont un bouton d'ouverture.
+      Il mène à l'espace Référent (`/referent/dashboard?etapeId=…&justification=…`, `/referent/revision?…`),
+      sans redirection ni « Vous ne suivez pas cette étape ». Les lignes d'une Étape 3 s'ouvrent toujours dans
+      l'espace de l'encadrement.
+- [ ] Le fil de la justification s'affiche avec ses messages, **sans champ de message** ni bouton « Valider » :
+      à la place, « Vous n'êtes pas référent de cette étape : seul son référent l'évalue et la valide. »
+- [ ] Le **fichier joint** du fil s'ouvre (ligne 40).
+- [ ] La page du dossier (`/referent/revision`) s'ouvre avec tous les objectifs ; le bouton de validation
+      finale est absent, remplacé par le même texte.
+- [ ] La Commission et la Coordination ne gagnent **aucune** « Étape suivie » dans le menu (ligne 23) et ne
+      reçoivent ni cloche ni email pour cette étape (ligne 42).
+- [ ] Un `REFERENT` **non assigné** qui ouvre la même adresse n'obtient rien : « Vous ne suivez pas cette
+      étape », ou retour au dashboard pour le dossier.
+- [ ] La Commission **assignée** à cette Étape 2 garde le champ de message et le bouton « Valider ».
+- [ ] **Son propre travail** (un référent, ou la Commission assignée, ouvre le fil de sa propre réalisation) :
+      le bouton « Valider » est remplacé par « Vous ne pouvez pas valider votre propre travail : un autre
+      encadrant doit le faire à votre place. », le champ de message reste disponible ; un `ADMIN` voit le
+      bouton (ligne 43). Le propriétaire d'un fil qui n'a pas le droit de l'évaluer (le Coordinateur National, sa
+      propre réalisation d'Étape 3) garde le champ de message : le serveur l'accepte.
+- [ ] Dans le fil d'une réalisation d'**Étape 3** ouvert par le Coordinateur (`/coordination/validations`),
+      pas de champ de message ; le texte est celui du refus du serveur (« Seuls la commission Formation et un
+      administrateur évaluent… ») et non plus « Lecture seule : l'évaluation revient à la commission
+      Formation ».
 
 ---
 
@@ -271,9 +304,9 @@ Accès : `COMMISSION_FORMATION` et `ADMIN` (`ROLES_ESPACE_COMMISSION`).
 - [ ] La section d'analyse des validations s'affiche (graphiques, classement des groupes, journal).
 - [ ] Les filtres de l'analyse modifient bien les graphiques.
 - [ ] Sans données, les graphiques affichent un état vide explicite (pas un cadre vide).
-- [ ] **Les lignes d'une Étape 2** (justification à évaluer, en attente du chef, dossier complet) restent
-      visibles dans « En attente », sans bouton d'ouverture (ADR-0004, précision du 01/12/2026) ; celles d'une
-      Étape 3 s'ouvrent dans l'espace de la Commission.
+- [ ] **Les lignes d'une Étape 2** (justification à évaluer, en attente du chef, dossier complet) sont visibles
+      dans « En attente » et s'ouvrent en lecture seule dans l'espace Référent (ADR-0004, précision du
+      01/12/2026, et §2.5) ; celles d'une Étape 3 s'ouvrent dans l'espace de la Commission.
 
 ---
 
@@ -447,6 +480,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 - [ ] **Droits par rôle** : pour chaque espace (`/admin`, `/commission`, `/coordination`,
       `/referent`), un rôle non autorisé est renvoyé vers `/` sans jamais voir le contenu.
+- [ ] **Lecture seule d'une Étape 2** : la Commission et la Coordination lisent le fil, ses fichiers joints et
+      le dossier d'une Étape 2 sans assignation, sans jamais pouvoir écrire, évaluer ni valider (§2.5).
 - [ ] **Erreurs d'action** : chaque action en échec affiche un message à côté de l'action, jamais
       une page blanche ni une erreur seulement dans la console.
 - [ ] **Confirmations** : toute suppression passe par `ConfirmPopover`, jamais par une boîte de

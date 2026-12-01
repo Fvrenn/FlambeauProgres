@@ -35,7 +35,10 @@ import {
   MESSAGE_REVALIDATION_REFUSEE,
 } from "@/lib/justification";
 import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";
-import { messageRefusValidation } from "@/lib/roles";
+import {
+  MESSAGE_PAS_REFERENT_ETAPE_2,
+  messageRefusValidation,
+} from "@/lib/roles";
 import {
   EtapeService,
   MESSAGE_ETAPE_INTROUVABLE,
@@ -592,15 +595,34 @@ describe("validation d'une étape", () => {
       expect(result.success).toBe(true);
     });
 
-    it("exige une assignation de la commission sur une étape 2", async () => {
-      etapeEnBase("ETAPE2", false);
+    it.each(["COMMISSION_FORMATION", "COORDINATEUR_NATIONAL"] as const)(
+      "ADR-0001 ligne 45 : %s non assigné lit l'étape 2 mais ne peut pas la valider, avec le texte « pas référent » de l'écran",
+      async (role) => {
+        etapeEnBase("ETAPE2", false);
+
+        const result = await EtapeService.validerEtape2({
+          ...validation,
+          valideur: { id: "u1", role },
+        });
+
+        expect(result).toEqual({
+          success: false,
+          error: MESSAGE_PAS_REFERENT_ETAPE_2,
+        });
+        expect(db.chefEtapeStatut.updateMany).not.toHaveBeenCalled();
+        expect(prevenirDe).not.toHaveBeenCalled();
+      },
+    );
+
+    it("ADR-0001 ligne 4 : la Commission assignée à l'étape 2 la valide toujours", async () => {
+      etapeEnBase("ETAPE2", true);
 
       const result = await EtapeService.validerEtape2({
         ...validation,
         valideur: { id: "cf1", role: "COMMISSION_FORMATION" },
       });
 
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
 
     it("ADR-0001 ligne 15 : refuse de valider sa propre étape", async () => {

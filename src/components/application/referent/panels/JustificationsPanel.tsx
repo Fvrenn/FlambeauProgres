@@ -1,6 +1,9 @@
 "use client";
 
-import type { JustificationSuivie } from "@/types";
+import type {
+  JustificationSuivie,
+  JustificationSuivieAvecDroits,
+} from "@/types";
 
 import React from "react";
 import { Chip } from "@heroui/react";
@@ -63,8 +66,8 @@ const CHIPS_SUIVI: Record<
 
 interface JustificationsPanelProps {
   liste: ListeJustifications;
-  justifications: JustificationSuivie[];
-  onJustificationClick: (justification: JustificationSuivie) => void;
+  justifications: JustificationSuivieAvecDroits[];
+  onJustificationClick: (justification: JustificationSuivieAvecDroits) => void;
 }
 
 export default function JustificationsPanel({

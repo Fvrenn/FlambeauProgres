@@ -356,6 +356,24 @@ describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, c
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it("ADR-0001 ligne 42 : une Étape 2 sans référent ne prévient pas la Commission, même si elle peut l'ouvrir en lecture seule : personne n'est prévenu et rien ne lève, donc le chef n'est pas bloqué", async () => {
+    const { envoyer, envoyes } = creerBoiteEnvoi();
+
+    db.etapeReferent.findMany.mockResolvedValue([] as never);
+    db.user.findMany.mockResolvedValue([
+      { id: "cf1", email: "cf@x.fr" },
+    ] as never);
+
+    await expect(
+      prevenir(justificationSoumise, envoyer),
+    ).resolves.toBeUndefined();
+
+    expect(db.user.findMany).not.toHaveBeenCalled();
+    expect(db.notification.createMany).not.toHaveBeenCalled();
+    expect(envoyes).toEqual([]);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("ADR-0004 cas 2 : une Étape 3 sans aucun membre de la Commission ne prévient personne et ne lève rien", async () => {
     const { envoyer, envoyes } = creerBoiteEnvoi();
 

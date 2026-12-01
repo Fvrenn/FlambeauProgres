@@ -50,9 +50,10 @@ l'ADR-0001 vient de fermer.
 La règle 2 vaut pour **les trois sortes de lignes** d'Étape 2 du suivi : une justification à évaluer, une
 justification en attente du chef, un dossier complet. Elles restent **visibles** pour la Commission et la
 Coordination, qui font ainsi le point sur ce qui n'est pas encore validé : c'est voulu (séance de la zone 4).
-Elles n'ont **pas de lien** tant que l'ouverture en lecture seule n'existe pas (ADR-0001, « Lecture seule
-d'une Étape 2 par la Commission et la Coordination ») ; ce chantier ajoute le lien sans changer cette règle.
-Voir une ligne ne fait de personne un destinataire (règle 1) ni un évaluateur (ADR-0001).
+Chacune a un **lien vers l'espace Référent** depuis que l'ouverture en lecture seule existe (ADR-0001,
+« Lecture seule d'une Étape 2 par la Commission et la Coordination », construite le 01/12/2026) : le
+dashboard de l'étape ou la page du dossier, où elles se lisent sans pouvoir être traitées. Voir une ligne
+ne fait de personne un destinataire (règle 1) ni un évaluateur (ADR-0001).
 
 ## Cas à tester (zone 3)
 
@@ -64,4 +65,4 @@ Voir une ligne ne fait de personne un destinataire (règle 1) ni un évaluateur 
 | 4 | une étape sans destinataire existe | elle apparaît dans l'alerte de `/admin/dashboard` |
 | 5 | toutes les étapes pourvues | aucune alerte affichée |
 | 6 | Étape 3 dont il ne reste qu'une ligne d'assignation héritée, Commission vide (ADR-0006 ligne 26) | elle apparaît dans l'alerte : une Étape 3 n'a pas d'assignation, la ligne n'est pas lue |
-| 7 | Étape 2 avec une justification à évaluer, une en attente du chef et un dossier complet, dans le suivi de la Commission ou de la Coordination | les trois lignes sont présentes, sans lien (testé dans `lib/suivi.test.ts` et `services/suivi-espace.service.test.ts`, zone 4) |
+| 7 | Étape 2 avec une justification à évaluer, une en attente du chef et un dossier complet, dans le suivi de la Commission ou de la Coordination | les trois lignes sont présentes, avec un lien vers l'espace Référent (testé dans `lib/suivi.test.ts` et `services/suivi-espace.service.test.ts` ; elles n'en avaient pas avant l'ouverture en lecture seule) |

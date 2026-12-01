@@ -30,7 +30,10 @@ import {
   MESSAGE_DOSSIER_INCOMPLET,
   MESSAGE_REVALIDATION_REFUSEE,
 } from "@/lib/justification";
-import { messageRefusValidation } from "@/lib/roles";
+import {
+  MESSAGE_PAS_REFERENT_ETAPE_2,
+  messageRefusValidation,
+} from "@/lib/roles";
 import { USER_RESUME_SELECT } from "@/services/user.service";
 import {
   JUSTIFICATION_SUIVIE_INCLUDE,
@@ -300,6 +303,58 @@ describe("ReferentService.chargerDossier — contenu du dossier", () => {
       MESSAGE_AUTO_VALIDATION,
     );
   });
+
+  it("ADR-0001 ligne 44 : sur sa propre étape, la page dit qu'un autre encadrant doit valider, avec le texte du refus du serveur", async () => {
+    lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
+    db.user.findUnique.mockResolvedValue({ id: "ref1" } as never);
+
+    const dossier = await ReferentService.chargerDossier({
+      ...demande,
+      chefId: "ref1",
+    });
+
+    expect(dossier.success && dossier.data.refusValidation).toBe(
+      MESSAGE_AUTO_VALIDATION,
+    );
+  });
+
+  const lecteursEnLectureSeule = [
+    { ligne: 38, acteur: { id: "cf1", role: "COMMISSION_FORMATION" } },
+    { ligne: 39, acteur: { id: "cn1", role: "COORDINATEUR_NATIONAL" } },
+  ] as const;
+
+  it.each(lecteursEnLectureSeule)(
+    "ADR-0001 ligne $ligne : $acteur.role non assigné ouvre le dossier d'une Étape 2, sans pouvoir le valider",
+    async ({ acteur }) => {
+      etapeEnBase("ETAPE2", false);
+      lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
+
+      const dossier = await ReferentService.chargerDossier({
+        ...demande,
+        acteur,
+      });
+
+      expect(dossier.success).toBe(true);
+      expect(dossier.success && dossier.data.peutValider).toBe(false);
+    },
+  );
+
+  it.each(lecteursEnLectureSeule)(
+    "ADR-0001 ligne 45 : sur une Étape 2 dont il n'est pas le référent, $acteur.role lit que seul le référent valide, avec le texte du refus du serveur",
+    async ({ acteur }) => {
+      etapeEnBase("ETAPE2", false);
+      lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
+
+      const dossier = await ReferentService.chargerDossier({
+        ...demande,
+        acteur,
+      });
+
+      expect(dossier.success && dossier.data.refusValidation).toBe(
+        MESSAGE_PAS_REFERENT_ETAPE_2,
+      );
+    },
+  );
 
   it("ADR-0001 ligne 16 : laisse un admin valider son propre dossier", async () => {
     lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });

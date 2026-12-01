@@ -39,6 +39,7 @@ import {
   MESSAGE_AUTO_EVALUATION_ANNULER,
   MESSAGE_AUTO_EVALUATION_VALIDER,
 } from "@/lib/justification";
+import { MESSAGE_PAS_REFERENT_ETAPE_2 } from "@/lib/roles";
 import { peutOuvrirJustification } from "@/services/acces.service";
 import {
   DiscussionService,
@@ -1163,5 +1164,121 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
       expect.stringContaining("DOSSIER_A_VALIDER, chef c1, étape e3"),
       panne,
     );
+  });
+});
+
+describe("lecture seule d'une Étape 2 par la Commission et la Coordination (ADR-0001, lignes 40, 41, 43 et 45, avec le vrai prédicat d'ouverture)", () => {
+  const justificationEtape2 = {
+    id: "j1",
+    chefId: "c1",
+    etapeId: "e2",
+    statut: "SOUMISE",
+    objectif: { code: "G8", description: "desc", type: "REALISATION" },
+    etape: { name: "Cuisine", niveau: 2, type: "ETAPE2" },
+    chef: { id: "c1", name: "Chef", email: "chef@x.fr" },
+    messages: [{ id: "m1" }],
+  };
+  const lecteurs = [
+    { id: "cf1", role: "COMMISSION_FORMATION", nom: "Commission" },
+    { id: "cn1", role: "COORDINATEUR_NATIONAL", nom: "Coordination" },
+  ] as const;
+
+  beforeEach(async () => {
+    const reel = await vi.importActual<
+      typeof import("@/services/acces.service")
+    >("@/services/acces.service");
+
+    canAccess.mockImplementation(reel.peutOuvrirJustification);
+    justificationEnBase(justificationEtape2 as never);
+    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+  });
+
+  it.each(lecteurs)(
+    "ADR-0001 ligne 40 : $role non assigné lit le fil d'une justification d'Étape 2",
+    async ({ id, role }) => {
+      const result = await DiscussionService.getThread(id, role, "j1");
+
+      expect(result.success).toBe(true);
+      expect(result.success && result.data.messages).toHaveLength(1);
+    },
+  );
+
+  it.each(lecteurs)(
+    "ADR-0001 ligne 41 : $role non assigné ne peut pas écrire dans ce fil, le refus dit que seul le référent évalue",
+    async ({ id, role, nom }) => {
+      const result = await DiscussionService.postMessage({
+        viewerId: id,
+        viewerRole: role,
+        authorName: nom,
+        justificationId: "j1",
+        contenu: "oui",
+      });
+
+      expect(result).toEqual({
+        success: false,
+        error: MESSAGE_PAS_REFERENT_ETAPE_2,
+      });
+      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(db.message.create).not.toHaveBeenCalled();
+      expect(prevenirDe).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(lecteurs)(
+    "ADR-0001 ligne 45 : $role non assigné ne peut ni valider ni annuler la validation d'une réalisation d'Étape 2, avec le même texte que l'écran",
+    async ({ id, role, nom }) => {
+      const validation = await DiscussionService.validateRealisation({
+        referentId: id,
+        referentName: nom,
+        referentRole: role,
+        justificationId: "j1",
+      });
+      const annulation = await DiscussionService.annulerValidation({
+        referentId: id,
+        referentRole: role,
+        justificationId: "j1",
+      });
+
+      expect(validation).toEqual({
+        success: false,
+        error: MESSAGE_PAS_REFERENT_ETAPE_2,
+      });
+      expect(annulation).toEqual({
+        success: false,
+        error: MESSAGE_PAS_REFERENT_ETAPE_2,
+      });
+      expect(db.$transaction).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ADR-0001 ligne 4 : la Commission assignée à cette Étape 2 écrit toujours dans le fil", async () => {
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.postMessage({
+      viewerId: "cf1",
+      viewerRole: "COMMISSION_FORMATION",
+      authorName: "Commission",
+      justificationId: "j1",
+      contenu: "peux-tu préciser ?",
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("ADR-0001 ligne 43 : la Commission assignée qui évalue son propre travail lit le texte qui renvoie à un autre encadrant", async () => {
+    justificationEnBase({ ...justificationEtape2, chefId: "cf1" } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.validateRealisation({
+      referentId: "cf1",
+      referentName: "Commission",
+      referentRole: "COMMISSION_FORMATION",
+      justificationId: "j1",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_AUTO_EVALUATION_VALIDER,
+    });
   });
 });

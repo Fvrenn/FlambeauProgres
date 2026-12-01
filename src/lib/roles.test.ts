@@ -12,6 +12,7 @@ import {
   estEtape3,
   estReferentDOffice,
   etapeSeGereParAssignation,
+  MESSAGE_PAS_REFERENT_ETAPE_2,
   messageRefusEvaluation,
   messageRefusValidation,
   peutEvaluerEtape3,
@@ -19,7 +20,6 @@ import {
   peutGererRemises,
   peutTraiterDossierDe,
   peutValiderEtape3,
-  peutTraiterSonPropreDossier,
 } from "@/lib/roles";
 
 describe("estAdmin / estEncadrant", () => {
@@ -145,22 +145,6 @@ describe("peutEvaluerEtape3 / peutValiderEtape3", () => {
   });
 });
 
-describe("peutTraiterSonPropreDossier", () => {
-  it("n'est permis qu'à l'admin", () => {
-    expect(peutTraiterSonPropreDossier("ADMIN")).toBe(true);
-
-    for (const role of [
-      "CHEF",
-      "REFERENT",
-      "COMMISSION_FORMATION",
-      "COORDINATEUR_NATIONAL",
-      undefined,
-    ] as const) {
-      expect(peutTraiterSonPropreDossier(role)).toBe(false);
-    }
-  });
-});
-
 describe("peutTraiterDossierDe", () => {
   it("ADR-0001 ligne 15 : interdit d'évaluer ou de valider son propre dossier", () => {
     for (const role of [
@@ -188,13 +172,12 @@ describe("messages de refus", () => {
     expect(messageRefusValidation("ETAPE3")).toContain("Coordinateur National");
   });
 
-  it("renvoient à l'assignation pour une Étape 2", () => {
-    expect(messageRefusEvaluation("ETAPE2")).toBe(
-      "Vous n'êtes pas référent de cette étape",
+  it("ADR-0001 ligne 45 : renvoient, pour une Étape 2, le même texte qui dit que seul son référent l'évalue et la valide", () => {
+    expect(MESSAGE_PAS_REFERENT_ETAPE_2).toBe(
+      "Vous n'êtes pas référent de cette étape : seul son référent l'évalue et la valide.",
     );
-    expect(messageRefusValidation("ETAPE2")).toBe(
-      "Vous n'êtes pas référent de cette étape",
-    );
+    expect(messageRefusEvaluation("ETAPE2")).toBe(MESSAGE_PAS_REFERENT_ETAPE_2);
+    expect(messageRefusValidation("ETAPE2")).toBe(MESSAGE_PAS_REFERENT_ETAPE_2);
   });
 });
 

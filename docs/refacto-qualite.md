@@ -2248,7 +2248,94 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       d'ouvrir en lecture seule, *écrire dans le fil* qui exige le droit d'évaluer, le lien des lignes d'Étape 2
       du suivi (`ouvrable` suit alors le droit), et `refusEvaluation` calculé côté serveur pour
       `ReferentValidationModal` et `DiscussionThread`, ce qui ferme l'écart du §1 du guide pour cette modale.
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+      **Code et tests faits le 01/12/2026 ; passe manuelle à faire avant de cocher la case** (règle 9 : les
+      cases de `docs/fonctionnalites.md` §2.5, §2.2, §2.3, §3.3, §4.1 et §6, avec un compte `COMMISSION_FORMATION`,
+      un `COORDINATEUR_NATIONAL` et un `REFERENT` non assignés).
+
+      ✅ Fait (code) — **Quoi.** La Commission et la Coordination **ouvrent n'importe quelle Étape 2, sans
+      assignation, en lecture seule** : dossier, fil de chaque justification, fichiers joints. Évaluer, valider et
+      écrire dans le fil restent au référent assigné et à l'admin (le chef propriétaire écrit toujours dans son
+      fil). Chaque absence du bouton « Valider » ou du champ de message est expliquée à l'écran par **le texte du
+      refus du serveur**, calculé côté serveur : plus aucun composant ne compare `chefId` à `viewer.id`, l'écart du §1
+      du guide pour `ReferentValidationModal` est fermé (ligne retirée).
+
+      **Où.**
+      - `lib/roles.ts` : `droitsSelonRole` (Étape 2 : `peutOuvrir` = référent de l'étape **ou** la condition que
+        l'Étape 3 utilisait déjà, désormais nommée `peutConsulterTousLesDossiers`) ; `MESSAGE_PAS_REFERENT_ETAPE_2`
+        (ligne 45), renvoyé par `messageRefusEvaluation` **et** `messageRefusValidation`.
+      - `lib/justification.ts` : fins de phrase de `MESSAGE_AUTO_EVALUATION_VALIDER` (ligne 43) et
+        `MESSAGE_AUTO_VALIDATION` (ligne 44) ; `refusDeEvaluation({ type, aLeDroit, peutTraiterCeChef })` (même
+        priorité que `refusDeValidation` : le droit, puis son propre travail) ; `peutEcrireDansLeFil` (un seul
+        prédicat pour l'écran et pour `postMessage`) ; `buildJustificationAvecDroits(justification, { acteur, type,
+        aLeDroit })` qui ajoute `peutEcrire`, `peutValider` et `refusEvaluation` (`""` quand rien n'est refusé, comme
+        `refusValidation` du dossier).
+      - `services/discussion.service.ts` : `validateRealisation` appelle `refusDeEvaluation`, la **même fonction**
+        que les pages ; `postMessage` passe par `peutEcrireDansLeFil`. Le contrôle d'évaluateur de `postMessage`
+        est ce qui tient « lire n'est pas écrire » (ligne 41) ; vérifié par mutation (contrôle retiré, la ligne 41
+        échoue).
+      - `lib/suivi.ts` : `ouvrable` disparaît, `LigneAttente.lien` n'est plus nullable. Une ligne d'Étape 2 ouvre
+        l'**espace Référent** quel que soit l'espace du lecteur (`/commission/evaluations` et `/commission/dossier`
+        ne servent que l'Étape 3) ; une ligne d'Étape 3 garde l'espace du lecteur. `EnAttente.tsx` n'a plus de cas
+        « sans bouton ».
+      - Pages `referent/dashboard`, `commission/evaluations`, `coordination/validations` : chaque justification
+        (listes et `justificationCiblee`) passe par `buildJustificationAvecDroits`. `DiscussionViewer` perd
+        `peutTraiterSonPropreDossier` (et `roles.ts` ne l'exporte plus), `ReferentDashboardClient` et
+        `ReferentValidationModal` perdent `peutEvaluer` ;
+        `DiscussionThread` reçoit `refusEvaluation` et n'écrit plus « Lecture seule : l'évaluation revient à la
+        commission Formation ». Type `JustificationSuivieAvecDroits` (`types/index.ts`).
+      - Tests : `test/cas-droits-etape.ts` (lignes 38 et 39 à la place des lignes 5 et 7, lues par `roles.test.ts`,
+        `acces.service.test.ts` et `referent.service.test.ts`), `acces.service.test.ts` (ligne 40),
+        `app/api/files/[id]/route.test.ts` (nouveau : le fichier joint, ligne 40),
+        `app/(app)/(referent)/referent/dashboard/page.test.ts` (nouveau : la page, seul endroit où le droit d'ouvrir
+        rencontre l'écran ; lignes 43 et 45, mutation vérifiée), `discussion.service.test.ts` (lignes 40, 41, 43, 45,
+        avec le **vrai** `peutOuvrirJustification`), `etape.service.test.ts` (ligne 45),
+        `referent.service.test.ts` (lignes 44, 45), `prevenir.service.test.ts` (ligne 42, avec un membre de la
+        Commission présent), `justification.test.ts` (lignes 43 à 45, `peutEcrireDansLeFil`), `roles.test.ts`
+        (ligne 45), `suivi.test.ts` (lignes 38 et 39 : liens), `suivi-espace.service.test.ts` (ADR-0004 cas 7).
+        Les anciens tests des lignes 5, 7 et 29 sont **remplacés**, pas ajoutés : aucun titre ne les porte plus.
+
+      **Décisions qui s'appliquent à la suite.**
+      - Le droit d'**ouvrir** n'est plus le droit d'**évaluer** sur une Étape 2 : tout appelant de
+        `droits.peutOuvrir` qui veut dire « peut agir » est un bogue. Les trois appelants actuels (`chargerDossier`,
+        le dashboard référent, `peutOuvrirJustification`) lisent seulement.
+      - Un texte qui explique un refus est **calculé par la fonction qui refuse** (`refusEvaluation`,
+        `refusDeValidation`) et passé au composant : un composant n'écrit aucune phrase de refus.
+      - L'ADR-0004 (cas 7) change de sens : les lignes d'une Étape 2 du suivi de la Commission et de la
+        Coordination **ont** un lien.
+
+      **Changements visibles voulus (règle 1), à vérifier à la main.**
+      1. La Commission et la Coordination ouvrent une Étape 2 (suivi, fil, fichier joint, dossier) en lecture seule.
+         Le titre du dashboard référent dit « …de cette étape, en lecture seule » pour elles.
+      2. Textes de refus : « …votre propre travail » et « …votre propre étape » finissent par « : un autre
+         encadrant doit le faire à votre place. » ; le refus d'un non-référent d'Étape 2 devient « Vous n'êtes pas
+         référent de cette étape : seul son référent l'évalue et la valide. » (écran **et** serveur).
+      3. **Hors de la lettre de l'ADR** : dans le fil d'une Étape 3 lu par le Coordinateur National,
+         « Lecture seule : l'évaluation revient à la commission Formation » devient le texte du refus du serveur
+         (« Seuls la commission Formation et un administrateur évaluent les compétences et réalisations de l'étape 3 »).
+         Pour un `ADMIN` dans l'espace Coordination (en lecture seule, comme avant), ce texte dit qu'« un
+         administrateur évalue » : vrai, dans l'espace Commission.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille de droits ; deux MOYEN, traités.** (1) « Qui
+      peut écrire dans le fil » était écrit deux fois (`postMessage` et l'écran) : un seul prédicat,
+      `peutEcrireDansLeFil`. (2) `aLeDroit: false` de la page Coordination : décision laissée ouverte ci-dessous, et
+      écrite dans l'ADR-0001. MINEUR corrigés : `peutValider` calculé côté serveur au lieu d'être déduit de
+      `refusEvaluation === null` ; `refusEvaluation` vaut `""` plutôt que `null` ; `refusDeEvaluation` /
+      `buildJustificationAvecDroits` (même mot que `refusDeValidation`, préfixe du guide) ; `peutTraiterSonPropreDossier`
+      n'est plus exporté ; titres de tests « ADR-0001 ligne N : » ; doublons de tests retirés ; test de la page
+      `referent/dashboard` ajouté ; description du dashboard en lecture seule ; paramètre qui masquait `justification`.
+      **Laissés :** la case reste `[ ]` (passe manuelle) ; l'erreur `set-state-in-effect` de
+      `ReferentDashboardClient.tsx` est celle de la zone 7 ; la phrase de l'ADR « pas de rendu de page en test » (ligne 21,
+      `/referent/suivi`) est plus large que la réalité et n'est pas touchée.
+
+      **Restent ouverts.**
+      - **L'admin dans l'espace Coordination** lit le fil d'une Étape 3 en lecture seule (la page ne propose pas
+        l'évaluation, comme avant), alors que le serveur l'accepterait : décision à confirmer (écrite dans l'ADR-0001).
+      - Sur une réalisation déjà validée, la Commission non assignée lit « fil clôturé » avant « pas référent » :
+        `postMessage` contrôle la clôture avant le droit d'écrire ; pas de fuite, ordre différent de `refusDeEvaluation`.
+      - La barre latérale d'un membre de la Commission ou de la Coordination qui arrive en `/referent/...` est
+        celle de la vue Référent (sans étape suivie) ; pas modifiée ici.
+      - Règles de guide à proposer (non appliquées) : un texte de refus affiché et renvoyé par **une seule fonction
+        pure** (déjà proposée par la relecture de la zone 4) ; un droit « ouvrir » n'implique jamais « agir ».
 
 ---
 

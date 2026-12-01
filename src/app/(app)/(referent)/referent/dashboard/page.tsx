@@ -1,9 +1,12 @@
+import type { JustificationSuivie } from "@/types";
+
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
 import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { EtatVide } from "@/components/ui";
 import { exigerRole } from "@/lib/auth-guards";
-import { peutTraiterSonPropreDossier, ROLES_ENCADRANT } from "@/lib/roles";
+import { buildJustificationAvecDroits } from "@/lib/justification";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 import { droitsSurEtapeDeType } from "@/services/acces.service";
 import { NotificationService } from "@/services/notification.service";
 import { ReferentService } from "@/services/referent.service";
@@ -35,6 +38,12 @@ export default async function ReferentDashboardPage({
     return <EtatVide message="Vous ne suivez pas cette étape." />;
   }
 
+  const avecDroits = (justificationSuivie: JustificationSuivie) =>
+    buildJustificationAvecDroits(justificationSuivie, {
+      acteur: user,
+      type: "ETAPE2",
+      aLeDroit: droits.peutEvaluer,
+    });
   const [
     { dossiersAValider, justificationsAValider, justificationsEnAttente },
     signature,
@@ -52,20 +61,20 @@ export default async function ReferentDashboardPage({
       <RafraichissementArrierePlan />
       <RafraichissementSurNotification signature={signature} />
       <ReferentDashboardClient
-        description="Justifications et dossiers complets de vos chefs à traiter."
+        description={
+          droits.peutEvaluer
+            ? "Justifications et dossiers complets de vos chefs à traiter."
+            : "Justifications et dossiers complets de cette étape, en lecture seule."
+        }
         dossiersAValider={dossiersAValider}
         espace="referent"
-        justificationCiblee={justificationCiblee}
-        justificationsAValider={justificationsAValider}
-        justificationsEnAttente={justificationsEnAttente}
-        peutEvaluer={droits.peutEvaluer}
+        justificationCiblee={
+          justificationCiblee && avecDroits(justificationCiblee)
+        }
+        justificationsAValider={justificationsAValider.map(avecDroits)}
+        justificationsEnAttente={justificationsEnAttente.map(avecDroits)}
         titre="Dashboard Référent"
-        viewer={{
-          id: user.id,
-          name: user.name,
-          image: user.image ?? null,
-          peutTraiterSonPropreDossier: peutTraiterSonPropreDossier(user.role),
-        }}
+        viewer={{ id: user.id, name: user.name, image: user.image ?? null }}
       />
     </>
   );

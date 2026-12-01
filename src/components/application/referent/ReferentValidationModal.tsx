@@ -1,6 +1,7 @@
 "use client";
 
 import type { TypeObjectif } from "@prisma/client";
+import type { DroitsSurLeFil } from "@/types";
 
 import { useEffect } from "react";
 import Link from "next/link";
@@ -27,14 +28,13 @@ export type ReferentThreadJustification = {
   etapeId: string;
   chef: { name: string; email: string; image: string | null };
   objectif: { code: string; description: string; type: TypeObjectif };
-};
+} & DroitsSurLeFil;
 
 interface ReferentValidationModalProps {
   isOpen: boolean;
   onOpenChange: () => void;
   justification: ReferentThreadJustification | null;
   viewer: DiscussionViewer;
-  peutEvaluer: boolean;
   espace: EspaceSuivi;
 }
 
@@ -43,7 +43,6 @@ export default function ReferentValidationModal({
   onOpenChange,
   justification,
   viewer,
-  peutEvaluer,
   espace,
 }: ReferentValidationModalProps) {
   useEffect(() => {
@@ -53,8 +52,6 @@ export default function ReferentValidationModal({
   }, [isOpen, justification]);
 
   if (!justification) return null;
-
-  const estSonPropreTravail = justification.chefId === viewer?.id;
 
   return (
     <Modal
@@ -107,12 +104,9 @@ export default function ReferentValidationModal({
               description: justification.objectif.description,
               type: justification.objectif.type,
             }}
-            peutEcrire={peutEvaluer}
-            peutValider={
-              peutEvaluer &&
-              (!estSonPropreTravail ||
-                Boolean(viewer?.peutTraiterSonPropreDossier))
-            }
+            peutEcrire={justification.peutEcrire}
+            peutValider={justification.peutValider}
+            refusEvaluation={justification.refusEvaluation}
             viewer={viewer}
           />
         </ModalBody>

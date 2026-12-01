@@ -61,6 +61,15 @@ export type JustificationSuivie = Prisma.JustificationGetPayload<{
   include: typeof JUSTIFICATION_SUIVIE_INCLUDE;
 }>;
 
+export type DroitsSurLeFil = {
+  peutEcrire: boolean;
+  peutValider: boolean;
+  refusEvaluation: string;
+};
+
+export type JustificationSuivieAvecDroits = JustificationSuivie &
+  DroitsSurLeFil;
+
 export type ServiceResult<T = void> =
   | ([T] extends [void] ? { success: true } : { success: true; data: T })
   | { success: false; error: string };

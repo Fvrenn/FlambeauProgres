@@ -4,13 +4,17 @@ import { describe, it, expect } from "vitest";
 
 import {
   aCommenceAValider,
+  buildJustificationAvecDroits,
   chefsAyantToutValide,
   creerIdTemporaire,
   estAValider,
   estIdTemporaire,
+  MESSAGE_AUTO_EVALUATION_VALIDER,
   MESSAGE_AUTO_VALIDATION,
   MESSAGE_DOSSIER_INCOMPLET,
   MESSAGE_REVALIDATION_REFUSEE,
+  peutEcrireDansLeFil,
+  refusDeEvaluation,
   refusDeValidation,
   estJustificationValidante,
   estJustificationValidee,
@@ -18,7 +22,11 @@ import {
   statutValidant,
   suiviReferent,
 } from "@/lib/justification";
-import { messageRefusValidation } from "@/lib/roles";
+import {
+  MESSAGE_PAS_REFERENT_ETAPE_2,
+  messageRefusEvaluation,
+  messageRefusValidation,
+} from "@/lib/roles";
 
 const total = { competences: 2, realisations: 1 };
 
@@ -266,6 +274,168 @@ describe("refusDeValidation", () => {
         etat: etats[1],
       }),
     ).toBe(MESSAGE_AUTO_VALIDATION);
+  });
+});
+
+describe("textes qui disent pourquoi on ne peut pas valider (ADR-0001, lignes 43 à 45)", () => {
+  const peutTout = {
+    type: "ETAPE2" as const,
+    aLeDroit: true,
+    peutTraiterCeChef: true,
+  };
+  const dossierAValider = { estComplet: true, estValidee: false };
+
+  it("ADR-0001 ligne 43 : son propre travail, le texte dit qu'un autre encadrant doit valider, au fil comme au refus du serveur", () => {
+    expect(MESSAGE_AUTO_EVALUATION_VALIDER).toBe(
+      "Vous ne pouvez pas valider votre propre travail : un autre encadrant doit le faire à votre place.",
+    );
+    expect(refusDeEvaluation({ ...peutTout, peutTraiterCeChef: false })).toBe(
+      MESSAGE_AUTO_EVALUATION_VALIDER,
+    );
+  });
+
+  it("ADR-0001 ligne 44 : sa propre étape, le texte dit qu'un autre encadrant doit valider, sur la page du dossier comme au refus du serveur", () => {
+    expect(MESSAGE_AUTO_VALIDATION).toBe(
+      "Vous ne pouvez pas valider votre propre étape : un autre encadrant doit le faire à votre place.",
+    );
+    expect(
+      refusDeValidation({
+        ...peutTout,
+        peutTraiterCeChef: false,
+        etat: dossierAValider,
+      }),
+    ).toBe(MESSAGE_AUTO_VALIDATION);
+  });
+
+  it("ADR-0001 ligne 45 : une Étape 2 dont on n'est pas le référent, le même texte pour le fil et pour le dossier", () => {
+    expect(refusDeEvaluation({ ...peutTout, aLeDroit: false })).toBe(
+      MESSAGE_PAS_REFERENT_ETAPE_2,
+    );
+    expect(
+      refusDeValidation({
+        ...peutTout,
+        aLeDroit: false,
+        etat: dossierAValider,
+      }),
+    ).toBe(MESSAGE_PAS_REFERENT_ETAPE_2);
+  });
+});
+
+describe("refusDeEvaluation", () => {
+  const peutTout = {
+    type: "ETAPE3" as const,
+    aLeDroit: true,
+    peutTraiterCeChef: true,
+  };
+
+  it("ne refuse rien à qui peut évaluer le travail d'un autre", () => {
+    expect(refusDeEvaluation(peutTout)).toBeNull();
+  });
+
+  it("dit d'abord que l'acteur n'a pas le droit d'évaluer cette étape, avec le texte du serveur", () => {
+    expect(
+      refusDeEvaluation({
+        ...peutTout,
+        aLeDroit: false,
+        peutTraiterCeChef: false,
+      }),
+    ).toBe(messageRefusEvaluation("ETAPE3"));
+  });
+});
+
+describe("peutEcrireDansLeFil", () => {
+  it.each([
+    [true, true, true],
+    [true, false, true],
+    [false, true, true],
+    [false, false, false],
+  ])(
+    "propriétaire : %s, droit d'évaluer : %s, écrit : %s",
+    (estProprietaire, aLeDroit, attendu) => {
+      expect(peutEcrireDansLeFil({ estProprietaire, aLeDroit })).toBe(attendu);
+    },
+  );
+});
+
+describe("buildJustificationAvecDroits", () => {
+  const acteur = { id: "u1", role: "COMMISSION_FORMATION" as const };
+  const contexte = { acteur, type: "ETAPE3" as const, aLeDroit: true };
+
+  it("garde la justification telle quelle et lui ajoute ce que l'acteur peut en faire", () => {
+    const justification = { id: "j1", chefId: "c1", statut: "SOUMISE" };
+
+    expect(buildJustificationAvecDroits(justification, contexte)).toEqual({
+      ...justification,
+      peutEcrire: true,
+      peutValider: true,
+      refusEvaluation: "",
+    });
+  });
+
+  it("ADR-0001 ligne 43 : sur son propre travail, le champ de message reste disponible mais la validation est expliquée", () => {
+    expect(
+      buildJustificationAvecDroits({ chefId: "u1" }, contexte),
+    ).toMatchObject({
+      peutEcrire: true,
+      peutValider: false,
+      refusEvaluation: MESSAGE_AUTO_EVALUATION_VALIDER,
+    });
+  });
+
+  it("ADR-0001 ligne 16 : un admin sur son propre travail peut le valider, aucun refus à lui montrer", () => {
+    expect(
+      buildJustificationAvecDroits(
+        { chefId: "u1" },
+        { ...contexte, acteur: { id: "u1", role: "ADMIN" } },
+      ),
+    ).toMatchObject({
+      peutEcrire: true,
+      peutValider: true,
+      refusEvaluation: "",
+    });
+  });
+
+  it("ADR-0001 ligne 45 : sans droit d'évaluer une Étape 2, le fil est en lecture seule et dit pourquoi", () => {
+    expect(
+      buildJustificationAvecDroits(
+        { chefId: "c1" },
+        { ...contexte, type: "ETAPE2", aLeDroit: false },
+      ),
+    ).toMatchObject({
+      peutEcrire: false,
+      peutValider: false,
+      refusEvaluation: MESSAGE_PAS_REFERENT_ETAPE_2,
+    });
+  });
+
+  it("laisse écrire le chef propriétaire même sans droit d'évaluer, comme le service du fil", () => {
+    expect(
+      buildJustificationAvecDroits(
+        { chefId: "u1" },
+        { ...contexte, type: "ETAPE2", aLeDroit: false },
+      ),
+    ).toMatchObject({
+      peutEcrire: true,
+      peutValider: false,
+      refusEvaluation: MESSAGE_PAS_REFERENT_ETAPE_2,
+    });
+  });
+
+  it("dit à la Coordination, qui lit l'Étape 3 sans l'évaluer, le texte du refus du serveur", () => {
+    expect(
+      buildJustificationAvecDroits(
+        { chefId: "c1" },
+        {
+          acteur: { id: "cn1", role: "COORDINATEUR_NATIONAL" },
+          type: "ETAPE3",
+          aLeDroit: false,
+        },
+      ),
+    ).toMatchObject({
+      peutEcrire: false,
+      peutValider: false,
+      refusEvaluation: messageRefusEvaluation("ETAPE3"),
+    });
   });
 });
 

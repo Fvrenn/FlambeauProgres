@@ -166,7 +166,7 @@ describe("peutOuvrirJustification", () => {
     ).toBe(true);
   });
 
-  it("ADR-0001 ligne 29 : exige une assignation de la Commission et du Coordinateur sur une Étape 2", async () => {
+  it("ADR-0001 ligne 40 : ouvre une Étape 2 à la Commission et au Coordinateur, sans assignation (remplace la ligne 29)", async () => {
     justificationDe("autre", "ETAPE2");
     db.etapeReferent.findFirst.mockResolvedValue(null as never);
 
@@ -175,13 +175,13 @@ describe("peutOuvrirJustification", () => {
         { id: "cf1", role: "COMMISSION_FORMATION" },
         "j1",
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       await peutOuvrirJustification(
         { id: "cn1", role: "COORDINATEUR_NATIONAL" },
         "j1",
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("ADR-0001 ligne 30 : ouvre une Étape 3 à la Commission, au Coordinateur et à l'admin, sans assignation", async () => {

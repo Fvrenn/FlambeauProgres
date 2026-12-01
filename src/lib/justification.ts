@@ -1,8 +1,15 @@
-import type { StatutJustification, TypeObjectif } from "@prisma/client";
+import type {
+  StatutJustification,
+  TypeEtape,
+  TypeObjectif,
+} from "@prisma/client";
+import type { Acteur, DroitsSurLeFil } from "@/types";
 
 import {
   competenceSoumiseAEvaluation,
+  messageRefusEvaluation,
   messageRefusValidation,
+  peutTraiterDossierDe,
   type TypeEtapeAObtenir,
 } from "@/lib/roles";
 
@@ -12,10 +19,10 @@ export const MESSAGE_DOSSIER_INCOMPLET =
   "Toutes les compétences et réalisations doivent être validées avant de valider l'étape";
 
 export const MESSAGE_AUTO_VALIDATION =
-  "Vous ne pouvez pas valider votre propre étape";
+  "Vous ne pouvez pas valider votre propre étape : un autre encadrant doit le faire à votre place.";
 
 export const MESSAGE_AUTO_EVALUATION_VALIDER =
-  "Vous ne pouvez pas valider votre propre travail";
+  "Vous ne pouvez pas valider votre propre travail : un autre encadrant doit le faire à votre place.";
 
 export const MESSAGE_AUTO_EVALUATION_ANNULER =
   "Vous ne pouvez pas annuler la validation de votre propre travail";
@@ -129,6 +136,53 @@ export function refusDeValidation(input: {
   return etat.estValidee
     ? MESSAGE_REVALIDATION_REFUSEE
     : MESSAGE_DOSSIER_INCOMPLET;
+}
+
+export function refusDeEvaluation(input: {
+  type: TypeEtape;
+  aLeDroit: boolean;
+  peutTraiterCeChef: boolean;
+}): string | null {
+  const { type, aLeDroit, peutTraiterCeChef } = input;
+
+  if (!aLeDroit) {
+    return messageRefusEvaluation(type);
+  }
+
+  return peutTraiterCeChef ? null : MESSAGE_AUTO_EVALUATION_VALIDER;
+}
+
+export function peutEcrireDansLeFil(input: {
+  estProprietaire: boolean;
+  aLeDroit: boolean;
+}): boolean {
+  return input.estProprietaire || input.aLeDroit;
+}
+
+export function buildJustificationAvecDroits<T extends { chefId: string }>(
+  justification: T,
+  contexte: { acteur: Acteur; type: TypeEtape; aLeDroit: boolean },
+): T & DroitsSurLeFil {
+  const { acteur, type, aLeDroit } = contexte;
+  const refus = refusDeEvaluation({
+    type,
+    aLeDroit,
+    peutTraiterCeChef: peutTraiterDossierDe(
+      acteur.role,
+      acteur.id,
+      justification.chefId,
+    ),
+  });
+
+  return {
+    ...justification,
+    peutEcrire: peutEcrireDansLeFil({
+      estProprietaire: justification.chefId === acteur.id,
+      aLeDroit,
+    }),
+    peutValider: refus === null,
+    refusEvaluation: refus ?? "",
+  };
 }
 
 type ObjectifValide = { chefId: string; type: TypeObjectif };

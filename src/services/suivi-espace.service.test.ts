@@ -106,16 +106,16 @@ describe("getSuivi", () => {
     }
   });
 
-  it("construit les liens selon l'espace demandé", async () => {
+  it("construit les liens selon l'espace demandé : l'Étape 3 dans l'espace de l'encadrement, l'Étape 2 dans l'espace Référent", async () => {
     const commission = await getSuivi({ ...demande, espace: "commission" });
 
     expect(
-      commission.lignes.map(({ etape, lien }) => [etape.id, lien !== null]),
+      commission.lignes.map(({ etape, lien }) => [etape.id, lien]),
     ).toEqual([
-      ["e2", false],
-      ["e3", true],
-      ["e2", false],
-      ["e3", true],
+      ["e2", "/referent/dashboard?etapeId=e2&justification=j1"],
+      ["e3", "/commission/evaluations?justification=j2"],
+      ["e2", "/referent/dashboard?etapeId=e2&justification=j3"],
+      ["e3", "/commission/dossier?chefId=c1&etapeId=e3"],
     ]);
   });
 

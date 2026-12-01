@@ -37,7 +37,7 @@ export type LigneAttente = {
   etape: EtapeSuivie;
   objet: string;
   jours: number | null;
-  lien: string | null;
+  lien: string;
 };
 
 type JustificationEnAttente = {
@@ -150,8 +150,8 @@ export function lignesEnAttente(
   espace: EspaceSuivi,
   maintenant: Date,
 ): LigneAttente[] {
-  const ouvrable = (etape: EtapeSuivie) =>
-    espace === "referent" || estEtape3(etape.type);
+  const espaceQuiOuvre = (etape: EtapeSuivie): EspaceSuivi =>
+    estEtape3(etape.type) ? espace : "referent";
   const jours = (depuis: Date | null) =>
     depuis ? joursDepuis(depuis, maintenant) : null;
   const justification =
@@ -163,7 +163,7 @@ export function lignesEnAttente(
       etape: j.etape,
       objet: `${j.objectif.code} - ${j.objectif.description}`,
       jours: jours(depuis(j)),
-      lien: ouvrable(j.etape) ? lienDiscussion(espace, j.etape.id, j.id) : null,
+      lien: lienDiscussion(espaceQuiOuvre(j.etape), j.etape.id, j.id),
     });
 
   return [
@@ -178,7 +178,7 @@ export function lignesEnAttente(
       etape,
       objet: "Dossier complet",
       jours: null,
-      lien: ouvrable(etape) ? lienDossier(espace, chef.id, etape.id) : null,
+      lien: lienDossier(espaceQuiOuvre(etape), chef.id, etape.id),
     })),
   ];
 }
