@@ -8,8 +8,9 @@ status: accepted
 le crée ou le met à jour, puis synchronise la progression. L'ADR-0003 a tranché le rôle : il appartient à l'app. Restait à
 dire **qui possède le reste de la fiche**, ce que retire une case décochée sur la plateforme, ce que devient une personne
 qui ne peut plus entrer, et sur quoi repose le rattachement par email. Les décisions du 01/12/2026 (séance de la zone 6 de
-`docs/refacto-qualite.md`) **figent le comportement actuel** : aucune ne change le code, elles donnent aux tests de
-`reconcilier` une règle à prouver.
+`docs/refacto-qualite.md`) **figent le comportement actuel** et donnent aux tests de `reconcilier` une règle à prouver.
+Une seule change le code : le repli par email ne garde que `wpUserId` (décisions 1 et 4), sans effet visible puisque le
+bloc de mise à jour écrit ensuite le nom.
 
 ## Les quatre décisions
 
@@ -19,8 +20,8 @@ groupe, la modale d'accueil, l'envoie d'abord à WordPress puis l'enregistre. Un
 **partout et rétroactivement** : les messages d'un dossier (`MessageBubble`), « Traité par … » et « validée par … » lisent le
 nom actuel de la personne, et ses validations passent au groupe qu'elle a maintenant (Suivi, Historique « Étapes validées par
 groupe »). Alternative écartée : garder le nom du premier jour, qu'aucun écran ne permettrait de corriger.
-Le repli par email écrivait aussi `name`, ce qui laissait croire à un écrasement qui lui serait propre : c'est le bloc de mise
-à jour qui l'écrit à chaque requête où le nom diffère. Le repli **ne garde que le rattachement du `wpUserId`**.
+Le repli par email écrit aussi `name`, ce qui laisse croire à un écrasement qui lui serait propre : c'est le bloc de mise
+à jour qui l'écrit à chaque requête où le nom diffère. Le repli **ne gardera que le rattachement du `wpUserId`**.
 
 **2. Décocher une étape sur la plateforme retire ce que la plateforme avait déclaré, jamais ce que l'app a validé.**
 
@@ -72,18 +73,20 @@ connecter, puisque son email est déjà pris par sa propre ancienne ligne.
 ## Cas à tester (zone 6)
 
 Un test par ligne, qui vérifie la **requête** envoyée à Prisma (le `data` de l'`update`, les identifiants du `deleteMany`) ;
-le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux.
+le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux. Toutes les lignes
+**passent sur le code actuel**, sauf la ligne 5 : elle s'écrit avant le changement du repli, échoue, puis passe avec lui.
 
 | # | Cas | Attendu |
 | --- | --- | --- |
 | 1 | compte reconnu par `wpUserId`, dont le nom, l'email, l'avatar et le groupe diffèrent de WordPress | un `update` qui porte ces quatre champs, **sans `role`** |
 | 2 | compte reconnu, rien ne diffère | aucune écriture sur `users` |
 | 3 | ni `wpUserId` ni email connus | un `create` avec ces quatre champs et le `wpUserId`, sans `role` (le défaut `CHEF` est prouvé par l'ADR-0003, ligne 2) |
-| 4 | email connu, ligne sans `wpUserId` | l'`update` de rattachement ne porte que `wpUserId`, sur la ligne existante |
-| 5 | email connu, ligne liée à un **autre** `wpUserId` (compte recréé) | la ligne est rattachée au nouveau `wpUserId`, avec le même identifiant de ligne |
-| 6 | session « non-membre » | redirection vers `/non-membre` ; ni `create`, ni `update`, ni synchronisation de progression |
-| 7 | aucune session | pas d'utilisateur ; aucune écriture |
-| 8 | étape décochée sur la plateforme, ligne `PLATEFORME` | la ligne est supprimée |
-| 9 | étape décochée sur la plateforme, ligne `APP`, avec ou sans remise | le `deleteMany` ne reçoit **aucun** identifiant de ligne `APP` |
-| 10 | ligne `PLATEFORME` d'une étape sans `wpValue`, hors Jalon | la ligne est conservée |
-| 11 | ligne `APP` absente de la plateforme, écriture active | elle est renvoyée à la plateforme (test existant d'`envoyerValidationsManquantes`, renommé) |
+| 4 | email connu, ligne sans `wpUserId` | la ligne existante est rattachée (même identifiant), l'`update` de rattachement ne porte jamais `role`, et la ligne porte ensuite le nom, l'avatar et le groupe de WordPress |
+| 5 | email connu, ligne sans `wpUserId`, **après** le changement du repli | le `data` du rattachement est exactement `{ wpUserId }` ; le nom vient du bloc de mise à jour |
+| 6 | email connu, ligne liée à un **autre** `wpUserId` (compte recréé) | la ligne est rattachée au nouveau `wpUserId`, avec le même identifiant de ligne |
+| 7 | session « non-membre » | redirection vers `/non-membre` ; ni `create`, ni `update`, ni synchronisation de progression |
+| 8 | aucune session | pas d'utilisateur ; aucune écriture |
+| 9 | étape décochée sur la plateforme, ligne `PLATEFORME` | la ligne est supprimée |
+| 10 | étape décochée sur la plateforme, ligne `APP`, avec ou sans remise | le `deleteMany` ne reçoit **aucun** identifiant de ligne `APP` |
+| 11 | ligne `PLATEFORME` d'une étape sans `wpValue`, hors Jalon | la ligne est conservée |
+| 12 | ligne `APP` absente de la plateforme, écriture active | elle est renvoyée à la plateforme (test existant d'`envoyerValidationsManquantes`, renommé) |

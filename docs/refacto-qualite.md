@@ -2218,6 +2218,10 @@ changent pas.
 ### Questions métier — faites le 01/12/2026
 
 - [x] **Séance de questions métier faite** (`/grill-with-docs`)
+      ✅ Fait — les quatre questions du bloc, une à la fois. Décisions écrites dans
+      `docs/adr/0008-identite-et-rattachement-des-comptes.md` (nouveau, 12 cas à tester), terme « Membre » ajouté à
+      `GLOSSARY.md`, ce bloc mis à jour. Aucun code touché. Un point reste à confirmer hors dépôt : la plateforme
+      refuse-t-elle bien deux comptes avec le même email (décision 4).
 
 Les quatre questions sont tranchées. Tout est consigné dans
 l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
@@ -2238,7 +2242,7 @@ l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
 
 « Qui est propriétaire du rôle, WordPress ou l'app ? » est **déjà tranchée** par
 l'[ADR-0003](./adr/0003-proprietaire-du-role.md) : l'app est seule propriétaire, et
-`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR et les 11 de l'ADR-0008
+`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR et les 12 de l'ADR-0008
 sont à écrire dans cette zone, avec le reste de `reconcilier`.
 
 > ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
@@ -2264,8 +2268,8 @@ sont à écrire dans cette zone, avec le reste de `reconcilier`.
 - `services/wp-progression.service.ts` : `synchroniserSiNecessaire` (`max-params`, 4 arguments) et
   `envoyerValidationsManquantes` (`:170`, 4 arguments) → un objet typé (§3.3).
 - Le repli par email (l. 203-213) écrit `wpUserId` **et `name`**. Décidé (ADR-0008, décisions 1 et 4) : il ne
-  garde que `wpUserId`, le `name` étant déjà écrit par le bloc de mise à jour ; les lignes 4 et 5 de l'ADR-0008
-  le prouvent **avant** le changement.
+  garde que `wpUserId`, le `name` étant déjà écrit par le bloc de mise à jour. La ligne 4 de l'ADR-0008 décrit le
+  comportement actuel (verte avant tout changement), la ligne 5 s'écrit avant le changement, échoue, puis passe avec lui.
 
 ### Écarts au guide corrigés
 
