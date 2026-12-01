@@ -2215,13 +2215,20 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
 branches d'écriture dans des tests**. `getUser()` reste la composition des deux : ses 44 appels ne
 changent pas.
 
+### À confirmer avant la phase 2
+
+- [ ] **Question à l'administrateur de la plateforme WordPress** (posée par le mainteneur) : « Deux comptes de la
+      plateforme peuvent-ils avoir le même email (inscription, import, plugin) ? » La décision 4 de l'ADR-0008
+      (l'email identifie la personne) en dépend. Si la réponse est oui, elle tombe : le rattachement par email est à
+      revoir **avant** d'écrire `reconcilier`. Réponse : _à renseigner_.
+
 ### Questions métier — faites le 01/12/2026
 
 - [x] **Séance de questions métier faite** (`/grill-with-docs`)
       ✅ Fait — les quatre questions du bloc, une à la fois. Décisions écrites dans
-      `docs/adr/0008-identite-et-rattachement-des-comptes.md` (nouveau, 12 cas à tester), terme « Membre » ajouté à
-      `GLOSSARY.md`, ce bloc mis à jour. Aucun code touché. Un point reste à confirmer hors dépôt : la plateforme
-      refuse-t-elle bien deux comptes avec le même email (décision 4).
+      `docs/adr/0008-identite-et-rattachement-des-comptes.md` (nouveau, 5 décisions, 13 cas à tester), terme
+      « Membre » ajouté à `GLOSSARY.md`, ce bloc mis à jour, `docs/rgpd-comptes.md` créé pour le travail futur. Aucun
+      code touché. Un point reste à confirmer hors dépôt : voir « À confirmer avant la phase 2 » ci-dessus.
 
 Les quatre questions sont tranchées. Tout est consigné dans
 l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
@@ -2239,10 +2246,12 @@ l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
 4. **Deux comptes WordPress avec le même email sont impossibles** (à confirmer auprès de l'administrateur de la
    plateforme) : l'email identifie la personne, et le compte qui se connecte reprend la ligne qui porte son
    email, même liée à un ancien `wpUserId`.
+5. **Un email refusé ne fait jamais échouer la connexion** (ajoutée après la séance, à la demande du mainteneur) :
+   l'app garde l'ancien email, le journalise, et l'admin le voit. Voir le bug 1 et les alertes proposées plus bas.
 
 « Qui est propriétaire du rôle, WordPress ou l'app ? » est **déjà tranchée** par
 l'[ADR-0003](./adr/0003-proprietaire-du-role.md) : l'app est seule propriétaire, et
-`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR et les 12 de l'ADR-0008
+`reconcilier(profilWp)` ne doit **jamais** écrire `role`. Les 4 cas de test de cet ADR et les 13 de l'ADR-0008
 sont à écrire dans cette zone, avec le reste de `reconcilier`.
 
 > ⚠️ **Les tests de réconciliation s'écrivent AVANT tout changement.** Aujourd'hui
@@ -2270,6 +2279,9 @@ sont à écrire dans cette zone, avec le reste de `reconcilier`.
 - Le repli par email (l. 203-213) écrit `wpUserId` **et `name`**. Décidé (ADR-0008, décisions 1 et 4) : il ne
   garde que `wpUserId`, le `name` étant déjà écrit par le bloc de mise à jour. La ligne 4 de l'ADR-0008 décrit le
   comportement actuel (verte avant tout changement), la ligne 5 s'écrit avant le changement, échoue, puis passe avec lui.
+- Les alertes proposées plus bas ont pour modèle `admin/dashboard/_components/AlerteEtapesSansDestinataire.tsx`
+  (+ `.test.ts`), `AdminDashboardService.getEtapesSansDestinataire` (+ `.test.ts`) et `admin/dashboard/page.tsx`. La
+  proposition A ajoute une colonne à `users` : schéma Prisma et migration écrite à la main (règle 6).
 
 ### Écarts au guide corrigés
 
@@ -2291,13 +2303,59 @@ suivante »), §6 « Synchronisation plateforme ».
 
 ### Bugs à corriger dans cette zone
 
-Aucun bug connu — **c'est le problème** : trois branches d'écriture exécutées à chaque requête
-authentifiée, sans aucun test. Si les tests de réconciliation en révèlent un, il est noté ici puis corrigé.
+1. **Une collision d'email fait lever `getUser()`** (ADR-0008, décision 5). **Établi par lecture du code, pas par un
+   test** : si l'email d'une personne change sur WordPress pour une adresse que la ligne d'un ancien compte (conservée,
+   décision 3) porte encore, la mise à jour viole l'unicité de `users.email` (P2002) et chaque requête de cette
+   personne n'affiche que la page d'erreur. **Test d'abord** (ligne 13 de l'ADR-0008 : `prisma.user.update` rejette une
+   vraie `PrismaClientKnownRequestError` P2002) : il échoue tant que l'erreur remonte. Correction : la connexion
+   aboutit, l'ancien email est gardé, l'évènement est journalisé, l'admin le voit (alerte A ci-dessous, **forme à
+   valider avant d'implémenter**).
 
-Un cas limite relevé par la séance, **établi par lecture du code, pas par un test** : si l'email d'une personne change
-sur WordPress pour une adresse que la ligne d'un ancien compte (conservée, ADR-0008 décision 3) porte encore, la
-mise à jour viole l'unicité de `users.email` et `getUser()` lève à chaque requête. À prouver en écrivant les tests,
-puis à décider (ADR-0008, « Ce que cet ADR ne tranche pas »).
+Pour le reste, le problème est le même qu'au départ : trois branches d'écriture exécutées à chaque requête
+authentifiée, sans aucun test. Si les tests de réconciliation en révèlent un autre, il est noté ici puis corrigé.
+
+### Alertes proposées sur `/admin/dashboard`
+
+Proposées le 01/12/2026, **aucune n'est décidée**. Modèle : l'alerte de l'[ADR-0004](./adr/0004-etape-sans-destinataire.md)
+(`AlerteEtapesSansDestinataire`) : une section jaune **conditionnelle** (rien quand il n'y a pas d'anomalie), qui
+répond à une question précise, visible de tous les rôles du tableau de bord ; le lien d'action n'apparaît que pour qui
+gère l'administration (`peutGererAdministration`).
+
+**A. « L'email de N personnes n'a pas pu être mis à jour »** (bug 1 ; **à valider** avant d'implémenter)
+
+- **Donnée** : une colonne nullable `User.emailPlateformeEnConflit` (nom à valider), l'adresse que WordPress annonce et
+  que l'app n'a pas pu enregistrer. Sans elle l'admin ne peut rien voir : l'app ne lit WordPress que pour la personne
+  connectée. Posée au conflit, effacée dès que l'adresse est libre et enregistrée.
+- **Détection** : tant que `user.email !== wp.email`, une lecture cherche une autre ligne qui porte l'adresse ; la mise
+  à jour n'est tentée que si elle est libre, et une P2002 qui passerait entre-temps est attrapée de la même façon.
+  Journal (`console.error`, avec les identifiants des deux lignes) **une fois**, quand la colonne change, pas à chaque
+  requête.
+- **Texte** : titre « L'email de 2 personnes n'a pas pu être mis à jour » ; corps « La plateforme annonce une adresse
+  déjà portée par un autre compte de l'app. Ces personnes se connectent normalement, mais l'app garde l'ancienne
+  adresse, et c'est là que partent leurs emails. » ; une ligne par personne : « **Marie Martin** : l'app garde
+  marie@ancien.fr, la plateforme dit marie@neuf.fr, déjà portée par **Léa Weber** ».
+- **Qui voit quoi** : les adresses ne s'affichent qu'à qui gère l'administration ; le Coordinateur lit le tableau de
+  bord sans accéder à `/admin/users` (ADR-0005), il ne voit que les noms.
+- **Lien** « Gérer les utilisateurs » → `/admin/users` (si `peutGererAdministration`).
+- **Point ouvert** : l'alerte dit le problème, elle ne le résout pas, car l'app n'a aucun écran pour changer un email
+  (ADR-0008, décision 1). L'admin demande-t-il à la personne de reprendre une autre adresse sur la plateforme, ou
+  corrige-t-il la ligne de l'ancien compte en base ? À trancher avec la forme.
+
+**B. Référents assignés qu'on ne voit plus** (ADR-0008, décision 3 ; **le mainteneur décide à l'implémentation**)
+
+- ⚠️ **L'app ne peut pas savoir qu'un référent n'est plus membre** : la plateforme ne se lit que pour la personne
+  connectée, et un ancien membre ne se connecte plus. Elle sait seulement la dernière synchronisation,
+  `User.wpProgressionSyncAt`. L'alerte peut donc dire « ne s'est pas connecté depuis N mois », pas « n'est plus
+  membre » ; un référent en pause y figure aussi.
+- **Condition** : une personne qui a des assignations réelles (`EtapeReferent`, jamais le rôle : comme l'ADR-0004) et
+  dont `wpProgressionSyncAt` est vide ou plus ancienne que `DELAI_ABSENCE_REFERENT_MOIS` (constante nommée, valeur à
+  décider).
+- **Texte** : titre « Des référents assignés ne se sont pas connectés depuis N mois » ; corps « Ils reçoivent encore les
+  emails de leurs étapes. S'ils ont quitté le mouvement, repassez-les chefs : leurs assignations sont alors
+  retirées. » ; une ligne par référent : « **Marc Roth** : Cuisine, Nature ; dernière connexion il y a 8 mois »
+  (« aucune connexion enregistrée » quand la date est vide).
+- **Lien** « Gérer les utilisateurs » → `/admin/users` (si `peutGererAdministration`) : repasser `CHEF` est le geste
+  (ADR-0005, ligne 22).
 
 - [ ] Zone 6 terminée
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->

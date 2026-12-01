@@ -9,10 +9,11 @@ le crée ou le met à jour, puis synchronise la progression. L'ADR-0003 a tranch
 dire **qui possède le reste de la fiche**, ce que retire une case décochée sur la plateforme, ce que devient une personne
 qui ne peut plus entrer, et sur quoi repose le rattachement par email. Les décisions du 01/12/2026 (séance de la zone 6 de
 `docs/refacto-qualite.md`) **figent le comportement actuel** et donnent aux tests de `reconcilier` une règle à prouver.
-Une seule change le code : le repli par email ne garde que `wpUserId` (décisions 1 et 4), sans effet visible puisque le
-bloc de mise à jour écrit ensuite le nom.
+Deux changent le code : le repli par email ne garde que `wpUserId` (décisions 1 et 4), sans effet visible puisque le
+bloc de mise à jour écrit ensuite le nom ; et un email refusé ne fait plus échouer la connexion (décision 5, ajoutée
+le même jour, à la demande du mainteneur).
 
-## Les quatre décisions
+## Les cinq décisions
 
 **1. WordPress est propriétaire du nom, de l'email, de l'avatar et du groupe ; l'app l'est du rôle (ADR-0003).** L'app
 recopie ces quatre champs dès que l'un diffère. Aucun écran de l'app ne permet de les modifier ; le seul geste qui touche au
@@ -57,16 +58,26 @@ La ligne garde son identifiant : rôle, progression et dossiers suivent. **Le co
 écartée : ne rattacher que les lignes sans `wpUserId`. Une personne revenue avec un nouveau compte ne pourrait plus se
 connecter, puisque son email est déjà pris par sa propre ancienne ligne.
 
+**5. Un email qui ne peut pas être mis à jour ne fait jamais échouer la connexion.** Si l'adresse annoncée par WordPress
+est déjà portée par une autre ligne (par exemple celle d'un ancien compte conservé, décision 3), la mise à jour viole
+l'unicité de `users.email` : aujourd'hui `getUser()` lève à chaque requête de la personne, qui ne voit plus que la page
+d'erreur. À la place, l'app **garde l'ancien email**, **journalise** l'évènement avec les identifiants des deux lignes, et
+**l'admin le voit** sur `/admin/dashboard`. Tant que le conflit dure, les emails de l'app partent à l'ancienne adresse
+(`prevenir` écrit à l'email enregistré). Le plantage est d'abord **prouvé par un test qui échoue** (ligne 13), puis corrigé.
+La forme de l'alerte est proposée dans la zone 6 de `docs/refacto-qualite.md` ; elle est **à valider avant d'être
+implémentée**.
+
 ## Ce que cet ADR ne tranche pas
 
 - **L'effacement et l'anonymisation (RGPD).** Une chose à savoir le jour venu : `onDelete: Cascade` relie la ligne d'un
   utilisateur à ses statuts, justifications, messages et notifications. Supprimer la ligne d'un **référent** efface donc aussi
-  les messages qu'il a écrits dans les dossiers des chefs.
+  les messages qu'il a écrits dans les dossiers des chefs. Le travail futur est cadré dans `docs/rgpd-comptes.md`.
 - **La condition de la décision 4.** Si la plateforme autorisait un jour deux comptes avec le même email, deux personnes se
-  partageraient une ligne (rôle compris), chaque connexion la rendant à l'une puis à l'autre. La décision tombe alors.
-- **Une collision d'email à la mise à jour.** Si l'email d'une personne change sur WordPress pour une adresse que la ligne
-  d'un ancien compte (conservé, décision 3) porte encore, la mise à jour viole l'unicité de `users.email` et `getUser()` lève
-  à chaque requête. Établi par lecture du code, **pas par un test** : à prouver en zone 6 avant de l'appeler bug.
+  partageraient une ligne (rôle compris), chaque connexion la rendant à l'une puis à l'autre. La décision tombe alors. La
+  question est posée à l'administrateur de la plateforme par le mainteneur ; elle est inscrite en tête de la zone 6 comme
+  point à confirmer avant la phase 2.
+- **La forme de l'alerte de la décision 5**, et ce que l'admin peut faire d'un conflit d'email : l'app n'a aucun écran pour
+  changer un email (décision 1). Proposés dans la zone 6, à valider.
 - **Une liste vide venue de la plateforme** est lue comme « tout décoché » (décision 2). La règle ne distingue pas ce cas d'un
   incident côté plateforme.
 
@@ -74,7 +85,8 @@ connecter, puisque son email est déjà pris par sa propre ancienne ligne.
 
 Un test par ligne, qui vérifie la **requête** envoyée à Prisma (le `data` de l'`update`, les identifiants du `deleteMany`) ;
 le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux. Toutes les lignes
-**passent sur le code actuel**, sauf la ligne 5 : elle s'écrit avant le changement du repli, échoue, puis passe avec lui.
+**passent sur le code actuel**, sauf les lignes 5 et 13 : elles s'écrivent avant le changement, échouent, puis passent avec
+lui.
 
 | # | Cas | Attendu |
 | --- | --- | --- |
@@ -90,3 +102,4 @@ le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'�
 | 10 | étape décochée sur la plateforme, ligne `APP`, avec ou sans remise | le `deleteMany` ne reçoit **aucun** identifiant de ligne `APP` |
 | 11 | ligne `PLATEFORME` d'une étape sans `wpValue`, hors Jalon | la ligne est conservée |
 | 12 | ligne `APP` absente de la plateforme, écriture active | elle est renvoyée à la plateforme (test existant d'`envoyerValidationsManquantes`, renommé) |
+| 13 | l'email annoncé par WordPress est déjà porté par une autre ligne (`prisma.user.update` rejette une vraie `PrismaClientKnownRequestError` P2002) | la connexion **aboutit** sans lever, l'email enregistré reste l'ancien, l'évènement est journalisé avec les deux identifiants |
