@@ -60,8 +60,16 @@ describe("le rafraîchissement d'un écran déjà affiché appartient au socle",
     expect(fichiersQuiMentionnent("RafraichissementArrierePlan")).toEqual([]);
   });
 
-  it("ADR-0007 décision 2 : le seul intervalle de l'app est le rechargement du fil de discussion", () => {
-    expect(fichiersQuiMentionnent("setInterval(")).toEqual([
+  it("ADR-0007 décision 2 : le seul rechargement périodique de données est celui du fil de discussion", () => {
+    const rechargements = sourcesDeProduction()
+      .filter(({ texte }) => texte.includes("setInterval("))
+      .filter(
+        ({ texte }) =>
+          texte.includes("router.refresh(") || texte.includes("@/actions/"),
+      )
+      .map(({ chemin }) => chemin);
+
+    expect(rechargements).toEqual([
       join("components", "discussion", "useDiscussionThread.ts"),
     ]);
   });

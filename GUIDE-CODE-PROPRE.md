@@ -254,7 +254,7 @@ Règles associées :
   - réagir à un clic ou un envoi → le code va dans le `handle…` ;
   - réinitialiser un state quand une prop change → une `key` sur le composant (modèle : `useOuvertureModal`) ;
   - charger des données → la page serveur (§4).
-  Un **rechargement périodique** reste un effet légitime pour un écran de messagerie (le fil de discussion, ADR-0007 décision 3, modèle : `useDiscussionThread`) : `setState` seulement dans un callback asynchrone (jamais dans le corps de l'effet), résultat ignoré au démontage, intervalle et écouteur nettoyés. Un autre intervalle est interdit (`montage.test.ts`).
+  Un **rechargement périodique** reste un effet légitime pour un écran de messagerie (le fil de discussion, ADR-0007 décision 3, modèle : `useDiscussionThread`) : `setState` seulement dans un callback asynchrone (jamais dans le corps de l'effet), résultat ignoré au démontage, intervalle et écouteur nettoyés. Un autre **rechargement périodique de données** (intervalle qui rafraîchit ou appelle une action) est interdit (`montage.test.ts`) ; un intervalle d'animation reste permis.
   Test rapide : si un effet ne fait qu'un `setState` à partir d'autres props ou states, on le supprime. (Référence : react.dev, « You Might Not Need an Effect ».)
   Exceptions admises, **sans `setState`** et sans rien à nettoyer :
   - journaliser l'erreur dans un `error.tsx` (`ErreurPage`), motif donné par la doc de Next (`error.md`) ;

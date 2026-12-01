@@ -513,6 +513,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         environ une seconde, sans bandeau ni scintillement, sur toutes les pages de l'app (y compris
         « Remonter un bug »). L'identité d'un écran est son **adresse complète** : passer d'une étape du menu
         référent à une autre (`?etapeId=A`, `?etapeId=B`) puis revenir à la première la rafraîchit aussi ;
+  - [ ] **Lien profond après une visite** : visiter `/`, aller sur une autre page, puis ouvrir une notification qui
+        mène à `/?justification=…` : la fenêtre de la justification reste ouverte, l'étape et le sous-onglet visés
+        restent sélectionnés, et l'adresse est nettoyée (le nettoyage peut déclencher un rafraîchissement
+        redondant, qui ne doit rien remettre à zéro) ;
   - [ ] **Accueil** (ligne 10) : terminer l'accueil en déclarant des étapes met à jour `/progression` et
         `/profil` ; passer l'accueil le ferme sans rechargement ;
   - [ ] **Étape créée ou renommée par l'admin** (ligne 14) : elle apparaît dans le menu « Étapes suivies »

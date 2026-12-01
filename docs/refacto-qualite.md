@@ -2139,7 +2139,9 @@ envoi, le statut se met à jour sans rechargement ») reste tenu par la décisio
         l'adresse complète (`adresseDeLEcran`), test `?etapeId=A`, `B`, `A`. **Lu dans le code, pas observé** (le cache du
         routeur est indexé par l'URL complète) : case de passe manuelle ajoutée (`fonctionnalites.md` §6). Effet de bord
         connu : une adresse qui perd ses paramètres après un lien profond (`window.history.replaceState`) est une adresse
-        de plus, et un rafraîchissement redondant peut suivre si elle avait déjà été vue.
+        de plus, et un rafraîchissement redondant suit si elle avait déjà été vue. **Vérifié en lisant `DashboardClient`** :
+        l'étape sélectionnée, la fenêtre du lien profond et le sous-onglet sont des états **initiaux** (jamais recalculés
+        depuis `cible`), donc ce rafraîchissement ne les remet pas à zéro ; case de passe manuelle ajoutée.
       - *MOYEN, ESLint.* Une exemption partagée levait deux restrictions : `lib/revalidation.ts` aurait pu importer
         l'envoi d'email et `prevenir.service.ts` `revalidatePath`. Un bloc par fichier, sondé sur cinq combinaisons
         avec `eslint --stdin` ; les deux exemptions sont déclarées au §6 du guide.
