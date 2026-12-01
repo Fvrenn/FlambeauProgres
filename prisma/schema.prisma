@@ -82,10 +82,11 @@ model User {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  justifications        Justification[]
-  assigneEtapes         EtapeReferent[]
-  messagesWritten       Message[]       @relation("MessageAuteur")
-  notificationsReceived Notification[]  @relation("NotificationDestinataire")
+  justifications             Justification[]
+  assigneEtapes              EtapeReferent[]
+  messagesWritten            Message[]       @relation("MessageAuteur")
+  notificationsReceived      Notification[]  @relation("NotificationDestinataire")
+  notificationsSurSonDossier Notification[]  @relation("NotificationChefConcerne")
 
   statutsEtapes         ChefEtapeStatut[] @relation("ChefStatuts")
   validationsEffectuees ChefEtapeStatut[] @relation("ReferentValidations")
@@ -117,6 +118,7 @@ model Etape {
   objectifs      Objectif[]
   referents      EtapeReferent[]
   justifications Justification[]
+  notifications  Notification[]
 
   statutsChefs ChefEtapeStatut[]
 
@@ -267,6 +269,8 @@ model Notification {
   id              String           @id @default(cuid())
   destinataireId  String
   justificationId String?
+  etapeId         String?
+  chefConcerneId  String?
   type            TypeNotification
   titre           String
   message         String
@@ -276,6 +280,8 @@ model Notification {
 
   destinataire  User           @relation("NotificationDestinataire", fields: [destinataireId], references: [id], onDelete: Cascade)
   justification Justification? @relation(fields: [justificationId], references: [id], onDelete: Cascade)
+  etape         Etape?         @relation(fields: [etapeId], references: [id], onDelete: Cascade)
+  chefConcerne  User?          @relation("NotificationChefConcerne", fields: [chefConcerneId], references: [id], onDelete: Cascade)
 
   @@map("notifications")
 }

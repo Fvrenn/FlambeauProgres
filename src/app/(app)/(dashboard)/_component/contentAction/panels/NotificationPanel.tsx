@@ -130,6 +130,11 @@ export default function NotificationPanel({
                 <div className="flex-1">
                   <p className="font-semibold">{notif.titre}</p>
                   <p className="text-sm text-default-600">{notif.message}</p>
+                  {notif.mentionTraitement && (
+                    <p className="text-xs font-medium text-success mt-1">
+                      {notif.mentionTraitement}
+                    </p>
+                  )}
                   <p className="text-xs text-default-400 mt-1">
                     {new Date(notif.createdAt).toLocaleDateString("fr-FR", {
                       day: "2-digit",

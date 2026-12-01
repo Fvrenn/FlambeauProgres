@@ -1,10 +1,19 @@
 import { describe, it, expect } from "vitest";
 
 import {
+  lienAccueil,
   lienDiscussion,
   lienDossier,
   lienRetourDossier,
 } from "@/lib/espaces-suivi";
+
+describe("lienAccueil", () => {
+  it("donne la page d'accueil de chaque espace", () => {
+    expect(lienAccueil("referent")).toBe("/referent/dashboard");
+    expect(lienAccueil("commission")).toBe("/commission/evaluations");
+    expect(lienAccueil("coordination")).toBe("/coordination/validations");
+  });
+});
 
 describe("lienDiscussion", () => {
   it("garde l'étape dans le dashboard référent", () => {

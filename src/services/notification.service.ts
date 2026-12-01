@@ -1,24 +1,57 @@
 import "server-only";
 
+import type { NotificationAffichee } from "@/types";
 import type { Prisma } from "@prisma/client";
 
+import { destinationDe } from "@/lib/destination-notification";
+import { mentionTraitement } from "@/lib/mention-traitement";
 import { prisma } from "@/lib/prisma";
 
 const DUREE_AFFICHAGE_NOTIFICATION_LUE_MS = 3 * 24 * 60 * 60 * 1000;
 
-export const NOTIFICATION_AFFICHEE_SELECT = {
+export const NOTIFICATION_SOURCE_SELECT = {
   id: true,
   type: true,
   titre: true,
   message: true,
   lue: true,
   createdAt: true,
-  justificationId: true,
+  etapeId: true,
+  chefConcerneId: true,
+  justification: {
+    select: {
+      id: true,
+      chefId: true,
+      etapeId: true,
+      valideeAt: true,
+      etape: { select: { type: true } },
+      valideePar: { select: { name: true } },
+      messages: {
+        select: {
+          auteurId: true,
+          createdAt: true,
+          auteur: { select: { name: true } },
+        },
+      },
+    },
+  },
+  chefConcerne: {
+    select: {
+      statutsEtapes: {
+        where: { statut: "VALIDE" },
+        select: { etapeId: true, valideePar: { select: { name: true } } },
+      },
+    },
+  },
 } as const satisfies Prisma.NotificationSelect;
 
+type NotificationSource = Prisma.NotificationGetPayload<{
+  select: typeof NOTIFICATION_SOURCE_SELECT;
+}>;
+
 export class NotificationService {
-  static getForUser(userId: string) {
-    return prisma.notification.findMany({
+  static async getForUser(userId: string): Promise<NotificationAffichee[]> {
+    const notifications = await prisma.notification.findMany({
       where: {
         destinataireId: userId,
         OR: [
@@ -31,8 +64,10 @@ export class NotificationService {
         ],
       },
       orderBy: { createdAt: "desc" },
-      select: NOTIFICATION_AFFICHEE_SELECT,
+      select: NOTIFICATION_SOURCE_SELECT,
     });
+
+    return notifications.map(versNotificationAffichee);
   }
 
   static async getSignature(userId: string): Promise<string> {
@@ -73,4 +108,21 @@ export class NotificationService {
       data: { lue: true, lueAt: new Date() },
     });
   }
+}
+
+function versNotificationAffichee(
+  notification: NotificationSource,
+): NotificationAffichee {
+  const { id, type, titre, message, lue, createdAt } = notification;
+
+  return {
+    id,
+    type,
+    titre,
+    message,
+    lue,
+    createdAt,
+    destination: destinationDe(notification),
+    mentionTraitement: mentionTraitement(notification),
+  };
 }

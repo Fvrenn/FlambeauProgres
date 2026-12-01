@@ -66,6 +66,18 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 - [ ] Ouvrir une notification marque celle-ci comme lue et le compteur baisse.
 - [ ] « Tout marquer comme lu » vide le compteur.
 - [ ] Une notification qui porte sur une justification amène sur la justification concernée.
+- [ ] **Un clic sur une notification mène toujours quelque part** (zone 3 bis, ADR-0006), y compris pour un
+      référent, un membre de la Commission ou le Coordinateur National qui ouvre `/` : une justification
+      soumise ou un message du chef ouvre le fil dans l'espace de l'évaluateur (la même page que le lien de
+      l'email), un dossier prêt à valider ouvre le dossier du chef dans la Coordination, une étape validée
+      ouvre la fiche de cette étape sur le tableau de bord du chef.
+- [ ] **« Traité par X » / « Validé par X »** (zone 3 bis, ADR-0006) : sous une notification de justification
+      soumise ou de message du chef, le nom du premier évaluateur qui a répondu ou validé depuis ; rien tant
+      que personne n'a agi ; sous un dossier prêt à valider dont l'étape est validée, « Validé par » et le nom
+      du valideur. Une soumission retirée n'affiche rien (sa notification est supprimée).
+- [ ] **Une notification enregistrée avant la migration** (étape validée, dossier prêt à valider) n'a pas de
+      lien vers son dossier : son clic reste sur le tableau de bord du chef, ou mène aux « Validations » de la
+      Coordination.
 - [ ] Quand une nouvelle notification arrive, la page se rafraîchit d'elle-même
       (`RafraichissementSurNotification`).
 - [ ] L'animation de célébration se joue quand une barette est obtenue (`CelebrationBarette`).
@@ -241,7 +253,10 @@ Accès : `COORDINATEUR_NATIONAL` et `ADMIN` (`ROLES_ESPACE_COORDINATION`).
 - [ ] La page liste les dossiers d'Étape 3 **entièrement évalués par la commission**, à valider.
 - [ ] Un dossier non entièrement évalué n'apparaît pas.
 - [ ] Le coordinateur valide l'étape 3 d'un chef ; le chef reçoit sa notification **et un email** (même
-      texte que pour l'Étape 2, ADR-0006) et voit son étape validée.
+      texte que pour l'Étape 2, ADR-0006) et voit son étape validée ; le lien de l'email et le clic sur la
+      notification ouvrent la fiche de cette étape.
+- [ ] Sur `/`, la notification « Dossier prêt à valider » du coordinateur ouvre le dossier du chef ; une fois
+      l'étape validée, elle affiche « Validé par » et le nom du valideur (zone 3 bis).
 - [ ] Le coordinateur ne peut pas valider sa propre étape.
 - [ ] Le compteur de validations du menu correspond au nombre réel.
 

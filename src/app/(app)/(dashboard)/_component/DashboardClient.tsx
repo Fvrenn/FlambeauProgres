@@ -10,7 +10,7 @@ import {
   OrigineValidation,
 } from "@prisma/client";
 import React, { useState, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import ContentChemise from "./contentChemise/contentChemise";
 import ContentAction from "./contentAction/contentAction";
@@ -44,6 +44,9 @@ export default function DashboardClient({
   viewer,
   branche,
 }: DashboardClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [etapes, setEtapes] = useState<EtapeAvecObjectifs[]>(initialEtapes);
 
   const [lastInitialEtapes, setLastInitialEtapes] = useState(initialEtapes);
@@ -61,8 +64,6 @@ export default function DashboardClient({
   const [deepLinkObjectif, setDeepLinkObjectif] =
     useState<ObjectifAvecJustification | null>(null);
   const deepLinkConsumed = useRef(false);
-
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     const etapeId = searchParams.get("etape");
@@ -156,26 +157,20 @@ export default function DashboardClient({
       await markNotificationAsRead(notification.id);
     }
 
-    if (notification.justificationId) {
-      const etapeFound = etapes.find((etape) =>
-        etape.objectifs.some((obj) =>
-          obj.justifications.some((j) => j.id === notification.justificationId),
-        ),
-      );
+    const { destination } = notification;
 
-      if (etapeFound) {
-        setSelectedEtape(etapeFound);
-        setActiveTab("objectif");
-        if (
-          notification.type === "DEMANDE_PRECISION" ||
-          notification.type === "NOUVEAU_COMMENTAIRE" ||
-          notification.type === "REPONSE_PRECISION"
-        ) {
-          setTargetSubTab("realisations");
-        } else {
-          setTargetSubTab(null);
-        }
-      }
+    if (destination.type === "page") {
+      router.push(destination.href);
+
+      return;
+    }
+
+    const etapeFound = etapes.find((etape) => etape.id === destination.etapeId);
+
+    if (etapeFound) {
+      setSelectedEtape(etapeFound);
+      setActiveTab("objectif");
+      setTargetSubTab(destination.sousOnglet);
     }
   };
 

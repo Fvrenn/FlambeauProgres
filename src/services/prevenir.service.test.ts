@@ -188,6 +188,45 @@ describe("prevenir : une notification et un email à chaque destinataire (ADR-00
   });
 });
 
+describe("prevenir : le rattachement d'une notification à son dossier (ADR-0006, lignes 23 et 25)", () => {
+  it("ADR-0006 ligne 23 : le dossier prêt à valider est enregistré avec son étape et son chef, pour le Coordinateur", async () => {
+    await prevenir(dossierAValider, creerBoiteEnvoi().envoyer);
+
+    expect(db.notification.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          destinataireId: COORDINATEUR.id,
+          etapeId: "e3",
+          chefConcerneId: "c1",
+        }),
+      ],
+    });
+  });
+
+  it.each([
+    ["dossier prêt à valider", dossierAValider],
+    ["étape validée", etapeValidee],
+  ] as const)(
+    "ADR-0006 ligne 24 : %s ne marque ni ne supprime aucune notification existante (pas de marquage croisé)",
+    async (_nom, evenement) => {
+      await prevenir(evenement, creerBoiteEnvoi().envoyer);
+
+      expect(db.notification.updateMany).not.toHaveBeenCalled();
+      expect(db.notification.deleteMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it("ADR-0006 ligne 25 : l'étape validée est enregistrée avec son étape, pour le chef", async () => {
+    await prevenir(etapeValidee, creerBoiteEnvoi().envoyer);
+
+    expect(db.notification.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ destinataireId: CHEF.id, etapeId: "e2" }),
+      ],
+    });
+  });
+});
+
 describe("prevenir : qui est prévenu (ADR-0001, lignes 18 à 20, et ADR-0004, cas 1 et 2)", () => {
   it("ADR-0001 ligne 18 : ne prévient pas un admin sans assignation sur une Étape 2 : ni notification, ni email", async () => {
     const { envoyer, envoyes } = creerBoiteEnvoi();

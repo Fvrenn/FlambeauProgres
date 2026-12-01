@@ -10,7 +10,11 @@ vi.mock("@/lib/prisma", () => {
     objectif: { groupBy: vi.fn() },
     user: { findUnique: vi.fn() },
     etapeReferent: { findFirst: vi.fn() },
-    notification: { createMany: vi.fn() },
+    notification: {
+      createMany: vi.fn(),
+      updateMany: vi.fn(),
+      deleteMany: vi.fn(),
+    },
   };
 
   return { prisma };
@@ -315,6 +319,14 @@ describe("validation d'une étape", () => {
         chef: { id: "c1", email: "chef@x.fr" },
         etape: { id: "e1", name: "Étape" },
       });
+    });
+
+    it("ADR-0006 ligne 24 : valider un dossier ne modifie ni ne supprime aucune notification, celles des autres Coordinateurs restent intactes", async () => {
+      const result = await EtapeService.validerEtape3(validation);
+
+      expect(result.success).toBe(true);
+      expect(db.notification.updateMany).not.toHaveBeenCalled();
+      expect(db.notification.deleteMany).not.toHaveBeenCalled();
     });
 
     it("ADR-0001 ligne 15 : refuse de valider sa propre étape", async () => {

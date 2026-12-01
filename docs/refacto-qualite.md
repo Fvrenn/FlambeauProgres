@@ -213,7 +213,7 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | **1** | **Droits et session** : ADR-0001 (prédicat unique + 20 tests) et ADR-0003, carte F, `chargerDossier`, garde de rôle des 4 layouts, type `SessionUser` | 0 | Moyenne |
 | **2** | **Socle UI** : enveloppe de page, titres, états vides, `error.tsx` de segment, enveloppe des listes d'admin, `key` de `FormModal` | 0 | Moyenne |
 | **3** | **Notifications et email** : cartes A et B, séparation droits / destinataires, alerte de l'ADR-0004, bug du message doublé, copies de `ServiceResult` | 0, 1 | Grande |
-| **3 bis** | **« Traité par X » et destination des clics** : ADR-0006 (cas 19 à 25), notification d'étape validée reliée à son étape (migration) | 0, 1, 3 | Moyenne |
+| **3 bis** | **« Traité par X » et destination des clics** : ADR-0006 (cas 19 à 25 et 25 bis), notifications d'étape validée et de dossier prêt à valider reliées à leur dossier (migration) | 0, 1, 3 | Moyenne |
 | **4** | **Parcours, dossiers et suivi** : cartes C, D, H (la faille du `flatMap` se ferme par le type), double validation d'une étape, statut optimiste de `JustificationModal` | 0, 1, 3, **3 bis** | Grande |
 | **5** | **Fraîcheur** : carte G (routes par évènement, `Set` non borné, 17 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
@@ -310,7 +310,7 @@ HeroUI, tout le fichier est renommé en `GrilleEcussons.tsx`. `src/components/ui
 La migration est une **porte à sens unique** : elle transforme les lignes (`'BADGE'` devient
 `'ETAPE2'` ou `'ETAPE3'`), donc revenir à l'image précédente sans restaurer la base ne fonctionnerait
 pas — garder `BADGE` dans l'enum n'y changerait rien et ne ferait que maintenir une valeur ambiguë
-que l'ADR-0002 supprime. Dix points à donner au moment du pull (la CI construit et
+que l'ADR-0002 supprime. Onze points à donner au moment du pull (la CI construit et
 pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `Dockerfile:42`) :
 
 0. **Avant de tirer la nouvelle image, sur la base de production** : `SELECT type, niveau, COUNT(*)
@@ -357,6 +357,20 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
    `SELECT DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA =
    DATABASE() AND TABLE_NAME = 'justifications' AND CONSTRAINT_NAME = 'justifications_objectifId_fkey';`
    doit répondre `RESTRICT`.
+10. **Une migration additive accompagne la zone 3 bis** (`20261201120000_notification_dossier`, ADR-0006) :
+    elle ajoute à `notifications` deux colonnes **optionnelles**, `etapeId` et `chefConcerneId`, avec leurs
+    clés étrangères en `ON DELETE CASCADE`. **Aucune donnée n'est modifiée ni supprimée** ; même précaution
+    que le point 4 (MySQL ne défait pas le DDL : si le démarrage échoue pendant cette migration, ne pas
+    relancer, restaurer la sauvegarde du point 1).
+    **Les notifications déjà en base n'auront jamais ces deux colonnes** (rien dans la ligne ne dit de quel
+    chef ni de quelle étape il s'agit, donc aucune reprise de données n'est possible) : la notification
+    « Étape validée » d'avant ne fait que rester sur le tableau de bord du chef, et « Dossier prêt à valider »
+    d'avant mène aux « Validations » de la Coordination, au lieu du dossier lui-même ; ce n'est pas une
+    anomalie, et ça disparaît dès que ces notifications quittent la liste (trois jours après avoir été lues). Les
+    notifications créées **après** le déploiement portent leur lien. Vérification après le déploiement :
+    `SELECT COLUMN_NAME, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND
+    TABLE_NAME = 'notifications' AND COLUMN_NAME IN ('etapeId', 'chefConcerneId');` doit répondre deux
+    lignes, `YES`.
 
 Cette note est **écrite ici** et **reprise en tête de la phase 3**, puisque tout part en une seule
 mise en ligne.
@@ -1109,7 +1123,7 @@ destinataire de repli**, et le cas devient une alerte. Ce que cette zone doit li
 6. **La tuile « Étapes sans référent » disparaît** du tableau de bord : l'alerte la remplace (décision du
    01/12/2026).
 
-Les 26 cas de test de l'ADR-0006 : les lignes 1 à 18 et 26 sont de cette zone, les lignes 19 à 25 sont ceux
+Les 26 cas de test de l'ADR-0006 : les lignes 1 à 18 et 26 sont de cette zone, les lignes 19 à 25 (et 25 bis, ajoutée ensuite) sont ceux
 de la **zone 3 bis**.
 
 **« Traité par X » et la destination des clics sont planifiés en zone 3 bis**, juste après celle-ci. Décidés
@@ -1371,10 +1385,11 @@ section « Qui a traité, et où mène un clic ». Un seul préalable, à la cha
   « qui l'a traitée » : auteur non chef du premier message depuis la notification,
   `Justification.valideeParId`, `ChefEtapeStatut.valideeParId`. `select` ciblé (règle 10).
 - `lib/links.ts` (`evaluateurThreadUrl`, `dossierAValiderUrl`) : mêmes destinations que les emails.
-- **Une migration** (règle 6) : `Notification` n'a que `justificationId`, et l'étape validée n'a ni
-  justification ni lien vers l'étape. Pour que le clic ouvre **cette** étape, la notification doit
-  y être reliée (forme à fixer : colonne optionnelle). Rien pour l'évènement 2 : pas de marquage croisé,
-  il n'y a qu'un Coordinateur National (ADR-0006).
+- **Une migration** (règle 6) : `Notification` n'a que `justificationId`, et ni l'étape validée ni le dossier
+  prêt à valider n'ont de justification. Pour que le clic ouvre **cette** étape (évènement 6) ou **ce**
+  dossier (évènement 2), la notification doit y être reliée : deux colonnes optionnelles, `etapeId` et
+  `chefConcerneId` (décision du 01/12/2026 : l'évènement 2 en a besoin aussi pour sa destination et son
+  « Validé par X », seul le marquage croisé étant inutile avec un seul Coordinateur National, ADR-0006).
 
 ### Fonctionnalités concernées
 
@@ -1387,11 +1402,80 @@ section « Qui a traité, et où mène un clic ». Un seul préalable, à la cha
 1. **Le clic sur une notification ne mène nulle part** pour les évènements 1, 2, 3 (côté évaluateur) et 6
    (côté chef). Test d'abord : la fonction pure de destination, lignes 22, 23 et 25 de l'ADR-0006.
 
-Les cas de test sont les lignes 19 à 25 de l'ADR-0006. L'affichage « Traité par X » (lignes 19 à 21, 23, 24)
-vient de la même lecture.
+Les cas de test sont les lignes 19 à 25 de l'ADR-0006 (et 25 bis). L'affichage « Traité par X » (lignes 19 à 21,
+23, 24) vient de la même lecture.
 
-- [ ] Zone 3 bis terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 3 bis terminée — **code, tests et migration faits le 01/12/2026 ; passe manuelle à faire** (règle 9 :
+      les cases de `docs/fonctionnalites.md` §1.2 (trois nouvelles : « Un clic sur une notification mène
+      toujours quelque part », « Traité par X / Validé par X », « Une notification enregistrée avant la
+      migration »), §4.1 (deux nouvelles) et §6 « Notifications »). La case reste décochée tant qu'elle n'est pas faite.
+
+      ✅ Fait — **Quoi.** Une notification mène quelque part et dit qui l'a traitée. La destination (page de
+      l'espace de l'évaluateur, dossier de la Coordination, ou étape du tableau de bord) et la mention
+      (« Traité par X », « Validé par X ») sont calculées côté serveur ; le composant client n'en lit ni rôle ni
+      type de notification. La notification d'étape validée et celle du dossier prêt à valider sont reliées à
+      leur dossier (migration). L'email de l'étape validée mène à la fiche de cette étape.
+
+      **Où.**
+      - `prisma/schema.prisma` et `prisma/migrations/20261201120000_notification_dossier/` : `Notification.etapeId`
+        et `Notification.chefConcerneId`, optionnels, `ON DELETE CASCADE` ; champ inverse
+        `User.notificationsSurSonDossier`, `Etape.notifications`. Appliquée sans le seed (`migrate deploy`,
+        `generate`), `migrate diff` répond « empty migration ». Note de mise en ligne : point 10.
+      - `lib/destination-notification.ts` (nouveau, pur, + test) : `destinationDe(notification)`, une union
+        `DestinationNotification` (`page` avec un chemin, ou `etape` avec un sous-onglet), types de
+        `types/index.ts`. `lib/mention-traitement.ts` (nouveau, pur, + test) : `mentionTraitement(notification)`.
+      - `lib/links.ts` : `cheminEvaluateurThread` et `cheminDossierAValider` (chemins relatifs que les URL
+        d'email prolongent par l'origine : « la même page que l'email » tient par construction),
+        `etapeChefUrl` à la place d'`accueilChefUrl`. `lib/espaces-suivi.ts` : `lienAccueil`.
+      - `lib/prevenir.ts` : l'évènement 2 porte `etapeId` et `chefConcerneId`, le 6 porte `etapeId`.
+      - `services/notification.service.ts` (+ test) : `getForUser` renvoie `NotificationAffichee[]` mappé
+        **champ par champ** (`id`, `type`, `titre`, `message`, `lue`, `createdAt`, `destination`,
+        `mentionTraitement`) ; le `select` brut (`NOTIFICATION_SOURCE_SELECT`, qui remplace
+        `NOTIFICATION_AFFICHEE_SELECT`) ne quitte pas le serveur et pose l'invariant « Validé par » dans la
+        requête (`statutsEtapes` limité à `VALIDE`).
+      - `DashboardClient.tsx` (`handleNotificationClick` : `router.push` pour une page, sélection de l'étape
+        pour une étape), `NotificationPanel.tsx` (affiche la mention).
+
+      **Comment.** Le test de destination a été écrit d'abord (module absent, donc rouge) puis vert, 8 cas.
+      « Traité par X » : la validation écrit déjà un message `SYSTEM` signé par le valideur
+      (`validateRealisation`), donc « le premier message d'un non-chef depuis la notification » couvre une
+      réponse et une validation (cas 19 et 20) ; `Justification.valideeParId` ne sert que de repli pour une
+      validation sans message. Seuls comptent les messages **postérieurs** à la notification (cas 21).
+      Une étape validée sans valideur connu (déclarée sur la plateforme) n'invente aucun nom.
+      Cas 24 (pas de marquage croisé) : testé chez l'appelant (`validerEtape3`) **et** dans `prevenir`, avec la
+      vraie interface, pour les deux évènements.
+
+      **Écarts au plan, avec leur raison.**
+      - **L'évènement 2 a une migration** (le plan et la première version de l'ADR disaient « rien »). Sans elle
+        le clic ne peut pas ouvrir le dossier ni lire « Validé par X » : une notification `DOSSIER_A_VALIDER` n'a
+        ni justification ni chef, son destinataire est le Coordinateur. ADR-0006 mis à jour (cas 25 bis ajouté).
+      - **Les évènements 4 et 5 gardent leur comportement** (ouvrir l'étape de la justification dans la page) ;
+        seul `NOUVEAU_COMMENTAIRE` change de destination (c'est un message du chef, côté évaluateur).
+      - **Pas de constante partagée pour `?etape=` ni pour `"realisations"`** : le premier est lu par l'effet de
+        `DashboardClient` que la zone 4 supprime, le second par `ObjectifPanel`, zone 4 aussi ; les extraire
+        ici toucherait leurs fichiers pour rien. Le lien `/?etape=<id>` de l'email de l'étape validée en dépend :
+        **à garder en zone 4** (couvert par `docs/fonctionnalites.md`, pas par un test).
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - **Zone 4** : la destination des évènements 4, 5 et 6 passe par l'état React de `DashboardClient`
+        (`selectedEtape`, `targetSubTab`), pas par `?etape=` ; l'email de l'évènement 6, lui, mène à `/?etape=<id>` :
+        l'effet qui lit ce paramètre ne doit pas disparaître sans remplaçant. « Validé par X » lit
+        `ChefEtapeStatut.valideeParId`, que le bug 1 de la zone 4 (étape revalidable) peut écraser.
+      - **Toute nouvelle notification qui doit mener quelque part** : sa colonne de rattachement, un cas dans
+        `destinationDe`, et son chemin dans `lib/links.ts` pour que l'email et le clic restent la même page.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille ; un MOYEN (documentation contradictoire, corrigé) ;
+      MINEUR corrigés** : `valideeDepuis` → `estValideeDepuis` ; `SousOnglet` dérivé de `DestinationNotification` ;
+      `useRouter` et `useSearchParams` remontés avec les hooks de lib ; `User.notificationsDossier` →
+      `notificationsSurSonDossier` ; test du cas 24 dans `prevenir.service.test.ts` ; documentation passée au
+      passé et nuancée (« jamais à rien » : une ancienne notification d'étape validée reste sur le tableau de bord).
+      **Laissés, avec leur raison :** clé `"etape"` et `"realisations"` en dur (zone 4, voir ci-dessus) ; le `select`
+      lit les messages même pour les notifications du chef, qui n'en ont pas besoin (jamais envoyés au
+      navigateur ; à reprendre en zone 7 si le volume le justifie) ; `DashboardClient` dépasse 150 lignes (zone 4).
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **17 erreurs** (les mêmes,
+      zones 4, 5 et 7) et 82 avertissements (les mêmes) ; Knip 6 (les mêmes) ; Vitest 870 verts, 0 ignoré, test
+      d'intégration compris (base locale démarrée) ; `next build` OK.
 
 ---
 
@@ -1468,6 +1552,10 @@ il sera prouvé en ouvrant la zone (règle 2).
 
 ### Points d'attention (préparation du 01/12/2026)
 
+0. **L'email de l'étape validée (évènement 6) mène à `/?etape=<id>`** (zone 3 bis) : l'effet de
+   `DashboardClient` qui lit ce paramètre, et que cette zone supprime, ne doit pas disparaître sans
+   remplaçant. Aucun test ne le couvre, seule la case de `docs/fonctionnalites.md` (§1, « Arriver avec
+   `/?etape=<id>` ouvre directement l'étape »).
 1. **Cycles d'imports.** `referent.service` → `etape.service`, `suivi.service` et `suivi-etape3.service` →
    `referent.service`. Le futur `dossier.service` ne dépend ni d'`EtapeService` ni de `ReferentService`
    (Prisma et `lib/justification` seulement) ; `etape.service`, `referent.service`, `suivi.service`,

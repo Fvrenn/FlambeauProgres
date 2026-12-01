@@ -12,6 +12,10 @@ const DOSSIERS: Record<EspaceSuivi, string> = {
   coordination: "/coordination/dossier",
 };
 
+export function lienAccueil(espace: EspaceSuivi): string {
+  return ACCUEILS[espace];
+}
+
 export function lienDiscussion(
   espace: EspaceSuivi,
   etapeId: string,
@@ -41,10 +45,10 @@ export function lienRetourDossier(
   etapeId: string,
 ): string {
   if (espace !== "referent") {
-    return ACCUEILS[espace];
+    return lienAccueil(espace);
   }
 
   const params = new URLSearchParams({ etapeId, tab: "a-reviser" });
 
-  return `${ACCUEILS[espace]}?${params.toString()}`;
+  return `${lienAccueil(espace)}?${params.toString()}`;
 }

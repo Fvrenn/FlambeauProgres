@@ -11,9 +11,9 @@ import {
 } from "@/lib/email-templates";
 import { LIBELLE_TYPE_OBJECTIF, TITRE_VALIDATION } from "@/lib/justification";
 import {
-  accueilChefUrl,
   chefThreadUrl,
   dossierAValiderUrl,
+  etapeChefUrl,
   evaluateurThreadUrl,
 } from "@/lib/links";
 import { estEtape3 } from "@/lib/roles";
@@ -90,6 +90,8 @@ function redigerDossierAValider(
       type: "DOSSIER_A_VALIDER",
       titre: "Dossier prêt à valider",
       message: `La commission Formation a évalué tout le dossier de ${chefName} pour l'étape "${etape.name}".`,
+      etapeId: etape.id,
+      chefConcerneId: chefId,
     },
     email: {
       contenu: dossierAValiderEmail({
@@ -193,11 +195,12 @@ function redigerEtapeValidee(
       type: "ETAPE_COMPLETE",
       titre: "Étape validée !",
       message: texteEtapeValidee({ etapeName: etape.name }),
+      etapeId: etape.id,
     },
     email: {
       contenu: etapeValideeEmail({
         etapeName: etape.name,
-        viewUrl: accueilChefUrl(),
+        viewUrl: etapeChefUrl(etape.id),
       }),
     },
   };

@@ -13,7 +13,7 @@ vi.mock("@/lib/prisma", () => ({
 
 import { prisma } from "@/lib/prisma";
 import {
-  NOTIFICATION_AFFICHEE_SELECT,
+  NOTIFICATION_SOURCE_SELECT,
   NotificationService,
 } from "@/services/notification.service";
 
@@ -21,6 +21,46 @@ const db = vi.mocked(prisma, true);
 
 const MAINTENANT = new Date("2026-12-01T12:00:00.000Z");
 const TROIS_JOURS_MS = 3 * 24 * 60 * 60 * 1000;
+
+function ligneDeBase(type: string) {
+  return {
+    id: "n1",
+    type,
+    titre: "titre",
+    message: "message",
+    lue: false,
+    createdAt: new Date("2026-12-01T10:00:00.000Z"),
+    etapeId: null,
+    chefConcerneId: null,
+    justification: null,
+    chefConcerne: null,
+  };
+}
+
+function ligneDEtapeValidee() {
+  return { ...ligneDeBase("ETAPE_COMPLETE"), etapeId: "e2" };
+}
+
+function ligneDeJustificationSoumise(fil: {
+  messages: {
+    auteurId: string;
+    createdAt: Date;
+    auteur: { name: string };
+  }[];
+}) {
+  return {
+    ...ligneDeBase("NOUVELLE_JUSTIFICATION"),
+    justification: {
+      id: "j1",
+      chefId: "chef",
+      etapeId: "e2",
+      valideeAt: null,
+      etape: { type: "ETAPE2" },
+      valideePar: null,
+      messages: fil.messages,
+    },
+  };
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -47,20 +87,97 @@ describe("NotificationService.getForUser", () => {
         ],
       },
       orderBy: { createdAt: "desc" },
-      select: NOTIFICATION_AFFICHEE_SELECT,
+      select: NOTIFICATION_SOURCE_SELECT,
     });
   });
 
-  it("n'envoie au navigateur que ce que le panneau lit : ni destinataire, ni date de lecture, ni justification liée", () => {
-    expect(NOTIFICATION_AFFICHEE_SELECT).toEqual({
-      id: true,
-      type: true,
-      titre: true,
-      message: true,
-      lue: true,
-      createdAt: true,
-      justificationId: true,
+  it("ADR-0006 ligne 23 : « Validé par » ne lit que les étapes validées du chef concerné (invariant posé dans la requête)", () => {
+    expect(
+      NOTIFICATION_SOURCE_SELECT.chefConcerne.select.statutsEtapes.where,
+    ).toEqual({ statut: "VALIDE" });
+  });
+
+  it("n'envoie au navigateur que ce que le panneau lit : ni destinataire, ni date de lecture, ni justification, ni noms bruts", async () => {
+    db.notification.findMany.mockResolvedValue([ligneDEtapeValidee()] as never);
+
+    const [notification] = await NotificationService.getForUser("u1");
+
+    expect(Object.keys(notification).sort()).toEqual([
+      "createdAt",
+      "destination",
+      "id",
+      "lue",
+      "mentionTraitement",
+      "message",
+      "titre",
+      "type",
+    ]);
+  });
+
+  it("ADR-0006 ligne 25 : une étape validée mène à la fiche de cette étape", async () => {
+    db.notification.findMany.mockResolvedValue([ligneDEtapeValidee()] as never);
+
+    const [notification] = await NotificationService.getForUser("u1");
+
+    expect(notification.destination).toEqual({
+      type: "etape",
+      etapeId: "e2",
+      sousOnglet: null,
     });
+    expect(notification.mentionTraitement).toBe("");
+  });
+
+  it("ADR-0006 ligne 19 : une justification soumise répondue après coup mène au fil, « Traité par » le premier évaluateur", async () => {
+    db.notification.findMany.mockResolvedValue([
+      ligneDeJustificationSoumise({
+        messages: [
+          {
+            auteurId: "referent",
+            createdAt: new Date("2026-12-01T10:30:00.000Z"),
+            auteur: { name: "Marie" },
+          },
+        ],
+      }),
+    ] as never);
+
+    const [notification] = await NotificationService.getForUser("u1");
+
+    expect(notification.destination).toEqual({
+      type: "page",
+      href: "/referent/dashboard?etapeId=e2&justification=j1",
+    });
+    expect(notification.mentionTraitement).toBe("Traité par Marie");
+  });
+
+  it("ADR-0006 ligne 21 : une justification soumise que personne n'a traitée n'affiche aucune mention", async () => {
+    db.notification.findMany.mockResolvedValue([
+      ligneDeJustificationSoumise({ messages: [] }),
+    ] as never);
+
+    const [notification] = await NotificationService.getForUser("u1");
+
+    expect(notification.mentionTraitement).toBe("");
+  });
+
+  it("ADR-0006 ligne 23 : un dossier prêt à valider mène au dossier, « Validé par » le valideur de l'étape", async () => {
+    db.notification.findMany.mockResolvedValue([
+      {
+        ...ligneDeBase("DOSSIER_A_VALIDER"),
+        etapeId: "e3",
+        chefConcerneId: "c1",
+        chefConcerne: {
+          statutsEtapes: [{ etapeId: "e3", valideePar: { name: "Coordo" } }],
+        },
+      },
+    ] as never);
+
+    const [notification] = await NotificationService.getForUser("u1");
+
+    expect(notification.destination).toEqual({
+      type: "page",
+      href: "/coordination/dossier?chefId=c1&etapeId=e3",
+    });
+    expect(notification.mentionTraitement).toBe("Validé par Coordo");
   });
 });
 

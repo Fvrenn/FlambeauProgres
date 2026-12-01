@@ -1,5 +1,4 @@
 import type { WpProfile } from "@/lib/wordpress-profile";
-import type { NOTIFICATION_AFFICHEE_SELECT } from "@/services/notification.service";
 import type { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 import type {
   USER_ADMIN_SELECT,
@@ -9,6 +8,7 @@ import type {
 import {
   Prisma,
   UserRole,
+  type Notification as NotificationEnregistree,
   type Objectif,
   type TypeEtape,
   type TypeNotification,
@@ -85,9 +85,17 @@ export type EtapeSansDestinataire = {
   type: TypeEtape;
 };
 
-export type NotificationAffichee = Prisma.NotificationGetPayload<{
-  select: typeof NOTIFICATION_AFFICHEE_SELECT;
-}>;
+export type DestinationNotification =
+  | { type: "page"; href: string }
+  | { type: "etape"; etapeId: string; sousOnglet: "realisations" | null };
+
+export type NotificationAffichee = Pick<
+  NotificationEnregistree,
+  "id" | "type" | "titre" | "message" | "lue" | "createdAt"
+> & {
+  destination: DestinationNotification;
+  mentionTraitement: string;
+};
 
 export type ChefAReviser = {
   chef: UserResume;
@@ -149,6 +157,8 @@ export type AvisRedige = {
     titre: string;
     message: string;
     justificationId?: string;
+    etapeId?: string;
+    chefConcerneId?: string;
   };
   email: Omit<EmailAEnvoyer, "to">;
 };

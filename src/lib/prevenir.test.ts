@@ -81,12 +81,14 @@ describe("redigerAvis : dossier prêt à valider", () => {
     etape: { id: "e3", name: "Leader" },
   };
 
-  it("dit que la commission a évalué tout le dossier, sans justification", () => {
+  it("ADR-0006 ligne 23 : dit que la commission a évalué tout le dossier, rattaché à son étape et à son chef, sans justification", () => {
     expect(redigerAvis(evenement).notification).toEqual({
       type: "DOSSIER_A_VALIDER",
       titre: "Dossier prêt à valider",
       message:
         'La commission Formation a évalué tout le dossier de Chef pour l\'étape "Leader".',
+      etapeId: "e3",
+      chefConcerneId: "c1",
     });
   });
 
@@ -209,7 +211,7 @@ describe("redigerAvis : étape validée", () => {
   it("ADR-0006 ligne 6 : la notification dit le texte de l'étape validée, sans « coudre »", () => {
     const { notification } = redigerAvis(evenement);
 
-    expect(notification).toEqual({
+    expect(notification).toMatchObject({
       type: "ETAPE_COMPLETE",
       titre: "Étape validée !",
       message: TEXTE,
@@ -217,11 +219,20 @@ describe("redigerAvis : étape validée", () => {
     expect(notification.message).not.toContain("coudre");
   });
 
-  it("ADR-0006 ligne 6 : l'email dit le même texte et mène le chef à l'app, hors fil", () => {
+  it("ADR-0006 ligne 25 : la notification est rattachée à l'étape validée, et à aucun chef (son destinataire est le chef)", () => {
+    const { notification } = redigerAvis(evenement);
+
+    expect(notification.etapeId).toBe("e2");
+    expect(notification.chefConcerneId).toBeUndefined();
+  });
+
+  it("ADR-0006 ligne 6 : l'email dit le même texte, mène le chef à la fiche de cette étape, hors fil", () => {
     const { email } = redigerAvis(evenement);
 
     expect(email.contenu.text).toContain(TEXTE);
-    expect(email.contenu.text).toContain("https://progres.flambeaux.org/");
+    expect(email.contenu.text).toContain(
+      "https://progres.flambeaux.org/?etape=e2",
+    );
     expect(email.messageId).toBeUndefined();
     expect(email.headers).toBeUndefined();
   });

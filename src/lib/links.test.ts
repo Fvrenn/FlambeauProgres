@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import {
-  accueilChefUrl,
+  cheminDossierAValider,
+  cheminEvaluateurThread,
   chefThreadUrl,
   dossierAValiderUrl,
+  etapeChefUrl,
   evaluateurThreadUrl,
 } from "@/lib/links";
 
@@ -41,7 +43,23 @@ describe("liens vers l'écran du chef", () => {
     );
   });
 
-  it("accueilChefUrl ouvre le tableau de bord du chef", () => {
-    expect(accueilChefUrl()).toBe("https://progres.flambeaux.org/");
+  it("etapeChefUrl ouvre la fiche de l'étape sur le tableau de bord", () => {
+    expect(etapeChefUrl("e2")).toBe("https://progres.flambeaux.org/?etape=e2");
+  });
+});
+
+describe("chemins relatifs (la destination d'une notification)", () => {
+  it("cheminEvaluateurThread est la partie de l'URL de l'email qui suit l'origine", () => {
+    const etape = { id: "e2", type: "ETAPE2" } as const;
+
+    expect(evaluateurThreadUrl(etape, "j1")).toBe(
+      `https://progres.flambeaux.org${cheminEvaluateurThread(etape, "j1")}`,
+    );
+  });
+
+  it("cheminDossierAValider est la partie de l'URL de l'email qui suit l'origine", () => {
+    expect(dossierAValiderUrl("c1", "e3")).toBe(
+      `https://progres.flambeaux.org${cheminDossierAValider("c1", "e3")}`,
+    );
   });
 });
