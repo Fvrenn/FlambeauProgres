@@ -5,7 +5,7 @@ import { RafraichissementArrierePlan } from "@/components/application/rafraichis
 import { RafraichissementSurNotification } from "@/components/application/rafraichissement/RafraichissementSurNotification";
 import { exigerRole } from "@/lib/auth-guards";
 import { buildJustificationAvecDroits } from "@/lib/justification";
-import { ROLES_ESPACE_COORDINATION } from "@/lib/roles";
+import { peutEvaluerEtape3, ROLES_ESPACE_COORDINATION } from "@/lib/roles";
 import { NotificationService } from "@/services/notification.service";
 import { SuiviEtape3Service } from "@/services/suivi-etape3.service";
 
@@ -31,7 +31,7 @@ export default async function ValidationsPage({
     buildJustificationAvecDroits(justificationSuivie, {
       acteur: user,
       type: "ETAPE3",
-      aLeDroit: false,
+      aLeDroit: peutEvaluerEtape3(user.role),
     });
 
   return (

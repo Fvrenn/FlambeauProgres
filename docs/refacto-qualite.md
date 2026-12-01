@@ -2312,13 +2312,15 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       3. **Hors de la lettre de l'ADR** : dans le fil d'une Étape 3 lu par le Coordinateur National,
          « Lecture seule : l'évaluation revient à la commission Formation » devient le texte du refus du serveur
          (« Seuls la commission Formation et un administrateur évaluent les compétences et réalisations de l'étape 3 »).
-         Pour un `ADMIN` dans l'espace Coordination (en lecture seule, comme avant), ce texte dit qu'« un
-         administrateur évalue » : vrai, dans l'espace Commission.
+      4. **Décidé le 01/12/2026 par le mainteneur** : un `ADMIN` évalue aussi depuis l'espace Coordination
+         (champ de message et bouton « Valider » dans le fil d'une Étape 3), comme le serveur l'accepte (ADR-0001
+         ligne 14). Avant, la page passait « pas d'évaluation » à tout le monde ; elle suit maintenant les droits
+         du serveur (`peutEvaluerEtape3`), sans exception pour l'espace. Test : `coordination/validations/page.test.ts`.
 
       **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille de droits ; deux MOYEN, traités.** (1) « Qui
       peut écrire dans le fil » était écrit deux fois (`postMessage` et l'écran) : un seul prédicat,
-      `peutEcrireDansLeFil`. (2) `aLeDroit: false` de la page Coordination : décision laissée ouverte ci-dessous, et
-      écrite dans l'ADR-0001. MINEUR corrigés : `peutValider` calculé côté serveur au lieu d'être déduit de
+      `peutEcrireDansLeFil`. (2) `aLeDroit: false` de la page Coordination : remplacé par `peutEvaluerEtape3(role)`,
+      l'admin évalue aussi dans cet espace (décision du mainteneur, écrite dans l'ADR-0001). MINEUR corrigés : `peutValider` calculé côté serveur au lieu d'être déduit de
       `refusEvaluation === null` ; `refusEvaluation` vaut `""` plutôt que `null` ; `refusDeEvaluation` /
       `buildJustificationAvecDroits` (même mot que `refusDeValidation`, préfixe du guide) ; `peutTraiterSonPropreDossier`
       n'est plus exporté ; titres de tests « ADR-0001 ligne N : » ; doublons de tests retirés ; test de la page
@@ -2328,14 +2330,14 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       `/referent/suivi`) est plus large que la réalité et n'est pas touchée.
 
       **Restent ouverts.**
-      - **L'admin dans l'espace Coordination** lit le fil d'une Étape 3 en lecture seule (la page ne propose pas
-        l'évaluation, comme avant), alors que le serveur l'accepterait : décision à confirmer (écrite dans l'ADR-0001).
       - Sur une réalisation déjà validée, la Commission non assignée lit « fil clôturé » avant « pas référent » :
         `postMessage` contrôle la clôture avant le droit d'écrire ; pas de fuite, ordre différent de `refusDeEvaluation`.
       - La barre latérale d'un membre de la Commission ou de la Coordination qui arrive en `/referent/...` est
         celle de la vue Référent (sans étape suivie) ; pas modifiée ici.
-      - Règles de guide à proposer (non appliquées) : un texte de refus affiché et renvoyé par **une seule fonction
-        pure** (déjà proposée par la relecture de la zone 4) ; un droit « ouvrir » n'implique jamais « agir ».
+      - **Règles de guide appliquées le 01/12/2026** (décision du mainteneur), au §3.4 et à la checklist du §3.8 :
+        un texte de refus est calculé par la fonction qui refuse et le composant ne fait que l'afficher (fusionnée
+        avec la règle « un composant client ne décide jamais d'un droit » ; c'est aussi la règle proposée par la
+        relecture de la zone 4, désormais appliquée) ; « ouvrir n'implique jamais agir ».
 
 ---
 

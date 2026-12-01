@@ -268,7 +268,8 @@ un `REFERENT` non assigné et un référent assigné pour la comparaison.
 - [ ] Dans le fil d'une réalisation d'**Étape 3** ouvert par le Coordinateur (`/coordination/validations`),
       pas de champ de message ; le texte est celui du refus du serveur (« Seuls la commission Formation et un
       administrateur évaluent… ») et non plus « Lecture seule : l'évaluation revient à la commission
-      Formation ».
+      Formation ». Ouvert par un **`ADMIN`**, le même fil a le champ de message et le bouton « Valider » (ADR-0001
+      ligne 14), comme dans l'espace Commission.
 
 ---
 

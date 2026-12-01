@@ -17,7 +17,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 |---|---|
 | Server Action | `actions/profil/progression.actions.ts`, `actions/etape/etape.actions.ts` (`validerJalon`) |
 | Service (logique métier + Prisma) | `services/etape.service.ts` (+ `.test.ts`), `services/formation.service.ts` (CRUD simple) ; **module de fonctions, modèle de tout nouveau service** : `services/acces.service.ts`, `services/destinataires.service.ts` (+ `.test.ts`) |
-| Contrôle d'accès | `lib/auth-guards.ts` (+ `.test.ts`), `lib/roles.ts` (+ `.test.ts`), `services/acces.service.ts` (+ `.test.ts`) |
+| Contrôle d'accès | `lib/auth-guards.ts` (+ `.test.ts`), `lib/roles.ts` (+ `.test.ts`), `services/acces.service.ts` (+ `.test.ts`) ; texte d'un refus : `lib/justification.ts` (`refusDeValidation`, `refusDeEvaluation`, + `.test.ts`) |
 | Fonctions pures métier | `lib/parcours.ts` (+ `.test.ts`), `lib/wp-redirect.ts` (+ `.test.ts`) |
 | Page serveur → composant client | `app/(app)/(compte)/profil/page.tsx` → `ClientPage.tsx` |
 | Action côté client (transition + message) | `app/(app)/(compte)/profil/_components/ProgressionPlateforme.tsx` |
@@ -136,7 +136,8 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 - **Signaux d'alerte** (warnings ESLint, §6) : fichier > 250 lignes, fonction > 30 lignes, > 3 paramètres, composant > ~150 lignes, plus de ~5 `useState` dans un composant. Invitation à découper.
 - **Exposer le minimum** : n'exporter que ce qui est utilisé ailleurs ; les sous-composants propres à un fichier restent non exportés (`ProfilIdentity` dans `ProfilForm.tsx`). Knip signale les exports inutilisés (§6).
 - **Ne parler qu'à ses voisins** : un composant client appelle une Server Action, jamais un service ni `prisma` (bloqué au build par `server-only`, §6) ; un composant parle à un autre par ses props.
-- **Un composant client ne décide jamais d'un droit** : il reçoit un booléen calculé côté serveur (`peutValider`, `peutEvaluer`, `peutTraiterSonPropreDossier`), jamais un rôle à interpréter. Ni `estEncadrant(role)`, ni `role === "ADMIN"`, ni une règle métier recopiée (« pas son propre dossier ») dans un `.tsx` : une règle copiée dans le navigateur finit par diverger du serveur (le bouton caché à l'admin alors que le service l'accepte). Le serveur a de toute façon le dernier mot (§5, « Server Actions »).
+- **Un composant client ne décide jamais d'un droit et n'écrit jamais un refus** : il reçoit un booléen calculé côté serveur (`peutValider`, `peutEcrire`), jamais un rôle à interpréter, et **le texte qui dit pourquoi c'est refusé** (`refusValidation`, `refusEvaluation`, vide quand rien n'est refusé). Ce texte est calculé par **la fonction qui refuse** (`refusDeValidation`, `refusDeEvaluation` de `lib/justification.ts`) : le service l'appelle pour répondre, la page l'appelle pour préparer l'écran, le composant l'affiche sans le réécrire ni le déduire. Deux phrases écrites à deux endroits finissent avec deux priorités. Ni `estEncadrant(role)`, ni `role === "ADMIN"`, ni une règle métier recopiée (« pas son propre dossier ») dans un `.tsx` : une règle copiée dans le navigateur finit par diverger du serveur (le bouton caché à l'admin alors que le service l'accepte). Une page ne code pas non plus de droit en dur pour son espace (`aLeDroit: false`) : elle passe le droit que le serveur calcule (`peutEvaluerEtape3(role)`). Le serveur a de toute façon le dernier mot (§5, « Server Actions »).
+- **Ouvrir n'implique jamais agir** : `DroitsSurEtape` sépare `peutOuvrir`, `peutEvaluer` et `peutValider`. Un code qui écrit (message, évaluation, validation) teste le droit d'agir, jamais `peutOuvrir`, qui ne sert qu'à lire (page, fil, fichier joint). Élargir qui peut lire ne doit donc pas ouvrir une écriture : le contrôle d'écriture est un second contrôle, verrouillé par un test de refus (modèle : la lecture seule d'une Étape 2 par la Commission, ADR-0001 lignes 38 à 45).
 - **Pas de code mort** : fonction jamais appelée, page jamais atteinte, variable inutilisée, `console.log` de test → supprimé.
 
 ### 3.5 Erreurs
@@ -173,7 +174,8 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Les fonctions pures et les services ajoutés ont leur `.test.ts`.
 - [ ] Un invariant d'ADR est posé dans la requête (`where`, `select`) et verrouillé par un test.
 - [ ] Un test de refus vérifie le **motif** (le message ou le code renvoyé, comparé à une constante nommée), pas seulement `success === false`.
-- [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur.
+- [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur, et le texte d'un refus affiché est celui que renvoie la fonction qui refuse.
+- [ ] Aucune écriture ne repose sur `peutOuvrir` : elle exige `peutEvaluer` ou `peutValider` (ou d'être propriétaire), avec un test de refus pour un rôle qui ouvre sans agir.
 - [ ] Un effet après le commit (notification, email, marquage) passe par `prevenir` et ses voisines : aucun `try/catch` de notification dans l'appelant, aucune écriture dans `prisma.notification` ni appel à `envoyerParSmtp` en direct (règles ESLint, §6).
 - [ ] Un test d'échec simule la panne **chez l'appelant, avec la vraie interface** (`vi.importActual`), pas avec un mock qui ne lève jamais.
 - [ ] Le code ressemble aux fichiers de référence (§1) et aux pages voisines.

@@ -245,10 +245,11 @@ produit pour un membre de la Commission, sur sa propre réalisation. Chaque abse
 - Le fil d'une Étape 3 lu sans pouvoir l'évaluer (le Coordinateur National, qui la valide mais ne l'évalue
   pas) montre le texte du refus du serveur, « Seuls la commission Formation et un administrateur évaluent… » :
   il remplace la phrase écrite en dur « Lecture seule : l'évaluation revient à la commission Formation ».
-- Dans l'espace Coordination, le fil d'une Étape 3 est **en lecture seule pour tout le monde, admin compris** :
-  la page ne propose pas l'évaluation (comme avant ce chantier), alors que le serveur l'accepterait d'un admin
-  (ligne 14). L'admin évalue dans l'espace Commission. Le texte qu'il lit dans l'espace Coordination dit que
-  l'évaluation revient à la Commission **et à un administrateur** : vrai, sans bouton ici.
+- Dans l'espace Coordination, le fil d'une Étape 3 suit les **droits calculés par le serveur**, sans exception
+  codée en dur pour l'espace (`peutEvaluerEtape3(role)`, comme l'espace Commission) : l'admin y évalue et valide,
+  comme le serveur l'accepte (ligne 14), le Coordinateur National le lit seulement (ligne 13). Avant ce chantier,
+  la page passait « pas d'évaluation » à tout le monde, admin compris : l'écran cachait ce que le service
+  accepte. Testé par `coordination/validations/page.test.ts`.
 - Un admin ne voit jamais le texte 43 sur son propre travail : il peut le valider (ligne 16).
 - Le champ de message reste disponible quand c'est son propre travail : le chef répond aux questions d'un
   évaluateur.
