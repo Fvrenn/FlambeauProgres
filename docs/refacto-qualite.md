@@ -2775,10 +2775,9 @@ non justifié**, et où la phase 3 (revue finale) prend le relais.
 Pour le reste : aucun. Si un `select` élargi s'avère envoyer des champs sensibles à un composant client, c'est un
 point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
-- [ ] **7a** — `npm run check` au vert — **code fait le 02/12/2026 ; passe manuelle faite en partie** (cases :
-      `fonctionnalites.md` §1.9 et §6 « Zone 7a »). **Conformes** (mainteneur, 02/12/2026) : le lien profond du référent et
-      le fil de discussion. **Reste** : le bouton « Écrire le mail » de `/signaler-un-bug` doit ouvrir le logiciel de mail du
-      mainteneur (la page a été remise à l'adresse en dur après la passe). **Cocher une fois ce bouton confirmé.**
+- [x] **7a** — `npm run check` au vert — code fait le 02/12/2026 ; **passe manuelle faite, tout est conforme** (cases :
+      `fonctionnalites.md` §1.9 et §6 « Zone 7a »). Conformes (mainteneur, 02/12/2026) : le lien profond du référent, le
+      fil de discussion et le bouton « Écrire le mail » de `/signaler-un-bug`, qui ouvre le logiciel de mail.
 
       ✅ Fait — **Quoi.** `npm run check` va de nouveau jusqu'au bout (première fois depuis la zone 4) : ESLint passe de
       6 erreurs à 0, Knip de 3 symboles à 0, un bug listé est corrigé, et une adresse personnelle sort du dépôt.
