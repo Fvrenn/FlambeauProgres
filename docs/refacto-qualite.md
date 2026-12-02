@@ -2291,9 +2291,10 @@ sont à écrire dans cette zone, avec le reste de `reconcilier`.
 
 ### Écarts au guide corrigés
 
-§3.2 (`get…` réservé à « sans effet de bord » : un `get…` qui écrit), §3.3 « Faire OU renvoyer »,
 §3.4 « Une seule raison de changer » (4 responsabilités derrière une interface d'une ligne),
-§3.3 « 0 à 3 arguments », §5 « Tests ».
+§3.3 « 0 à 3 arguments », §5 « Tests ». **Pas corrigés** : §3.2 (`get…` réservé à « sans effet de bord ») et §3.3
+« Faire OU renvoyer » : `getUser` écrit toujours (réconciliation, synchronisation), il est seulement mieux découpé et
+l'écriture est nommée dans son corps ; son nom reste (44 appels). Écart consigné au §1 du guide, renommage en zone 7.
 
 ### Décision à ne pas défaire
 
@@ -2356,11 +2357,12 @@ gère l'administration (`peutGererAdministration`).
 **B. Référents assignés pas vus depuis 6 mois** (ADR-0008, décision 3 ; validée, `DELAI_ABSENCE_REFERENT_MOIS = 6`)
 
 - ⚠️ **L'app ne peut pas savoir qu'un référent n'est plus membre** : la plateforme ne se lit que pour la personne
-  connectée, et un ancien membre ne se connecte plus. Elle sait seulement la dernière synchronisation,
-  `User.wpProgressionSyncAt`. L'alerte dit donc « **pas vu depuis** », jamais « n'est plus membre » ; un référent en
-  pause y figure aussi.
+  connectée, et un ancien membre ne se connecte plus. Elle sait seulement la dernière connexion qu'elle a **notée
+  elle-même**, `User.derniereConnexionAt` (colonne ajoutée à la migration de la zone, écrite au plus une fois par 24 h
+  par `noterConnexion` : décision du mainteneur du 02/12/2026, `wpProgressionSyncAt` dépendant de la plateforme). L'alerte
+  dit donc « **pas vu depuis** », jamais « n'est plus membre » ; un référent en pause y figure aussi.
 - **Condition** : une personne qui a des assignations réelles (`EtapeReferent`, jamais le rôle : comme l'ADR-0004) et
-  dont `wpProgressionSyncAt` est vide ou plus ancienne que `DELAI_ABSENCE_REFERENT_MOIS`, constante nommée **fixée à 6**.
+  dont `derniereConnexionAt` est vide ou plus ancienne que `DELAI_ABSENCE_REFERENT_MOIS`, constante nommée **fixée à 6**.
 - **Texte** : titre « Des référents assignés n'ont pas été vus depuis 6 mois » ; corps « Ils reçoivent encore les
   emails de leurs étapes. S'ils ont quitté le mouvement, repassez-les chefs : leurs assignations sont alors
   retirées. » ; une ligne par référent : « **Marc Roth** : Cuisine, Nature ; pas vu depuis 8 mois »
@@ -2368,8 +2370,189 @@ gère l'administration (`peutGererAdministration`).
 - **Lien** « Gérer les utilisateurs » → `/admin/users` (si `peutGererAdministration`) : repasser `CHEF` est le geste
   (ADR-0005, ligne 22).
 
-- [ ] Zone 6 terminée
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] Zone 6 terminée — code, tests et migration faits le 02/12/2026 ; **à cocher après la passe manuelle** (règle 9,
+      liste en fin de note).
+      ✅ Fait — **Quoi.** « Lire la session » et « réconcilier le compte » sont deux modules ; `getUser()` les compose
+      et ses 44 appels ne changent pas. Les trois branches d'écriture (rattachement par email, création, mise à jour),
+      qu'aucun test n'exécutait, ont leurs 18 cas d'ADR-0008 et leurs 4 d'ADR-0003. Le bug 1 (une collision d'email
+      faisait lever `getUser()` à chaque requête de la personne) est corrigé, avec l'alerte qui le rend visible ; la
+      seconde alerte (référents pas vus depuis 6 mois) est en place.
+
+      **Où.**
+      - `services/compte.service.ts` (nouveau, + test) : `reconcilier(identite)`, module de fonctions. `lib/compte.ts`
+        (nouveau, + test) : `champsAEnregistrer` et `champsAEnregistrerSansEmail`, pures, une par cas (pas de booléen
+        de sélection, §3.3). `lib/wordpress-profile.ts` : `IdentiteWp` et `identiteWp(compte, profil)` (+ test).
+      - `lib/auth-server.ts` : `getUser` = session → redirection du non-membre → `reconcilier` → synchronisation
+        (nommée à cet endroit) → étapes suivies. `lib/wordpress-auth.ts` n'importe plus ni Prisma ni
+        `WpProgressionService` : **le cycle `wordpress-auth` ↔ `wp-progression.service` disparaît**, et ses tests
+        n'ont plus de mock vide.
+      - Les trois copies de `ServiceResult` (`ResultatEcritureWp`, `Resultat`, le type inline de
+        `declarerSurPlateforme`) sont remplacées. Preuve : un test lit `resultat.error` comme `string` après avoir
+        testé `success` ; `tsc` le refuse sur l'ancien type. Le message du refus devient
+        `MESSAGE_PROGRESSION_PLATEFORME_ILLISIBLE`.
+      - `synchroniserSiNecessaire` et `envoyerValidationsManquantes` prennent un objet typé (plus de `max-params`).
+      - Alertes : `AdminDashboardService.getEmailsEnConflit` et `getReferentsAbsents`, `lib/absence-referent.ts` (+ test :
+        `DELAI_ABSENCE_REFERENT_MOIS = 6`, `dateLimiteDAbsence`, `moisEntiersEcoules`),
+        `admin/dashboard/_components/AlerteEmailsEnConflit.tsx` et `AlerteReferentsAbsents.tsx` (+ tests), branchées dans
+        `admin/dashboard/page.tsx`. Types `EmailEnConflit` et `ReferentAbsent` dans `types/index.ts`.
+      - Migration `20261202120000_email_en_conflit_et_derniere_connexion` : deux colonnes nullables de `users`,
+        `emailPlateformeEnConflit VARCHAR(191)` et `derniereConnexionAt DATETIME(3)`, écrite à la main (SQL identique à
+        celui de `prisma migrate diff`). `derniereConnexionAt` est ajoutée après coup, à la demande du mainteneur, **avant
+        l'application** de la migration : elle fonde l'alerte B (`noterConnexion` dans `compte.service.ts`,
+        `peutNoterLaConnexion` dans `lib/compte.ts`, appelée par `getUser`).
+      - `docs/conflit-email-compte.md` (bandeau « écrite avant le code » retiré), ADR-0008 (une phrase), `fonctionnalites.md`.
+
+      **Comment les bugs sont prouvés (règle 2).** Les lignes 1 à 4 et 6 à 8 de l'ADR-0008 et les quatre cas de
+      l'ADR-0003 ont d'abord été écrits **sur l'ancien code, de bout en bout** (cookie, `fetch` et Prisma simulés) : verts,
+      sauf la ligne 5 (le rattachement écrivait `{ wpUserId, name }`). Puis le code a été déplacé et les tests aussi.
+      Lignes 13 à 15 et les cas voisins : écrits avant la correction, **7 tests rouges**, dont la vraie
+      `PrismaClientKnownRequestError` P2002 qui remontait jusqu'à l'appelant. Les lignes 9 à 11 ont une mutation
+      vérifiée (retirer `declareesHorsPlateforme` fait échouer les deux tests de la ligne 11) ; le retrait de la colonne
+      de la session fait échouer son test.
+
+      **Écarts au plan, avec leur raison.**
+      - **`getSessionWp` garde ses trois états** (`connecte`, `non-membre`, `anonyme`) au lieu de `sessionWp() → ProfilWp | null` :
+        la redirection du non-membre et `deconnexion/route.ts` en dépendent. **Pas d'adapter HTTP** : `fetch` se simule
+        déjà (`vi.stubGlobal`), les tests de session et de `getUser` le font.
+      - **`reconcilier` reçoit `IdentiteWp`** (les cinq champs que l'app copie), pas le profil brut : il ne connaît ni la
+        forme de la réponse WordPress, ni `parseWpProfile`.
+      - **`getUser()` ne renvoie plus la ligne entière** (règle 10) : une **liste blanche** (`sessionDe`, test sur les clés),
+        `id`, `name`, `email`, `image`, `role`, `groupe`, `accueilTermineAt`, `wp`, `etapesReferent`. Avant, la ligne
+        complète (`wpUserId`, dates internes, et la nouvelle colonne) partait vers `AppClientLayout`, le profil et
+        « Remonter un bug ». Elle ne coûtait que deux lectures à rattacher (`groupe`, `accueilTermineAt`), vues par `tsc`.
+      - **L'alerte A ne liste que les conflits vivants** (une autre ligne que la personne porte toujours l'adresse) : une
+        adresse libérée n'y figure plus, sans attendre la prochaine requête de la personne. **C'est la base qui compare
+        les adresses** (`findFirst` ligne par ligne, `id: { not }`), pas du JavaScript : sa collation ignore casse,
+        accents et espaces finaux, et un `toLowerCase()` aurait pu cacher un conflit vivant. Titres et corps accordés
+        au singulier. L'enveloppe commune des trois alertes est `AlerteTableauDeBord` (+ test).
+      - **Une collision n'est reconnue que si la ligne porteuse n'est pas la personne elle-même** : la base compare les
+        emails sans tenir compte de la casse, `Marie@Neuf.fr` et `marie@neuf.fr` sont la même ligne.
+      - **Une P2002 est lue comme « email déjà pris »** sans lire son `meta.target` : la mise à jour n'écrit aucun autre
+        champ unique.
+
+      **Décisions qui s'appliquent aux zones suivantes.**
+      - `reconcilier` n'écrit jamais `role` (ADR-0003) : un test par chemin d'écriture le verrouille.
+      - **Une ligne d'encadrant ne se rattache jamais par l'email** si elle est déjà liée à un autre `wpUserId`
+        (ADR-0008, décision 4) : toute nouvelle voie de rattachement passe par `peutRattacherParEmail`.
+      - **Un email provisoire** (`@email-provisoire.invalid`) marque une ligne en attente de rattachement : aucun code
+        ne lui envoie d'email, et les alertes le distinguent (`EMAIL_PROVISOIRE`).
+      - Une colonne ajoutée à `users` **ne part pas au navigateur** tant qu'elle n'est pas ajoutée à `sessionDe` : la session
+        est une liste blanche, pas la ligne moins quelques champs.
+      - Une alerte du tableau de bord passe par `AlerteTableauDeBord`, jamais par une `section` recopiée.
+      - Un test d'échec Prisma construit une **vraie** `PrismaClientKnownRequestError` (modèle : `compte.service.test.ts`).
+
+      **Relecture (`relecteur-qualite`) : un GRAVE (décision à rouvrir, pas une erreur de code), quatre MOYEN traités, une
+      douzaine de MINEUR traités ou expliqués.**
+      - *GRAVE, tranché par le mainteneur le 02/12/2026 et corrigé.* **Le rattachement par email reprenait la ligne
+        d'une autre personne** (ADR-0008, décision 4 et ligne 6). Q (rôle `ADMIN`, `wpUserId` 9, `b@`) change son email
+        sur la plateforme pour `c@` sans se reconnecter dans l'app ; R crée un compte WordPress (`wpUserId` 20) avec
+        `b@`, devenu libre. À la connexion de R, la ligne de Q était rattachée à 20 : R héritait du rôle, des
+        assignations, des dossiers et des messages de Q. La réponse du 02/12/2026 (un compte peut changer lui-même son
+        adresse) fait de l'unicité de l'email une propriété **à un instant** sur la plateforme, pas **dans le temps**
+        face à la copie de l'app. **Décision** (les comptes ne se créent pas librement, ils le sont au paiement de la
+        cotisation : risque faible, mais une adresse familiale réutilisée est plausible) : la ligne d'un **chef** liée à
+        un autre `wpUserId` se rattache toujours toute seule (décision 4 inchangée pour eux, risque résiduel accepté) ;
+        la ligne d'un **encadrant** (`REFERENT`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, `ADMIN`) liée à un autre
+        `wpUserId` **ne se rattache jamais**. La personne reçoit une ligne neuve `CHEF` à email provisoire
+        (`attente-<wpUserId>@email-provisoire.invalid`) et `emailPlateformeEnConflit` ; une alerte prévient l'admin, qui
+        rattache à la main si c'est la même personne (`docs/conflit-email-compte.md`, « Rattacher à la main »).
+        **Prouvé d'abord** : le test « ADR-0008 ligne 19 » (`compte.service.test.ts`) **échouait sur l'ancien code**
+        (`expected 'q1' not to be 'q1'` : la personne recevait la ligne de l'administrateur), puis passe avec la garde ;
+        le retirer fait échouer 14 tests, dont celui de bout en bout par `getUser` (la personne reste `CHEF`).
+        **Où** : `lib/compte.ts` (`peutRattacherParEmail`, `emailProvisoire`, `DOMAINE_EMAIL_PROVISOIRE`, + tests),
+        `services/compte.service.ts` (`reconcilier`, `creerEnAttenteDeRattachement`, journalisé une seule fois),
+        `AdminDashboardService.getRattachementsEnAttente`, `AlerteRattachementsEnAttente.tsx`, lignes 19 à 25 de l'ADR.
+        **Aucune migration de plus** : la colonne de la migration `20261202120000` suffit.
+      - *MOYEN, traités.* (1) L'enveloppe d'alerte copiée trois fois : `AlerteTableauDeBord`. (2) La session en liste
+        noire (ligne entière moins une colonne, variable `_adresse`) : liste blanche `sessionDe`. (3) La casse des emails
+        n'était « prouvée » que par des mocks : deux cas ajoutés à `contraintes-schema.integration.test.ts` (variante de
+        casse trouvée, doublon refusé en P2002, ligne de la personne exclue, colonne présente) ; **ils n'ont pas encore
+        tourné, MySQL étant arrêté**. (4) Les porteurs de l'alerte comparés en JavaScript : voir ci-dessus.
+      - *MINEUR traités.* `select: { id: true }` du rattachement ; la ligne 15 vérifie le `data` des deux `update` ; la
+        branche « porteur introuvable après la P2002 » a son test ; le test de la ligne 18 cherche « pas été vu » (singulier
+        comme pluriel) ; deux tests ne portent plus le même nom « ligne 11 » ; le doublon avec la ligne 8 est fusionné ;
+        `WpUser` reprend `CompteWp` au lieu de le redessiner ; preuve de type de `ServiceResult` aussi pour
+        `AccueilService.terminer` et pour `wordpress-progression-client.ts` (nouveau `.test.ts`) ; pointeurs de l'ADR-0003
+        et de l'ADR-0008 vers `reconcilier` ; formulation de la ligne 17 de l'ADR (le délai est la constante, le texte est
+        vérifié par son rendu).
+      - *MINEUR laissés, avec leur raison.* **Première connexion simultanée** : `create` et le rattachement n'attrapent pas
+        la P2002 d'une course entre deux requêtes (page d'erreur passagère, relecture suffisante). Défaut **antérieur**, ni
+        listé ni prouvé par un test : non corrigé ici (règle 1), **reporté en zone 7** sur décision du mainteneur
+        (02/12/2026), voir son bug 1. **Adresses
+        envoyées à tout rôle du tableau de bord** par `getEmailsEnConflit` : masquées par le rendu d'un Server Component,
+        verrouillé par `droits.pages.test.ts` pour les trois rôles ; à reprendre si le composant devenait client.
+        **`ecrireProfilWp`** : `catch` qui ne journalise pas la cause et 32 lignes, antérieur, zone 7. **Alerte B et
+        `wpProgressionSyncAt`** : la date n'était écrite que si la plateforme renvoie `progression` et si la synchronisation
+        réussit ; un référent actif dont l'une des deux échouait en boucle serait apparu « aucune connexion enregistrée ».
+        **Réglé par le mainteneur le 02/12/2026** : l'alerte s'appuie sur `derniereConnexionAt`, notée par l'app (la
+        question à l'administrateur de la plateforme tombe). **Amendements de l'ADR-0008** (« conflits encore vivants »,
+        « la personne elle-même », formulation de la ligne 17) : confirmés par le mainteneur le 02/12/2026.
+
+      **Seconde relecture (`relecteur-qualite`) sur l'ajout : rattachement refusé pour un encadrant, alerte, dernière
+      connexion. Aucun GRAVE ; cinq MOYEN traités ; dix MINEUR traités ou expliqués.** La relecture confirme, en
+      lisant le code, qu'il n'existe aucun autre chemin d'écriture de `wpUserId` ou de `role` que `reconcilier` et
+      `changerRole`, que la ligne provisoire ne peut mener à aucune élévation de droits, et que la collation de la base
+      ne contourne pas `peutRattacherParEmail`.
+      - *MOYEN, traités.* (1) **La procédure « Rattacher à la main » échouait presque toujours** : dès sa première
+        requête, la ligne neuve reçoit les étapes que la plateforme déclare (`origine = 'PLATEFORME'`, jalons implicites
+        compris), si bien que le contrôle « ligne vide » ne passait pas ; l'étape B ne compte plus que le travail de l'app
+        et l'étape C supprime ces lignes déclarées (la synchronisation les réimporte sur la ligne de l'encadrant). (2)
+        **L'alerte « pas vu depuis » naît vide, tous les référents y figurent le jour de la mise en ligne** : le
+        mainteneur a choisi les colonnes seules, **sans reprise de `wpProgressionSyncAt`** ; le risque (repasser quelqu'un
+        `CHEF` sur la foi de « aucune connexion enregistrée ») est écrit dans l'ADR-0008 (décision 3),
+        `fonctionnalites.md` §5.1 et la note de mise en ligne ci-dessous. (3) Le test de bout en bout de la ligne 19
+        s'appuyait sur une fixture que le vrai `create` ne produit pas (`derniereConnexionAt`) : retirée, et il vérifie
+        maintenant le `data` du `create`. (4) La ligne 26 de l'ADR (dernière connexion) et la ligne 27 (adresse
+        provisoire) ont leurs tests nommés. (5) Deux cas limites ajoutés : l'adresse de l'encadrant trouvée à une autre
+        casse, et l'encadrant qui reprend une adresse que la ligne guérie porte.
+      - *MINEUR traités.* `estEmailProvisoire` (lib/compte.ts) : **une ligne provisoire n'est jamais rattachable**, même
+        `CHEF` (quelqu'un qui saisirait l'adresse inventée d'une autre personne reprenait sa ligne), test rouge avant la
+        garde ; `EMAIL_PROVISOIRE` devient `FILTRE_EMAIL_PROVISOIRE` ; les deux lectures de l'alerte partagent
+        `lireConflitsVivants` ; `doitNoterLaConnexion` devient `peutNoterLaConnexion` (préfixe du guide §3.2) ; procédure :
+        `UTC_TIMESTAMP(3)` (Prisma stocke en UTC), « Vérifier » relit par identifiants, requête de contrôle des lignes
+        d'encadrant sans `wpUserId` ; le test « non-membre » couvre vraiment le non-membre.
+      - *MINEUR laissés, avec leur raison.* **`update` du rattachement sans le prédicat dans sa requête** : la décision se
+        lit avant l'écriture, la fenêtre est de l'ordre de la milliseconde et exige qu'un admin promeuve un chef au même
+        instant ; la poser dans le `where` copierait la règle à un second endroit (§2) et réécrirait le flux : à reprendre
+        si le risque change. **L'email provisoire traité comme une vraie adresse** : `prevenir` tente un envoi SMTP vers le
+        domaine `.invalid` (journalisé, ADR-0006), l'adresse s'affiche dans les écrans et dans la colonne « Email » du CSV
+        des écussons à remettre ; assumé par l'ADR-0008 (« Conséquences assumées »), **proposition** : ne pas envoyer et
+        afficher « adresse en attente de rattachement » à partir de `estEmailProvisoire`. **Alerte de rattachement quand
+        l'encadrant a été repassé `CHEF`** : le rôle affiché se contredit avec le titre ; rare, aucun code. **Le `create`
+        de la ligne provisoire** n'attrape pas non plus la P2002 d'une course : ajouté au bug 1 de la zone 7.
+      - *Règles proposées pour le guide, non appliquées.* §5 tests : une fixture de mock ne contient pas une valeur qu'un
+        vrai appel ne renvoie pas, pour faire passer une assertion. §3.5 ou §4 : une valeur sentinelle écrite dans une
+        colonne métier (l'email provisoire) a **un prédicat `est…` unique**, lu par tous ceux qui lisent la colonne.
+
+      **Note de mise en ligne, à transmettre à la personne qui déploie.** (1) La migration
+      `20261202120000_email_en_conflit_et_derniere_connexion` ajoute deux colonnes nullables à `users` : `npx prisma
+      migrate deploy`, jamais le seed. (2) **L'alerte « Des référents assignés n'ont pas été vus depuis 6 mois » est
+      fausse le jour J** : `derniereConnexionAt` naît vide, tous les référents assignés y figurent « aucune connexion
+      enregistrée » jusqu'à leur première connexion (au plus un jour pour un actif). **Ne repasser personne `CHEF` avant.**
+      (3) Contrôler les lignes d'encadrant sans compte lié : requête de `docs/conflit-email-compte.md`, « Contrôle ».
+
+      **Laissé, avec sa raison.** `wp-progression.service.ts` garde ses avertissements de taille (361 lignes, six
+      fonctions de plus de 30 lignes, dont `appliquerEtapesDeclarees` à 88) : ils existaient avant la zone, ce n'est pas
+      le sujet de la carte E ; **repris en zone 7**. `ecrireProfilWp` (32 lignes) idem.
+
+      **Migration appliquée le 02/12/2026** (validée par le mainteneur après lecture du SQL, « colonnes seules », sans
+      reprise de données). `npx prisma migrate deploy` (seule migration en attente), `npx prisma generate`, puis
+      `npx prisma migrate diff --from-url <DATABASE_URL de .env> --to-schema-datamodel prisma/schema.prisma --script` :
+      **« This is an empty migration »**, et `migrate status` : « Database schema is up to date ». Jamais le seed. Les
+      **5 tests d'intégration** de `contraintes-schema.integration.test.ts` (jusque-là ignorés, MySQL arrêté) **passent**,
+      dont la comparaison des emails sans tenir compte de la casse, qui n'était jusqu'ici « prouvée » que par des mocks.
+      Avant l'application, ces 5 tests échouaient sur `The column users.emailPlateformeEnConflit does not exist` : c'était
+      la migration manquante, pas un défaut des tests.
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **6 erreurs et 73
+      avertissements** (départ : 6 et 77 ; les six erreurs sont celles de la zone 7) ; Knip **3** (3, inchangé) ; Vitest
+      **1191 verts, 0 ignoré** (départ : 1038 verts, 3 ignorés ; les tests d'intégration tournent maintenant) ; `next build` OK. `npm run check` s'arrête
+      donc encore à ESLint, comme au départ : les étapes ont été lancées une à une.
+
+      **Passe manuelle à faire (règle 9)** : `docs/fonctionnalites.md` §0 (les deux nouvelles cases, plus la connexion, le
+      retour sur la page demandée, `/non-membre`), §1.1 (première connexion), §1.8 (profil et progression plateforme),
+      §5.1 (les deux nouvelles alertes), §5.2 (« l'utilisateur voit son nouvel espace à sa connexion suivante »), §6
+      « Synchronisation plateforme ».
 
 ---
 
@@ -2498,7 +2681,18 @@ non justifié**, et où la phase 3 (revue finale) prend le relais.
 
 ### Bugs à corriger dans cette zone
 
-Aucun. Si un `select` élargi s'avère envoyer des champs sensibles à un composant client, c'est un
+1. **La première connexion de deux requêtes simultanées peut lever** (venu de la zone 6, relecture du 02/12/2026,
+   reporté ici sur décision du mainteneur). `reconcilier` (`services/compte.service.ts`) : le `create` d'une personne
+   qui n'a pas encore de ligne, et l'`update` de rattachement par email, n'attrapent pas la P2002. Deux requêtes
+   concurrentes de la même personne (page, prefetch, layout) ne trouvent toutes deux aucune ligne ; la seconde viole
+   `users.wpUserId` (ou `users.email`) et lève, d'où une page d'erreur passagère. **Établi par lecture du code, pas par
+   un test.** **Test d'abord** : un `create` (puis un rattachement) qui rejette une vraie
+   `PrismaClientKnownRequestError` P2002 (modèle : le bloc « email refusé » de `compte.service.test.ts`) ; il échoue tant
+   que l'erreur remonte. Correction attendue : attraper la P2002, relire la ligne par `wpUserId` (l'autre requête vient
+   de la créer) et la renvoyer ; une autre erreur remonte. Le `create` de la ligne provisoire de
+   `creerEnAttenteDeRattachement` est concerné de la même façon.
+
+Pour le reste : aucun. Si un `select` élargi s'avère envoyer des champs sensibles à un composant client, c'est un
 point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
 - [ ] Zone 7 terminée

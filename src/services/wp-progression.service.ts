@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ServiceResult } from "@/types";
 import type { OrigineValidation, TypeEtape } from "@prisma/client";
 import type { WpTaxonomyEntry } from "@/lib/wordpress-profile";
 
@@ -18,11 +19,28 @@ import {
 
 const INTERVALLE_SYNC_MS = 5 * 60 * 1000;
 
+export const MESSAGE_PROGRESSION_PLATEFORME_ILLISIBLE =
+  "Impossible de lire la progression actuelle sur la plateforme.";
+
 type ResultatSyncProgression = {
   importees: number;
   retirees: number;
   envoyees: number;
   nonReconnues: WpTaxonomyEntry[];
+};
+
+type ValidationsAEnvoyer = {
+  chefId: string;
+  entries: WpTaxonomyEntry[];
+  etapeIdsSurPlateforme: string[];
+  etapes: { id: string; name: string; wpValue: string | null }[];
+};
+
+type DemandeSynchronisation = {
+  chefId: string;
+  entries: WpTaxonomyEntry[];
+  dernierSync: Date | null;
+  maintenant?: Date;
 };
 
 export type EtapeProgressionPlateforme = {
@@ -157,22 +175,22 @@ export class WpProgressionService {
       ...etapeIds,
       ...declareesHorsPlateforme.map((statut) => statut.etapeId),
     ]);
-    const envoyees = await this.envoyerValidationsManquantes(
+    const envoyees = await this.envoyerValidationsManquantes({
       chefId,
       entries,
-      etapeIds,
+      etapeIdsSurPlateforme: etapeIds,
       etapes,
-    );
+    });
 
     return { ...compteurs, envoyees, nonReconnues };
   }
 
-  static async envoyerValidationsManquantes(
-    chefId: string,
-    entries: WpTaxonomyEntry[],
-    etapeIdsSurPlateforme: string[],
-    etapes: { id: string; name: string; wpValue: string | null }[],
-  ): Promise<number> {
+  static async envoyerValidationsManquantes({
+    chefId,
+    entries,
+    etapeIdsSurPlateforme,
+    etapes,
+  }: ValidationsAEnvoyer): Promise<number> {
     if (!ecritureProgressionActive()) {
       return 0;
     }
@@ -211,12 +229,12 @@ export class WpProgressionService {
     return valeurs.length;
   }
 
-  static async synchroniserSiNecessaire(
-    chefId: string,
-    entries: WpTaxonomyEntry[],
-    dernierSync: Date | null,
-    maintenant: Date = new Date(),
-  ): Promise<ResultatSyncProgression | null> {
+  static async synchroniserSiNecessaire({
+    chefId,
+    entries,
+    dernierSync,
+    maintenant = new Date(),
+  }: DemandeSynchronisation): Promise<ResultatSyncProgression | null> {
     if (
       dernierSync &&
       maintenant.getTime() - dernierSync.getTime() < INTERVALLE_SYNC_MS
@@ -285,7 +303,7 @@ export class WpProgressionService {
   static async declarerSurPlateforme(
     chefId: string,
     etapeIds: string[],
-  ): Promise<{ success: boolean; error?: string }> {
+  ): Promise<ServiceResult> {
     const [etapes, validees, entreesActuelles] = await Promise.all([
       prisma.etape.findMany({
         select: { id: true, name: true, wpValue: true },
@@ -300,7 +318,7 @@ export class WpProgressionService {
     if (!entreesActuelles) {
       return {
         success: false,
-        error: "Impossible de lire la progression actuelle sur la plateforme.",
+        error: MESSAGE_PROGRESSION_PLATEFORME_ILLISIBLE,
       };
     }
 

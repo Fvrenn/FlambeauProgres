@@ -9,7 +9,7 @@ donc savoir qui l'écrit. Nous décidons que **c'est l'app, et seulement l'app**
 
 ## L'état réel du code, qui fonde la décision
 
-`getCurrentUser` (`lib/wordpress-auth.ts:184-253`) réconcilie le compte à chaque requête et écrit
+`getCurrentUser` (alors dans `lib/wordpress-auth.ts:184-253`, aujourd'hui `reconcilier` de `services/compte.service.ts`) réconcilie le compte à chaque requête et écrit
 `email`, `name`, `image` et `groupe` depuis le profil WordPress. Il **n'écrit jamais `role`** : ni à
 la création (le champ prend le défaut Prisma `CHEF`), ni à la mise à jour. Le seul écrivain de `role`
 dans tout le dépôt est `UserService.updateRole`, appelé par l'écran `/admin/users`. Le profil

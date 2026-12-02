@@ -95,6 +95,29 @@ export type EtapeSansDestinataire = {
   type: TypeEtape;
 };
 
+export type EmailEnConflit = {
+  id: string;
+  name: string;
+  emailGarde: string;
+  emailAnnonce: string;
+  porteur: string;
+};
+
+export type RattachementEnAttente = {
+  id: string;
+  name: string;
+  emailAnnonce: string;
+  porteur: string;
+  rolePorteur: UserRole;
+};
+
+export type ReferentAbsent = {
+  id: string;
+  name: string;
+  etapes: string[];
+  moisSansConnexion: number | null;
+};
+
 export type DestinationNotification =
   | { type: "page"; href: string }
   | { type: "etape"; etapeId: string; sousOnglet: "realisations" | null };

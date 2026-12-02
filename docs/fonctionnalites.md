@@ -35,6 +35,16 @@ Il n'y a pas de compte propre à l'app : la session vient du WordPress de la pla
       jamais l'espace où l'on se trouve déjà.
 - [ ] Le lien « Remonter un bug » est présent dans le menu.
 - [ ] La version de l'app affichée correspond à celle du `package.json`.
+- [ ] **Dernière connexion notée au plus une fois par jour** (zone 6, ADR-0008 décision 3) : se connecter, puis lire
+      `SELECT derniereConnexionAt FROM users WHERE email = '…'` : la date est celle de la connexion ; recharger plusieurs
+      pages dans la journée **ne la change pas** ; le lendemain, la première requête la met à jour.
+- [ ] **Compte reconnu à la connexion** (zone 6, ADR-0008) : changer son prénom, son nom ou son groupe sur la
+      plateforme, puis recharger l'app : le nouveau nom s'affiche partout (barre latérale, anciens messages d'un
+      dossier, « Traité par … »). Le rôle, lui, ne change jamais (ADR-0003).
+- [ ] **Email déjà porté par un autre compte** (zone 6, ADR-0008 décision 5) : quand la plateforme annonce pour une
+      personne une adresse que la ligne d'un autre compte de l'app porte déjà, la personne se connecte
+      **normalement** (aucune page d'erreur), son nom, son avatar et son groupe sont à jour, et son email enregistré
+      reste l'ancien. L'alerte du §5.1 la nomme.
 
 ---
 
@@ -395,6 +405,26 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 - [ ] Le chef soumet une justification sur cette étape sans référent : succès pour lui, aucune
       notification ni email, et la justification est visible dans « En attente » du suivi de la
       Commission et de la Coordination (ADR-0004, cas 1 à 3).
+
+- [ ] **Alerte « L'email de N personnes n'a pas pu être mis à jour »** (zone 6, ADR-0008 décision 5) : quand une
+      ligne porte `emailPlateformeEnConflit` et qu'une autre ligne porte l'adresse annoncée, un encadré orange
+      liste « **Nom** : l'app garde …, la plateforme dit …, déjà portée par **Autre nom** », nomme
+      `docs/conflit-email-compte.md` et offre « Gérer les utilisateurs ». **Le coordinateur voit les noms, jamais les
+      adresses, et pas le lien.** Sans conflit, aucun encadré. Une fois l'adresse libérée, l'encadré disparaît.
+- [ ] **Alerte « Une personne porte l'adresse d'un encadrant déjà lié à un autre compte »** (zone 6, ADR-0008
+      décision 4) : quand un compte de la plateforme arrive avec l'adresse d'un référent, d'un membre de la Commission,
+      du Coordinateur ou d'un administrateur que l'app a déjà lié à un autre compte, la personne se connecte avec un
+      compte `CHEF` **sans aucun droit** (jamais celui de l'encadrant), l'encadrant ne perd rien, et l'encadré liste la
+      personne, l'adresse annoncée, l'encadrant et son rôle, avec la procédure « Rattacher à la main ». **Le coordinateur
+      voit les noms, jamais l'adresse, et pas le lien.** Le rattachement d'un chef recréé (même adresse, nouveau compte)
+      se fait toujours tout seul, sans alerte.
+- [ ] **Alerte « Des référents assignés n'ont pas été vus depuis 6 mois »** (zone 6, ADR-0008 décision 3) : un
+      référent qui a des assignations et dont la dernière connexion notée date de plus de 6 mois (ou qui n'en a
+      aucune) est listé avec ses étapes et « pas vu depuis N mois » (ou « aucune connexion enregistrée »), avec le lien
+      « Gérer les utilisateurs » (absent pour le coordinateur). Le texte ne dit jamais « n'est plus membre ». Repasser
+      la personne `CHEF` dans `/admin/users` la retire de la liste. **Le jour de la mise en ligne**, tous les
+      référents assignés y figurent « aucune connexion enregistrée » jusqu'à leur première connexion : ne repasser
+      personne `CHEF` avant.
 
 ### 5.2 Utilisateurs (`/admin/users`)
 

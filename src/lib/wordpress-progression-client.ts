@@ -1,3 +1,5 @@
+import type { ServiceResult } from "@/types";
+
 import {
   appelerProfilWp,
   getWordpressCookieHeader,
@@ -5,25 +7,21 @@ import {
 } from "@/lib/wordpress-auth";
 import { avecCategories } from "@/lib/wordpress-progression";
 
-type ResultatEcritureWp = { success: boolean; error?: string };
-
 export function ecritureProgressionActive(): boolean {
   return process.env.WORDPRESS_PROGRESSION_WRITE === "true";
 }
 
 export function pousserProgressionVersWp(
   valeurs: string[],
-): Promise<ResultatEcritureWp> {
+): Promise<ServiceResult> {
   return ecrireProfilWp({ progression: avecCategories(valeurs) });
 }
 
-export function pousserGroupeVersWp(
-  valeur: string,
-): Promise<ResultatEcritureWp> {
+export function pousserGroupeVersWp(valeur: string): Promise<ServiceResult> {
   return ecrireProfilWp({ groupe: valeur });
 }
 
-async function ecrireProfilWp(corps: unknown): Promise<ResultatEcritureWp> {
+async function ecrireProfilWp(corps: unknown): Promise<ServiceResult> {
   if (!ecritureProgressionActive()) {
     return {
       success: false,

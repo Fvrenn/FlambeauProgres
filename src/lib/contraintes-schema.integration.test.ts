@@ -245,3 +245,105 @@ describe("contraintes du schéma sur les validations d'étape (ADR-0001, ligne 3
     DELAI_MS,
   );
 });
+
+type ObservationsEmail = {
+  trouveeParVariante: string | null;
+  doublon: unknown;
+  autreLigneQueLaSienne: string | null;
+  adresseEnConflit: string | null;
+  residu: number;
+};
+
+class AnnulationEmail extends Error {
+  constructor(readonly observations: Omit<ObservationsEmail, "residu">) {
+    super("Transaction annulée volontairement");
+  }
+}
+
+async function essayerUneVarianteDeCasse(): Promise<ObservationsEmail> {
+  const email = `Test.${randomUUID()}@Exemple.fr`;
+  const variante = email.toLowerCase();
+
+  try {
+    await prisma.$transaction(
+      async (tx) => {
+        const marie = await tx.user.create({ data: { email, name: "Marie" } });
+        const trouvee = await tx.user.findUnique({
+          where: { email: variante },
+          select: { id: true },
+        });
+        const doublon = await tx.user
+          .create({ data: { email: variante, name: "Autre" } })
+          .then(
+            () => null,
+            (echec: unknown) => echec,
+          );
+        const autre = await tx.user.findFirst({
+          where: { email: variante, id: { not: marie.id } },
+          select: { id: true },
+        });
+        const enConflit = await tx.user.update({
+          where: { id: marie.id },
+          data: { emailPlateformeEnConflit: "annonce@exemple.fr" },
+          select: { emailPlateformeEnConflit: true },
+        });
+
+        throw new AnnulationEmail({
+          trouveeParVariante: trouvee
+            ? trouvee.id === marie.id
+              ? "elle-même"
+              : "autre"
+            : null,
+          doublon,
+          autreLigneQueLaSienne: autre?.id ?? null,
+          adresseEnConflit: enConflit.emailPlateformeEnConflit,
+        });
+      },
+      { timeout: DELAI_MS },
+    );
+  } catch (erreur) {
+    if (erreur instanceof AnnulationEmail) {
+      return {
+        ...erreur.observations,
+        residu: await prisma.user.count({ where: { email: variante } }),
+      };
+    }
+
+    throw erreur;
+  }
+
+  throw new Error("La transaction de test aurait dû être annulée");
+}
+
+describe("contraintes du schéma sur les emails (ADR-0008, décisions 4 et 5)", () => {
+  it(
+    "ADR-0008 décision 5 : la base compare les emails sans tenir compte de la casse, refuse le doublon, et la ligne de la personne n'est jamais une autre ligne",
+    async (contexte) => {
+      if (raisonDuSaut) {
+        contexte.skip(raisonDuSaut);
+      }
+
+      const observations = await essayerUneVarianteDeCasse();
+
+      expect(observations.trouveeParVariante).toBe("elle-même");
+      expect(observations.doublon).toMatchObject({ code: "P2002" });
+      expect(observations.autreLigneQueLaSienne).toBeNull();
+      expect(observations.residu).toBe(0);
+    },
+    DELAI_MS,
+  );
+
+  it(
+    "ADR-0008 décision 5 : la migration a bien ajouté la colonne emailPlateformeEnConflit à users",
+    async (contexte) => {
+      if (raisonDuSaut) {
+        contexte.skip(raisonDuSaut);
+      }
+
+      const observations = await essayerUneVarianteDeCasse();
+
+      expect(observations.adresseEnConflit).toBe("annonce@exemple.fr");
+    },
+    DELAI_MS,
+  );
+});

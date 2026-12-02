@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { count: vi.fn(), findMany: vi.fn() },
+    user: { count: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
     etape: { count: vi.fn(), findMany: vi.fn() },
     etapeReferent: { findMany: vi.fn() },
     objectif: { count: vi.fn() },
@@ -11,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { dateLimiteDAbsence } from "@/lib/absence-referent";
 import { prisma } from "@/lib/prisma";
 import { AdminDashboardService } from "@/services/admin-dashboard.service";
 
@@ -127,6 +128,195 @@ describe("AdminDashboardService.getEtapesSansDestinataire (ADR-0004, cas 4 à 6)
     expect(sansDestinataire.map(({ id }) => id)).toEqual(["e2b"]);
     expect(db.etapeReferent.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { etapeId: "e2b" } }),
+    );
+  });
+});
+
+describe("AdminDashboardService.getEmailsEnConflit (ADR-0008 ligne 16)", () => {
+  const marie = {
+    id: "u1",
+    name: "Marie Martin",
+    email: "marie@ancien.fr",
+    emailPlateformeEnConflit: "marie@neuf.fr",
+  };
+
+  it("ADR-0008 ligne 16 : liste la personne, l'adresse gardée, l'adresse annoncée et le porteur de l'adresse", async () => {
+    db.user.findMany.mockResolvedValue([marie] as never);
+    db.user.findFirst.mockResolvedValue({ name: "Léa Weber" } as never);
+
+    expect(await AdminDashboardService.getEmailsEnConflit()).toEqual([
+      {
+        id: "u1",
+        name: "Marie Martin",
+        emailGarde: "marie@ancien.fr",
+        emailAnnonce: "marie@neuf.fr",
+        porteur: "Léa Weber",
+      },
+    ]);
+  });
+
+  it("ADR-0008 ligne 25 : ne lit que les lignes qui portent une adresse en conflit, jamais celles à email provisoire qui ont leur propre alerte", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    await AdminDashboardService.getEmailsEnConflit();
+
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailPlateformeEnConflit: { not: null },
+          NOT: { email: { endsWith: "@email-provisoire.invalid" } },
+        },
+      }),
+    );
+  });
+
+  it("ADR-0008 ligne 16 : aucune alerte quand aucune ligne ne porte d'adresse en conflit, sans chercher de porteur", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    expect(await AdminDashboardService.getEmailsEnConflit()).toEqual([]);
+    expect(db.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("cherche le porteur par l'adresse annoncée, parmi les autres lignes que la personne elle-même", async () => {
+    db.user.findMany.mockResolvedValue([marie] as never);
+    db.user.findFirst.mockResolvedValue({ name: "Léa Weber" } as never);
+
+    await AdminDashboardService.getEmailsEnConflit();
+
+    expect(db.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { email: "marie@neuf.fr", id: { not: "u1" } },
+      }),
+    );
+  });
+
+  it("ne liste plus un conflit dont l'adresse a été libérée depuis", async () => {
+    db.user.findMany.mockResolvedValue([marie] as never);
+    db.user.findFirst.mockResolvedValue(null);
+
+    expect(await AdminDashboardService.getEmailsEnConflit()).toEqual([]);
+  });
+});
+
+describe("AdminDashboardService.getRattachementsEnAttente (ADR-0008 ligne 24)", () => {
+  const romane = {
+    id: "u9",
+    name: "Romane Petit",
+    email: "attente-20@email-provisoire.invalid",
+    emailPlateformeEnConflit: "marie@neuf.fr",
+  };
+
+  it("ADR-0008 ligne 24 : liste la personne, l'adresse annoncée, l'encadrant qui la porte et son rôle", async () => {
+    db.user.findMany.mockResolvedValue([romane] as never);
+    db.user.findFirst.mockResolvedValue({
+      name: "Quentin Bruneau",
+      role: "ADMIN",
+    } as never);
+
+    expect(await AdminDashboardService.getRattachementsEnAttente()).toEqual([
+      {
+        id: "u9",
+        name: "Romane Petit",
+        emailAnnonce: "marie@neuf.fr",
+        porteur: "Quentin Bruneau",
+        rolePorteur: "ADMIN",
+      },
+    ]);
+  });
+
+  it("ADR-0008 ligne 24 : ne lit que les lignes à email provisoire qui portent une adresse en conflit", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    await AdminDashboardService.getRattachementsEnAttente();
+
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailPlateformeEnConflit: { not: null },
+          email: { endsWith: "@email-provisoire.invalid" },
+        },
+      }),
+    );
+  });
+
+  it("ADR-0008 ligne 24 : aucune alerte quand aucune ligne n'attend de rattachement, sans chercher de porteur", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    expect(await AdminDashboardService.getRattachementsEnAttente()).toEqual([]);
+    expect(db.user.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("ne liste plus un rattachement dont l'adresse a été libérée depuis", async () => {
+    db.user.findMany.mockResolvedValue([romane] as never);
+    db.user.findFirst.mockResolvedValue(null);
+
+    expect(await AdminDashboardService.getRattachementsEnAttente()).toEqual([]);
+  });
+});
+
+describe("AdminDashboardService.getReferentsAbsents (ADR-0008 lignes 17 et 18)", () => {
+  const maintenant = new Date("2026-12-02T00:00:00.000Z");
+
+  it("ADR-0008 ligne 17 : liste le référent assigné avec ses étapes et les mois écoulés, ou aucune connexion enregistrée", async () => {
+    db.user.findMany.mockResolvedValue([
+      {
+        id: "r1",
+        name: "Marc Roth",
+        derniereConnexionAt: new Date("2026-04-02T00:00:00.000Z"),
+        assigneEtapes: [
+          { etape: { name: "Cuisine" } },
+          { etape: { name: "Nature" } },
+        ],
+      },
+      {
+        id: "r2",
+        name: "Zoé Lamy",
+        derniereConnexionAt: null,
+        assigneEtapes: [{ etape: { name: "Jardin" } }],
+      },
+    ] as never);
+
+    expect(await AdminDashboardService.getReferentsAbsents(maintenant)).toEqual(
+      [
+        {
+          id: "r1",
+          name: "Marc Roth",
+          etapes: ["Cuisine", "Nature"],
+          moisSansConnexion: 8,
+        },
+        {
+          id: "r2",
+          name: "Zoé Lamy",
+          etapes: ["Jardin"],
+          moisSansConnexion: null,
+        },
+      ],
+    );
+  });
+
+  it("ADR-0008 ligne 18 : ne demande que les personnes qui ont des assignations (jamais le rôle) et dont la dernière connexion est vide ou antérieure à six mois", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    await AdminDashboardService.getReferentsAbsents(maintenant);
+
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          assigneEtapes: { some: {} },
+          OR: [
+            { derniereConnexionAt: null },
+            { derniereConnexionAt: { lt: dateLimiteDAbsence(maintenant) } },
+          ],
+        },
+      }),
+    );
+  });
+
+  it("ADR-0008 ligne 18 : aucune alerte quand personne n'est absent", async () => {
+    db.user.findMany.mockResolvedValue([] as never);
+
+    expect(await AdminDashboardService.getReferentsAbsents(maintenant)).toEqual(
+      [],
     );
   });
 });

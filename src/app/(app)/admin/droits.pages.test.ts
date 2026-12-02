@@ -44,6 +44,9 @@ vi.mock("@/services/admin-dashboard.service", () => ({
       justificationsEnAttente: 0,
     }),
     getEtapesSansDestinataire: vi.fn().mockResolvedValue([]),
+    getEmailsEnConflit: vi.fn().mockResolvedValue([]),
+    getRattachementsEnAttente: vi.fn().mockResolvedValue([]),
+    getReferentsAbsents: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -232,6 +235,111 @@ describe("tableau de bord de /admin et espace /admin (ADR-0005)", () => {
     const html = renderToStaticMarkup(await AdminDashboardPage());
 
     expect(html).not.toContain("Personne ne sera prévenu");
+  });
+
+  it.each([
+    ["COMMISSION_FORMATION", true],
+    ["ADMIN", true],
+    ["COORDINATEUR_NATIONAL", false],
+  ])(
+    "ADR-0008 ligne 16 : le tableau de bord du rôle %s montre l'alerte des emails en conflit (adresses et lien visibles : %s)",
+    async (role, avecAdresses) => {
+      connecterEn(role);
+      vi.mocked(AdminDashboardService.getEmailsEnConflit).mockResolvedValueOnce(
+        [
+          {
+            id: "u1",
+            name: "Marie Martin",
+            emailGarde: "marie@ancien.fr",
+            emailAnnonce: "marie@neuf.fr",
+            porteur: "Léa Weber",
+          },
+        ],
+      );
+
+      const html = renderToStaticMarkup(await AdminDashboardPage());
+
+      expect(html).toContain("Marie Martin");
+      expect(html).toContain("Léa Weber");
+      expect(html.includes("marie@ancien.fr")).toBe(avecAdresses);
+      expect(html.includes("marie@neuf.fr")).toBe(avecAdresses);
+      expect(html.includes('href="/admin/users"')).toBe(avecAdresses);
+    },
+  );
+
+  it("ADR-0008 ligne 16 : le tableau de bord n'affiche aucune alerte d'email quand aucune ligne ne porte d'adresse en conflit", async () => {
+    connecterEn("ADMIN");
+
+    const html = renderToStaticMarkup(await AdminDashboardPage());
+
+    expect(html).not.toContain("n&#x27;a pas pu être mis à jour");
+  });
+
+  it.each([
+    ["COMMISSION_FORMATION", true],
+    ["ADMIN", true],
+    ["COORDINATEUR_NATIONAL", false],
+  ])(
+    "ADR-0008 ligne 24 : le tableau de bord du rôle %s montre l'alerte de rattachement refusé (adresse et lien visibles : %s)",
+    async (role, avecAdresse) => {
+      connecterEn(role);
+      vi.mocked(
+        AdminDashboardService.getRattachementsEnAttente,
+      ).mockResolvedValueOnce([
+        {
+          id: "u9",
+          name: "Romane Petit",
+          emailAnnonce: "marie@neuf.fr",
+          porteur: "Quentin Bruneau",
+          rolePorteur: "ADMIN",
+        },
+      ]);
+
+      const html = renderToStaticMarkup(await AdminDashboardPage());
+
+      expect(html).toContain("Romane Petit");
+      expect(html).toContain("Quentin Bruneau");
+      expect(html.includes("marie@neuf.fr")).toBe(avecAdresse);
+      expect(html.includes('href="/admin/users"')).toBe(avecAdresse);
+    },
+  );
+
+  it("ADR-0008 ligne 24 : le tableau de bord n'affiche aucune alerte de rattachement quand aucune ligne n'attend", async () => {
+    connecterEn("ADMIN");
+
+    const html = renderToStaticMarkup(await AdminDashboardPage());
+
+    expect(html).not.toContain("déjà lié à un autre compte");
+  });
+
+  it.each(["COMMISSION_FORMATION", "COORDINATEUR_NATIONAL", "ADMIN"])(
+    "ADR-0008 ligne 17 : le tableau de bord du rôle %s montre les référents assignés pas vus depuis six mois",
+    async (role) => {
+      connecterEn(role);
+      vi.mocked(
+        AdminDashboardService.getReferentsAbsents,
+      ).mockResolvedValueOnce([
+        {
+          id: "r1",
+          name: "Marc Roth",
+          etapes: ["Cuisine"],
+          moisSansConnexion: 8,
+        },
+      ]);
+
+      const html = renderToStaticMarkup(await AdminDashboardPage());
+
+      expect(html).toContain("Marc Roth");
+      expect(html).toContain("pas vu depuis 8 mois");
+    },
+  );
+
+  it("ADR-0008 ligne 18 : le tableau de bord n'affiche aucune alerte d'absence quand personne n'est absent", async () => {
+    connecterEn("ADMIN");
+
+    const html = renderToStaticMarkup(await AdminDashboardPage());
+
+    expect(html).not.toContain("pas été vu");
   });
 
   it.each(["REFERENT", "CHEF"])(

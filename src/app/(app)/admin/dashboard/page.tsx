@@ -1,6 +1,9 @@
 import Link from "next/link";
 
+import { AlerteEmailsEnConflit } from "./_components/AlerteEmailsEnConflit";
 import { AlerteEtapesSansDestinataire } from "./_components/AlerteEtapesSansDestinataire";
+import { AlerteRattachementsEnAttente } from "./_components/AlerteRattachementsEnAttente";
+import { AlerteReferentsAbsents } from "./_components/AlerteReferentsAbsents";
 
 import { exigerRole } from "@/lib/auth-guards";
 import { Icon } from "@/lib/icons";
@@ -50,9 +53,18 @@ export default async function AdminDashboardPage() {
   const user = await exigerRole(...ROLES_ADMIN);
   const peutGerer = peutGererAdministration(user.role);
 
-  const [stats, etapesSansDestinataire] = await Promise.all([
+  const [
+    stats,
+    etapesSansDestinataire,
+    emailsEnConflit,
+    rattachementsEnAttente,
+    referentsAbsents,
+  ] = await Promise.all([
     AdminDashboardService.getStats(),
     AdminDashboardService.getEtapesSansDestinataire(),
+    AdminDashboardService.getEmailsEnConflit(),
+    AdminDashboardService.getRattachementsEnAttente(),
+    AdminDashboardService.getReferentsAbsents(),
   ]);
 
   const totalUsers = stats.chefs + stats.referents + stats.admins;
@@ -67,6 +79,21 @@ export default async function AdminDashboardPage() {
       <AlerteEtapesSansDestinataire
         etapes={etapesSansDestinataire}
         peutGererAssignations={peutGerer}
+      />
+
+      <AlerteEmailsEnConflit
+        personnes={emailsEnConflit}
+        peutGererUtilisateurs={peutGerer}
+      />
+
+      <AlerteRattachementsEnAttente
+        personnes={rattachementsEnAttente}
+        peutGererUtilisateurs={peutGerer}
+      />
+
+      <AlerteReferentsAbsents
+        peutGererUtilisateurs={peutGerer}
+        referents={referentsAbsents}
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">

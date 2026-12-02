@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectBranche,
   getWpProfile,
+  identiteWp,
   normalizeWpLabel,
   parseWpProfile,
 } from "./wordpress-profile";
@@ -112,6 +113,48 @@ describe("parseWpProfile", () => {
     expect(parseWpProfile({ progression: progressionReelle }).branche).toBe(
       null,
     );
+  });
+});
+
+describe("identiteWp", () => {
+  const compteWp = {
+    id: 7,
+    nickname: "marie",
+    first_name: "Marie",
+    last_name: "Martin",
+    email: "marie@neuf.fr",
+    avatar_url: "https://plateforme.test/marie.png",
+  };
+
+  it("reprend l'identifiant, l'email et l'avatar de la plateforme, et le groupe du profil", () => {
+    expect(
+      identiteWp(compteWp, parseWpProfile({ group: " Marne et Morin " })),
+    ).toEqual({
+      wpUserId: 7,
+      email: "marie@neuf.fr",
+      name: "Marie Martin",
+      image: "https://plateforme.test/marie.png",
+      groupe: "Marne et Morin",
+    });
+  });
+
+  it("nomme la personne par son prénom seul quand le nom manque", () => {
+    expect(
+      identiteWp({ ...compteWp, last_name: "" }, parseWpProfile({})).name,
+    ).toBe("Marie");
+  });
+
+  it("retombe sur le pseudonyme quand ni le prénom ni le nom ne sont renseignés", () => {
+    expect(
+      identiteWp(
+        { ...compteWp, first_name: "", last_name: "" },
+        parseWpProfile({}),
+      ).name,
+    ).toBe("marie");
+  });
+
+  it("n'attribue aucun groupe quand le profil n'en a pas", () => {
+    expect(identiteWp(compteWp, parseWpProfile({})).groupe).toBeNull();
   });
 });
 

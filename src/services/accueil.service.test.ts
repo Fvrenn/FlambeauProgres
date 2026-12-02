@@ -155,4 +155,24 @@ describe("AccueilService.terminer", () => {
     expect(result).toEqual({ success: false, error: "Refus" });
     expect(db.user.update).not.toHaveBeenCalled();
   });
+
+  it("renvoie un refus dont le message est toujours une chaîne", async () => {
+    progression.declarerSurPlateforme.mockResolvedValue({
+      success: false,
+      error: "Refus",
+    });
+
+    const result = await AccueilService.terminer("u1", {
+      etapeIds: ["e1"],
+      groupe: null,
+    });
+
+    if (result.success) {
+      throw new Error("Le refus attendu n'a pas eu lieu.");
+    }
+
+    const message: string = result.error;
+
+    expect(message).toBe("Refus");
+  });
 });

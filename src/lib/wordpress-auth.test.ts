@@ -8,12 +8,6 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ getAll: () => cookiesCourants.valeur }),
 }));
 
-vi.mock("@/lib/prisma", () => ({ prisma: {} }));
-
-vi.mock("@/services/wp-progression.service", () => ({
-  WpProgressionService: {},
-}));
-
 import {
   fetchWpProgression,
   getSessionWp,

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ServiceResult } from "@/types";
 import type { EtapeProgressionPlateforme } from "@/services/wp-progression.service";
 
 import { prisma } from "@/lib/prisma";
@@ -23,8 +24,6 @@ export type ReponsesAccueil = {
   etapeIds: string[] | null;
   groupe: string | null;
 };
-
-type Resultat = { success: boolean; error?: string };
 
 async function listerGroupes(): Promise<GroupePlateforme[] | null> {
   const choix = await fetchWpChoix();
@@ -65,7 +64,7 @@ export class AccueilService {
   static async terminer(
     userId: string,
     { etapeIds, groupe }: ReponsesAccueil,
-  ): Promise<Resultat> {
+  ): Promise<ServiceResult> {
     if (groupe !== null) {
       const envoiGroupe = await this.changerGroupe(userId, groupe);
 
@@ -100,7 +99,7 @@ export class AccueilService {
   private static async changerGroupe(
     userId: string,
     valeur: string,
-  ): Promise<Resultat> {
+  ): Promise<ServiceResult> {
     const groupes = await listerGroupes();
     const groupe = groupes?.find((candidat) => candidat.value === valeur);
 
