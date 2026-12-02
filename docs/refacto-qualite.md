@@ -221,7 +221,7 @@ d'email, donc le faire après aurait réécrit le travail de la carte A.
 | **4** | **Parcours, dossiers et suivi** : cartes C, D, H (la faille du `flatMap` se ferme par le type), double validation d'une étape, statut optimiste de `JustificationModal` | 0, 1, 3, **3 bis** | Grande |
 | **5** | **Fraîcheur** : carte G (routes par écriture, `Set` non borné, 16 montages manuels) | 0, 3, 4 | Petite |
 | **6** | **`getUser`** : carte E (session / réconciliation), tests de réconciliation **écrits avant** tout changement | 1 | Moyenne |
-| **7** | **Finitions** : gros fichiers et longues fonctions restants, `select` Prisma ciblés, code mort Knip, `BUG_REPORT_EMAIL`, §1/§3.2/§6 du guide | toutes | Moyenne |
+| **7** | **Finitions** : gros fichiers et longues fonctions restants, `select` Prisma ciblés, code mort Knip, `BUG_REPORT_EMAIL`, §1/§3.2/§6 du guide | toutes | Grande : **cinq sous-zones 7a à 7e** (voir la zone 7) |
 
 Une zone trop grosse pour une session se découpe en sous-zones au moment de l'attaquer, et le
 découpage est noté ici.
@@ -2584,6 +2584,54 @@ mécanisme automatique pour ce que l'association règle par un contact humain »
 
 **Objectif** : plus aucun warning non justifié, plus de code mort, et le guide à jour.
 
+### Découpage en cinq sous-zones (validé le 02/12/2026)
+
+La zone ne tient pas en une session. Au 02/12/2026 : ESLint 6 erreurs et 73 avertissements (13 fichiers de plus de
+250 lignes, 58 fonctions de plus de 30, 2 `incompatible-library`), Knip 3 symboles, un bug listé, une vingtaine de reports
+des autres zones, et la passe manuelle « toutes les cases par régression » représenterait les 238 cases de
+`fonctionnalites.md`. **Chaque sous-zone a sa propre liste de cases** ; la passe complète reste celle de la phase 3.
+Une session par sous-zone : `npm run check` vert à la fin, sous-agent `relecteur-qualite`, commit
+`refacto(qualite): zone 7<x> — <résumé>`. Les renommages passent **en dernier** et en commits séparés (principe de la
+zone 0 : un renommage mêlé à un autre changement donne un diff illisible).
+
+| Sous-zone | Contenu | Passe manuelle |
+| --- | --- | --- |
+| **7a — `check` au vert** | Les 6 erreurs ESLint (3 `set-state-in-effect`, `MessageList.tsx:75`, les 2 directives de `sidebar.tsx`) ; code mort Knip ; bug 1 (P2002), test d'abord ; `BUG_REPORT_EMAIL` ; reliquat des `select` Prisma et passe finale de vérification (dont ce que `AppClientLayout` envoie au navigateur) | Légère : première connexion, signaler un bug, journal, dashboard référent, fil |
+| **7b — Services** | `discussion`, `justification`, `wp-progression`, `etape`, `suivi`, `analytics`, `storage` ; les actions et libs longues (cas par cas, voir la politique) ; `Acteur` dans `DiscussionService` ; `ecrireProfilWp` (le `catch` muet) | Légère (le filet de tests existe) |
+| **7c — Barre latérale et enveloppe** | `ContextSwitcher` et `sidebar.tsx` ; `lib/vue.ts` : des booléens calculés côté serveur, plus de rôle lu dans le navigateur (§3.4) ; restes de la zone 2 : deux `<main>`, écran plein répété trois fois, états vides, boutons « Nouveau », `<h1>` du dashboard référent | Liste de cases à écrire en ouvrant la sous-zone |
+| **7d — Grosses modales et tableaux** | `EtapeModal`, `JustificationModal`, `AccueilModal`, `EnAttente`, `GrilleEcussons`, `ARemettre`, `JournalTable`, `AdminDataTable`, les pages admin (`etapes`, `etapes/[id]`, `users`), `RevisionClient` | Liste de cases à écrire en ouvrant la sous-zone |
+| **7e — Renommages et clôture** | `getUser`, `etapesReferent`, `JalonBadge`, `BADGE_HALF_WIDTH`, `referentName`, libellé « Admins » ; guide §1, §3.2, §6 ; `docs/outils-de-test-ecran.md` (évaluation) et `docs/proposition-ci.md` (YAML et note pour la personne qui déploie) | Aucune (`tsc` suffit pour un renommage) |
+
+#### Décisions du mainteneur, 02/12/2026
+
+1. **Fonctions longues : politique (B).** On découpe toute fonction de **plus de 60 lignes** ; entre 31 et 60, **cas par
+   cas** (on découpe quand la fonction fait deux choses ; une Server Action qui suit l'ordre du guide, §3.6, ou une
+   fonction à peine plus longue que le seuil reste telle quelle). Le seuil du guide (30) ne change pas. Ce qui reste
+   en avertissement est **listé avec sa raison dans la note de la sous-zone** qui l'a laissé.
+2. **Outils de test d'écran : aucun pour l'instant.** Une évaluation écrite dans `docs/outils-de-test-ecran.md` (7e) :
+   coût, ce qui deviendrait automatique, pourquoi on n'installe rien. Ni Testing Library ni Playwright.
+3. **Contrainte `CHECK` sur `etapes` : non.** Aucun écran ne crée d'étape, la version de MySQL en production est inconnue
+   (avant 8.0.16 un `CHECK` est ignoré sans erreur). La phrase de l'ADR-0002 qui y renvoyait est corrigée (fait le
+   02/12/2026).
+4. **CI : un YAML proposé dans `docs/proposition-ci.md` (7e), avec une note pour la personne qui déploie.
+   `.github/workflows/docker.yml` n'est pas modifié.**
+5. **ADR-0007 ligne 14 : la navigation suffit.** `/referent/suivi` n'est pas ajoutée à la liste (consigné dans l'ADR le
+   02/12/2026).
+6. **Les cinq `router.refresh()` restent**, raison notée dans l'ADR-0007 (02/12/2026). Redondance connue et acceptée.
+7. **`BUG_REPORT_EMAIL` : variable facultative.** Sans elle l'app démarre, la page « signaler un bug » affiche un message
+   clair, et `scripts/check-env.mjs` avertit sans bloquer. Ajoutée à la note de mise en ligne (point 11 de la zone 0).
+8. **Validés tels que proposés** : pas de `global-error.tsx` ; le `select` de `getDashboardEtapesForChef` n'est pas
+   resserré (données du chef lui-même, question de sécurité tranchée) ; `etape-filtres.service.ts` est conservé ; les
+   lecteurs groupés de l'alerte (~30 petites requêtes d'une page d'admin) ne sont pas touchés ; `chemiseModel.tsx` et
+   `contentChemise.tsx` ne sont **pas découpés** (la branche `feature/chemise-3d` les modifie ; leurs avertissements
+   restent, justifiés ici) ; `GrilleEcussons.tsx`, qui n'est pas dans le diff de la branche, est découpé en 7d ; les deux
+   `incompatible-library` (`ObjectifModal`, `FormationModal`) attendent le React Compiler (§3 du plan).
+
+**Constat du 02/12/2026 : la note de la zone 1 est périmée.** « `AppClientLayout` reçoit encore l'objet Prisma `User`
+complet » n'est plus vrai : depuis la zone 6, `getUser()` renvoie la liste blanche `sessionDe` (identifiant, nom,
+adresse, image, rôle, groupe, fin d'accueil, profil de la plateforme, étapes suivies). `wpUserId`,
+`emailPlateformeEnConflit` et `wpProgressionSyncAt` n'en font pas partie. Vérifié de nouveau en 7a.
+
 ### Fichiers concernés
 
 - **Gros fichiers restants** (seuil `max-lines` 250) : `services/discussion.service.ts` (430),
@@ -2618,7 +2666,8 @@ mécanisme automatique pour ce que l'association règle par un contact humain »
   `npm run check` ne prouve aujourd'hui ni une enveloppe de page, ni un état vide, ni la `key` d'une modale,
   ni un rafraîchissement, et `docs/fonctionnalites.md` (§6 « Modales d'admin », « Titres de page »,
   « Page en erreur », droits par rôle) repose sur une vérification manuelle à chaque zone. À évaluer,
-  **sans rien installer avant d'avoir décidé** :
+  **sans rien installer avant d'avoir décidé** (**décidé le 02/12/2026 : aucun outil**, évaluation écrite en 7e, voir
+  la décision 2) :
   (a) **Vitest + Testing Library** (`jsdom` ou `happy-dom` pour les seuls `*.test.tsx`,
   `@testing-library/react`, `@testing-library/user-event`) : le moins cher ; couvre l'ouverture A → B d'une
   modale, les états vides, les titres ; ne couvre ni les Server Components asynchrones, ni la session, ni le
@@ -2637,7 +2686,8 @@ mécanisme automatique pour ce que l'association règle par un contact humain »
   `admin/formations`, `admin/etapes` et `admin/etapes/[id]` ont trois styles différents ; `referent/dashboard`
   n'a pas de `<h1>` quand il affiche seulement un message ; `ReferentDashboardClient.tsx:70`
   (`set-state-in-effect`) et `MessageList.tsx:75` (`immutability`) restent des erreurs ESLint.
-- **`router.refresh()` redondants après une action qui revalide** (reportés par la zone 5, ADR-0007) :
+- **`router.refresh()` redondants après une action qui revalide** (reportés par la zone 5, ADR-0007 ; **décidé le
+  02/12/2026 : ils restent**, décision 6 ci-dessus, la liste qui suit n'est plus à traiter) :
   `(dashboard)/…/panels/JustificationModal.tsx:82` et `:131`, `components/suivi/Historique.tsx:48`,
   `components/suivi/ARemettre.tsx:226`, `components/application/accueil/AccueilModal.tsx:110`. L'action appelée
   revalide déjà la liste de son écriture (`revaliderApres`), et le guide §4 ne veut un `router.refresh()` que
@@ -2645,7 +2695,8 @@ mécanisme automatique pour ce que l'association règle par un contact humain »
   `fonctionnalites.md` qui correspond (règle 9) : sans cette passe, une régression est silencieuse. Le seul
   `router.refresh()` à garder est celui de `RafraichirALaNavigation` (le socle). Vérifier d'abord, pour chacun, que
   l'action revalide bien l'écran où se trouve la modale (`ecransApres`), sinon l'écran resterait périmé.
-- **`/referent/suivi` absent de la ligne 14 de l'ADR-0007** : la page lit `user.etapesReferent`
+- **`/referent/suivi` absent de la ligne 14 de l'ADR-0007** (**décidé le 02/12/2026 : la navigation suffit**, consigné
+  dans l'ADR, décision 5 ; rien à faire) : la page lit `user.etapesReferent`
   (`(referent)/referent/suivi/page.tsx:13`), donc **toute** étape pour un admin, mais `etape-modifiee`
   (`lib/revalidation.ts`) ne la liste pas. Tant que Next vide tout le cache de l'acteur après une revalidation
   (comportement « temporaire » de `revalidatePath.md`), le défaut ne se voit pas ; il apparaîtra le jour où Next le
@@ -2660,7 +2711,8 @@ mécanisme automatique pour ce que l'association règle par un contact humain »
   / `"SOUMISE"` dans une douzaine de `where`. **Tranché** : TypeScript les vérifie contre l'enum, donc
   on ne crée une constante nommée que là où le même **ensemble** de statuts est répété (comme
   `STATUTS_VALIDES` de `lib/justification.ts`), pas pour une valeur unique dans un `where`.
-- **CI (`.github/workflows/docker.yml`)** : elle construit et pousse l'image mais ne lance **aucun
+- **CI (`.github/workflows/docker.yml`)** (**décidé le 02/12/2026 : le workflow n'est pas modifié**, un YAML proposé et
+  une note pour la personne qui déploie vont dans `docs/proposition-ci.md`, en 7e, décision 4) : elle construit et pousse l'image mais ne lance **aucun
   test**. Une fois `npm run check` vert (donc après les zones 2 à 6 : il reste aujourd'hui 19 erreurs
   ESLint), la faire lancer `npm run check` **avec un service MySQL**, pour que les tests d'intégration
   (`lib/contraintes-schema.integration.test.ts`) ne soient plus ignorés : sans base, ils sautent et la
@@ -2680,7 +2732,7 @@ mécanisme automatique pour ce que l'association règle par un contact humain »
   (`vi.importActual`) : si l'import réel de `etape.service`, donc de `notification.service` et de sa
   chaîne, reste inoffensif dans ces tests, `FILTRE_ETAPES_A_OBTENIR` retourne dans `etape.service.ts`
   et ce fichier `.service` sans classe disparaît.
-- **Option : contrainte `CHECK` sur `etapes`** pour que l'état « `ETAPE2` au niveau 3 » devienne
+- **Option refusée le 02/12/2026 (décision 3) : contrainte `CHECK` sur `etapes`** pour que l'état « `ETAPE2` au niveau 3 » devienne
   impossible en base, et non plus seulement non créable par l'admin (ADR-0002). Forme à employer :
   `CHECK (type = 'JALON' OR (type = 'ETAPE2' AND niveau < 3) OR (type = 'ETAPE3' AND niveau >= 3))`.
   L'équivalence « `ETAPE3` ⇔ niveau ≥ 3 » ne tient pas telle quelle : le Jalon Servir (`JALON`, niveau 3)
@@ -2719,8 +2771,13 @@ non justifié**, et où la phase 3 (revue finale) prend le relais.
 Pour le reste : aucun. Si un `select` élargi s'avère envoyer des champs sensibles à un composant client, c'est un
 point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
-- [ ] Zone 7 terminée
+- [ ] **7a** — `npm run check` au vert
       <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] **7b** — Services
+- [ ] **7c** — Barre latérale et enveloppe
+- [ ] **7d** — Grosses modales et tableaux
+- [ ] **7e** — Renommages et clôture
+- [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)
 
 ---
 

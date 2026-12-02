@@ -27,7 +27,9 @@ Avec `ETAPE2` et `ETAPE3`, chacune de ces conditions composées devient un test 
 L'état « `ETAPE2` au niveau 3 » n'est pas pour autant impossible : `type` et `niveau` restent deux
 colonnes indépendantes, et la base l'accepterait. Ce qui l'empêche aujourd'hui, c'est que plus aucun
 écran ne peut le créer : l'admin n'expose ni `type` ni `niveau`, seuls le seed et les migrations les
-écrivent. Une contrainte `CHECK` en base le rendrait vraiment impossible (voir la zone 7 de
+écrivent. Une contrainte `CHECK` en base le rendrait vraiment impossible ; **elle a été examinée et
+refusée le 02/12/2026** (aucun écran ne crée d'étape, la version de MySQL en production est inconnue et un `CHECK`
+y serait ignoré sans erreur avant la 8.0.16 : le coût dépasse le risque, voir la zone 7 de
 `docs/refacto-qualite.md`). `niveau` reste nécessaire : il porte l'ordre des Jalons (0, 1, 3) et le
 calcul de déblocage du parcours.
 

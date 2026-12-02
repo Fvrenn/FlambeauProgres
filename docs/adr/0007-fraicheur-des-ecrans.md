@@ -170,6 +170,17 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
 - **Décision 4, état.** Constat du 01/12/2026 : première visite d'« Évaluations », liste 11 et compteur 10. Correction
   faite en zone 5 (rafraîchissement à chaque navigation). **Revérifié à l'écran le 01/12/2026** (cas 25) : à la première
   visite d'« Évaluations », le compteur égale la liste. Décision **close**.
+- **Ligne 14 et `/referent/suivi` (décidé le 02/12/2026, zone 7).** `/referent/suivi` lit `user.etapesReferent`, donc
+  toute étape pour un admin, mais la ligne 14 ne le nomme pas (« ni plus ni moins »). **Elle reste telle quelle** :
+  `RafraichirALaNavigation` rafraîchit à chaque changement d'adresse, et la page ne garde aucune donnée en cache côté
+  serveur (elle relit Prisma à chaque rendu), donc la navigation suffit. Ni `/referent/suivi` ni ses voisines
+  (`/commission/suivi`, `/coordination/suivi`) ne sont ajoutées.
+- **Les `router.refresh()` qui suivent une action restent (décidé le 02/12/2026, zone 7).** `JustificationModal` (deux),
+  `Historique`, `ARemettre` et `AccueilModal` appellent `router.refresh()` après une action qui revalide déjà la liste de
+  son écriture. Le guide (§4) n'en veut que si l'action ne peut pas revalider elle-même ; **ils sont conservés quand
+  même** : le gain d'un retrait est une requête de moins par action, le risque est une régression silencieuse (aucun test
+  de composant ne la verrait) et il faudrait cinq passes manuelles. Redondance connue et acceptée ; le seul
+  `router.refresh()` du socle reste celui de `RafraichirALaNavigation`.
 
 ## Cas à tester
 
