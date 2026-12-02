@@ -177,11 +177,9 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 ### 1.9 Remonter un bug (`/signaler-un-bug`)
 
 - [ ] La page explique ce qu'il faut décrire.
-- [ ] **Avec `BUG_REPORT_EMAIL` définie** : l'adresse s'affiche dans l'en-tête ; « Écrire le mail » ouvre la
-      messagerie avec l'objet « [Bug Flambeaux Progrès] » et un corps qui porte le compte, le navigateur et la date du
-      clic ; « Copier l'adresse mail » copie l'adresse, le bouton dit « Adresse copiée » deux secondes.
-- [ ] **Sans `BUG_REPORT_EMAIL`** (variable absente ou vide) : l'app démarre, la page affiche « L'adresse de
-      signalement n'est pas configurée sur cette installation… » et aucun bouton d'envoi.
+- [ ] L'adresse de signalement s'affiche dans l'en-tête ; « Écrire le mail » ouvre **le logiciel de mail** avec
+      l'objet « [Bug Flambeaux Progrès] » et un corps qui porte le compte, le navigateur et la date du clic ;
+      « Copier l'adresse mail » copie l'adresse, le bouton dit « Adresse copiée » deux secondes.
 
 ---
 

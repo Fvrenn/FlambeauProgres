@@ -4,11 +4,9 @@ import React from "react";
 import { Button, Card, CardBody, Chip, Divider } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
+import { BUG_REPORT_EMAIL } from "@/config/navigation";
 import { PageEntete, PageEnveloppe } from "@/components/ui";
-import {
-  buildMailtoSignalement,
-  MESSAGE_SIGNALEMENT_NON_CONFIGURE,
-} from "@/lib/signalement-bug";
+import { buildMailtoSignalement } from "@/lib/signalement-bug";
 
 const ETAPES = [
   {
@@ -43,18 +41,12 @@ const CONTEXTE = [
   "La date et l'heure approximatives",
 ];
 
-export default function ClientPage({
-  adresse,
-  compte,
-}: {
-  adresse: string;
-  compte: string;
-}) {
+export default function ClientPage({ compte }: { compte: string }) {
   const [copied, setCopied] = React.useState(false);
 
   const handleWriteMail = () => {
     window.location.href = buildMailtoSignalement({
-      adresse,
+      adresse: BUG_REPORT_EMAIL,
       compte,
       navigateur: navigator.userAgent,
       date: new Date().toLocaleString("fr-FR"),
@@ -62,7 +54,7 @@ export default function ClientPage({
   };
 
   const handleCopyEmail = async () => {
-    await navigator.clipboard.writeText(adresse);
+    await navigator.clipboard.writeText(BUG_REPORT_EMAIL);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -79,17 +71,15 @@ export default function ClientPage({
         </Chip>
         <PageEntete
           description={
-            adresse ? (
-              <>
-                L&apos;application est en cours de test : si quelque chose ne
-                fonctionne pas comme prévu, envoyez-moi un mail à{" "}
-                <span className="font-medium text-foreground">{adresse}</span>.
-                Plus votre description est précise, plus le correctif arrive
-                vite.
-              </>
-            ) : (
-              MESSAGE_SIGNALEMENT_NON_CONFIGURE
-            )
+            <>
+              L&apos;application est en cours de test : si quelque chose ne
+              fonctionne pas comme prévu, envoyez-moi un mail à{" "}
+              <span className="font-medium text-foreground">
+                {BUG_REPORT_EMAIL}
+              </span>
+              . Plus votre description est précise, plus le correctif arrive
+              vite.
+            </>
           }
           titre="Remonter un bug"
         />
@@ -140,45 +130,43 @@ export default function ClientPage({
         </CardBody>
       </Card>
 
-      {adresse && (
-        <Card className="bg-dashboard-panel shadow-none border border-dashboard-border">
-          <CardBody className="flex flex-col gap-4 p-5 md:p-6">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-lg font-bold">Envoyer le signalement</h2>
-              <p className="text-small text-default-500">
-                Le bouton ouvre votre messagerie avec un modèle déjà rempli : il
-                ne reste qu&apos;à compléter les champs et joindre la capture
-                d&apos;écran.
-              </p>
-            </div>
+      <Card className="bg-dashboard-panel shadow-none border border-dashboard-border">
+        <CardBody className="flex flex-col gap-4 p-5 md:p-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-bold">Envoyer le signalement</h2>
+            <p className="text-small text-default-500">
+              Le bouton ouvre votre messagerie avec un modèle déjà rempli : il
+              ne reste qu&apos;à compléter les champs et joindre la capture
+              d&apos;écran.
+            </p>
+          </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                className="bg-[#E06511] text-white font-medium"
-                startContent={<Icon icon="solar:letter-linear" width={20} />}
-                onPress={handleWriteMail}
-              >
-                Écrire le mail
-              </Button>
-              <Button
-                className="font-medium"
-                startContent={
-                  <Icon
-                    icon={
-                      copied ? "solar:check-circle-linear" : "solar:copy-linear"
-                    }
-                    width={20}
-                  />
-                }
-                variant="bordered"
-                onPress={handleCopyEmail}
-              >
-                {copied ? "Adresse copiée" : "Copier l'adresse mail"}
-              </Button>
-            </div>
-          </CardBody>
-        </Card>
-      )}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              className="bg-[#E06511] text-white font-medium"
+              startContent={<Icon icon="solar:letter-linear" width={20} />}
+              onPress={handleWriteMail}
+            >
+              Écrire le mail
+            </Button>
+            <Button
+              className="font-medium"
+              startContent={
+                <Icon
+                  icon={
+                    copied ? "solar:check-circle-linear" : "solar:copy-linear"
+                  }
+                  width={20}
+                />
+              }
+              variant="bordered"
+              onPress={handleCopyEmail}
+            >
+              {copied ? "Adresse copiée" : "Copier l'adresse mail"}
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
     </PageEnveloppe>
   );
 }

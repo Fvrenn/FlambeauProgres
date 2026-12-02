@@ -1,22 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adresseSignalement, buildMailtoSignalement } from "./signalement-bug";
-
-describe("adresseSignalement", () => {
-  it("rend l'adresse sans les espaces autour", () => {
-    expect(adresseSignalement("  aide@flambeaux.org \n")).toBe(
-      "aide@flambeaux.org",
-    );
-  });
-
-  it("rend une chaîne vide quand la variable n'est pas définie", () => {
-    expect(adresseSignalement(undefined)).toBe("");
-  });
-
-  it("rend une chaîne vide quand la variable ne contient que des espaces", () => {
-    expect(adresseSignalement("   ")).toBe("");
-  });
-});
+import { buildMailtoSignalement } from "./signalement-bug";
 
 describe("buildMailtoSignalement", () => {
   const lien = buildMailtoSignalement({

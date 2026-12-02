@@ -1,10 +1,3 @@
-export const MESSAGE_SIGNALEMENT_NON_CONFIGURE =
-  "L'adresse de signalement n'est pas configurée sur cette installation : prévenez directement la personne qui gère l'application.";
-
-export function adresseSignalement(valeur: string | undefined): string {
-  return valeur?.trim() ?? "";
-}
-
 const OBJET_SIGNALEMENT = "[Bug Flambeaux Progrès] ";
 
 const MODELE_CORPS_SIGNALEMENT = [
