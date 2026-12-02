@@ -2217,10 +2217,13 @@ changent pas.
 
 ### À confirmer avant la phase 2
 
-- [ ] **Question à l'administrateur de la plateforme WordPress** (posée par le mainteneur) : « Deux comptes de la
+- [x] **Question à l'administrateur de la plateforme WordPress** (posée par le mainteneur) : « Deux comptes de la
       plateforme peuvent-ils avoir le même email (inscription, import, plugin) ? » La décision 4 de l'ADR-0008
-      (l'email identifie la personne) en dépend. Si la réponse est oui, elle tombe : le rattachement par email est à
-      revoir **avant** d'écrire `reconcilier`. Réponse : _à renseigner_.
+      (l'email identifie la personne) en dépend. Si la réponse était oui, elle tombait : le rattachement par email
+      était à revoir **avant** d'écrire `reconcilier`.
+      ✅ Réponse du 02/12/2026 : **les adresses email sont uniques sur la plateforme** ; la décision 4 est confirmée.
+      L'administrateur ajoute qu'**un compte peut changer lui-même son adresse email** : la collision du bug 1 est
+      un cas réel, pas théorique.
 
 ### Questions métier — faites le 01/12/2026
 
@@ -2228,8 +2231,8 @@ changent pas.
       ✅ Fait — les quatre questions du bloc, une à la fois. Décisions écrites dans
       `docs/adr/0008-identite-et-rattachement-des-comptes.md` (nouveau, 5 décisions, 18 cas à tester), terme
       « Membre » ajouté à `GLOSSARY.md`, ce bloc mis à jour, `docs/rgpd-comptes.md` (travail futur) et
-      `docs/conflit-email-compte.md` (procédure de l'admin) créés. Aucun code touché. Un point reste à confirmer hors
-      dépôt : voir « À confirmer avant la phase 2 » ci-dessus.
+      `docs/conflit-email-compte.md` (procédure de l'admin) créés. Aucun code touché. Le point à confirmer hors dépôt
+      l'a été le 02/12/2026 : voir « À confirmer avant la phase 2 » ci-dessus.
 
 Les quatre questions sont tranchées. Tout est consigné dans
 l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
@@ -2244,8 +2247,8 @@ l'[ADR-0008](./adr/0008-identite-et-rattachement-des-comptes.md) :
    messages, nom de sa dernière connexion), **pour le moment** : l'effacement et l'anonymisation (RGPD) sont
    **reportés, pas refusés**. Un référent parti garde son rôle et ses assignations jusqu'à ce qu'un admin le
    repasse `CHEF`.
-4. **Deux comptes WordPress avec le même email sont impossibles** (à confirmer auprès de l'administrateur de la
-   plateforme) : l'email identifie la personne, et le compte qui se connecte reprend la ligne qui porte son
+4. **Deux comptes WordPress avec le même email sont impossibles** (confirmé par l'administrateur de la plateforme
+   le 02/12/2026) : l'email identifie la personne, et le compte qui se connecte reprend la ligne qui porte son
    email, même liée à un ancien `wpUserId`.
 5. **Un email refusé ne fait jamais échouer la connexion** (ajoutée après la séance, à la demande du mainteneur) :
    l'app garde l'ancien email, met quand même à jour le nom, l'avatar et le groupe, journalise, et l'admin le voit ; la
@@ -2306,9 +2309,10 @@ suivante »), §6 « Synchronisation plateforme ».
 
 ### Bugs à corriger dans cette zone
 
-1. **Une collision d'email fait lever `getUser()`** (ADR-0008, décision 5). **Établi par lecture du code, pas par un
-   test** : si l'email d'une personne change sur WordPress pour une adresse que la ligne d'un ancien compte (conservée,
-   décision 3) porte encore, la mise à jour viole l'unicité de `users.email` (P2002) et chaque requête de cette
+1. **Une collision d'email fait lever `getUser()`** (ADR-0008, décision 5). **Cas réel** : l'administrateur de la
+   plateforme confirme (02/12/2026) qu'un compte peut changer lui-même son adresse. **Établi par lecture du code, pas
+   par un test** : si l'email d'une personne change sur WordPress pour une adresse que la ligne d'un ancien compte
+   (conservée, décision 3) ou d'une personne qui ne s'est pas reconnectée depuis son propre changement porte encore, la mise à jour viole l'unicité de `users.email` (P2002) et chaque requête de cette
    personne n'affiche que la page d'erreur. **Test d'abord** (ligne 13 de l'ADR-0008 : `prisma.user.update` rejette une
    vraie `PrismaClientKnownRequestError` P2002) : il échoue tant que l'erreur remonte. Correction : la connexion
    aboutit, l'ancien email est gardé, le nom, l'avatar et le groupe sont quand même enregistrés (ligne 14),

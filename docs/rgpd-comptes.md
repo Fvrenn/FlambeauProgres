@@ -14,6 +14,18 @@
   notifications. Un effacement fait sur la plateforme ne se répercute pas dans l'app.
 - Les fichiers déposés sont des lignes `Fichier` (`cheminFichier`) qui pointent vers le dossier `/app/uploads`.
 
+## Ce que prévoit la plateforme
+
+Réponse de l'administrateur de la plateforme (02/12/2026) : **aujourd'hui, rien n'est fait pour une personne qui n'est
+plus membre.** Le projet est de limiter ses droits, puis de bloquer son compte un an après, et peut-être d'afficher un
+bandeau sur la plateforme. C'est un projet de la plateforme, pas une décision de l'app.
+
+- L'app n'a **rien à changer** : elle garde tout (ADR-0008, décision 3), et un compte bloqué sur la plateforme ne pourra
+  simplement plus s'y connecter.
+- **Un blocage n'efface ni n'anonymise rien dans l'app.** La question de ce document reste entière, un an après comme
+  aujourd'hui.
+- L'alerte « référents pas vus depuis 6 mois » (zone 6 de `docs/refacto-qualite.md`) couvre le délai avant le blocage.
+
 ## Le risque à connaître avant d'écrire quoi que ce soit : la cascade
 
 Le schéma relie la ligne d'un utilisateur à son travail par `onDelete: Cascade`. **Supprimer la ligne ne retire pas

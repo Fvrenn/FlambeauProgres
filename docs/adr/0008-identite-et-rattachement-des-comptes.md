@@ -49,10 +49,15 @@ plateforme (elle ne lit WordPress que pour la personne connectée) : elle ne voi
 `/admin/dashboard` liste les référents assignés **pas vus depuis 6 mois** (`DELAI_ABSENCE_REFERENT_MOIS`, d'après
 `wpProgressionSyncAt`) ; son texte dit « pas vu depuis », jamais « n'est plus membre ». Un admin repasse ensuite la personne
 `CHEF` dans `/admin/users`, ce qui retire ses assignations (ADR-0005, ligne 22).
+**Ce que prévoit la plateforme** (son administrateur, 02/12/2026) : aujourd'hui, **rien n'est fait** pour une personne qui
+n'est plus membre. Le projet est de limiter ses droits, puis de bloquer son compte un an après, et peut-être d'afficher un
+bandeau sur la plateforme. Cela ne change rien pour l'app, qui garde tout : un compte bloqué sur la plateforme ne pourra
+simplement plus se connecter, et sa ligne reste ici comme aujourd'hui. Le blocage n'efface ni n'anonymise rien dans l'app
+(`docs/rgpd-comptes.md`).
 
 **4. L'email identifie la personne : le compte WordPress qui se connecte reprend la ligne qui porte son email.** La
-plateforme refuse deux comptes avec le même email (WordPress le fait à la création, `existing_user_email`, sauf import ou
-plugin ; à confirmer auprès de l'administrateur de la plateforme). Le repli par email, introduit avec l'authentification
+plateforme refuse deux comptes avec le même email (**confirmé par son administrateur le 02/12/2026** : les adresses email y
+sont uniques ; WordPress le fait déjà à la création, `existing_user_email`). Le repli par email, introduit avec l'authentification
 WordPress (`0598e1d`, 05/08/2026), rattache donc :
 - une ligne qui existait avant l'authentification, sans `wpUserId` ;
 - la ligne d'un ancien compte supprimé puis recréé (nouveau `wpUserId`, même email), même si elle était liée à un autre
@@ -62,9 +67,11 @@ La ligne garde son identifiant : rôle, progression et dossiers suivent. **Le co
 connecter, puisque son email est déjà pris par sa propre ancienne ligne.
 
 **5. Un email qui ne peut pas être mis à jour ne fait jamais échouer la connexion.** Si l'adresse annoncée par WordPress
-est déjà portée par une autre ligne (par exemple celle d'un ancien compte conservé, décision 3), la mise à jour viole
+est déjà portée par une autre ligne (celle d'un ancien compte conservé, décision 3, ou d'une personne qui a changé
+d'adresse sans s'être reconnectée depuis), la mise à jour viole
 l'unicité de `users.email` : aujourd'hui `getUser()` lève à chaque requête de la personne, qui ne voit plus que la page
-d'erreur. À la place, l'app **garde l'ancien email**, **journalise** l'évènement avec les identifiants des deux lignes, et
+d'erreur. **Le cas est réel, pas théorique** : l'administrateur de la plateforme confirme (02/12/2026) qu'un compte peut
+changer lui-même son adresse email. À la place, l'app **garde l'ancien email**, **journalise** l'évènement avec les identifiants des deux lignes, et
 **l'admin le voit** sur `/admin/dashboard`. Tant que le conflit dure, les emails de l'app partent à l'ancienne adresse
 (`prevenir` écrit à l'email enregistré). Le plantage est d'abord **prouvé par un test qui échoue** (ligne 13), puis corrigé.
 **Les autres champs suivent** : le nom, l'avatar et le groupe sont enregistrés même quand l'email est refusé (ligne 14), pour
@@ -82,9 +89,9 @@ par une requête documentée (jamais en supprimant la ligne : la cascade effacer
   utilisateur à ses statuts, justifications, messages et notifications. Supprimer la ligne d'un **référent** efface donc aussi
   les messages qu'il a écrits dans les dossiers des chefs. Le travail futur est cadré dans `docs/rgpd-comptes.md`.
 - **La condition de la décision 4.** Si la plateforme autorisait un jour deux comptes avec le même email, deux personnes se
-  partageraient une ligne (rôle compris), chaque connexion la rendant à l'une puis à l'autre. La décision tombe alors. La
-  question est posée à l'administrateur de la plateforme par le mainteneur ; elle est inscrite en tête de la zone 6 comme
-  point à confirmer avant la phase 2.
+  partageraient une ligne (rôle compris), chaque connexion la rendant à l'une puis à l'autre. La décision tombe alors.
+  L'administrateur de la plateforme **confirme le 02/12/2026 que les adresses y sont uniques** : la condition est tenue
+  aujourd'hui, et se surveille si cette règle changeait.
 - **Une liste vide venue de la plateforme** est lue comme « tout décoché » (décision 2). La règle ne distingue pas ce cas d'un
   incident côté plateforme.
 
