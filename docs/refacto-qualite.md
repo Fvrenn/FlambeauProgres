@@ -378,7 +378,8 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
 11. **Une variable d'environnement facultative accompagne la zone 7a : `BUG_REPORT_EMAIL`**, l'adresse qui reçoit les
     signalements de la page « Remonter un bug » (elle n'est plus écrite dans le code). **À définir au démarrage du
     conteneur**, comme `APP_URL` ou `WORDPRESS_URL`. Sans elle : l'app démarre, `scripts/check-env.mjs` affiche un
-    avertissement sans bloquer, et la page dit que l'adresse n'est pas configurée, sans bouton d'envoi. Aucune
+    avertissement sans bloquer, et la page dit que l'adresse n'est pas configurée, sans bouton d'envoi. La valeur est
+    **à demander au mainteneur** (l'ancienne adresse, personnelle, n'est plus écrite dans le dépôt). Aucune
     migration. Vérification après le déploiement : la page `/signaler-un-bug` affiche l'adresse et « Écrire le mail »
     ouvre la messagerie.
 
