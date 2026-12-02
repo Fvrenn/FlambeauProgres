@@ -114,6 +114,12 @@ function baseAvec(...lignes: Compte[]) {
   return base;
 }
 
+const unicite = () =>
+  new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+    code: "P2002",
+    clientVersion: "test",
+  });
+
 function aucuneEcriture() {
   expect(db.user.create).not.toHaveBeenCalled();
   expect(db.user.update).not.toHaveBeenCalled();
@@ -264,12 +270,6 @@ describe("reconcilier - rattachement, création et mise à jour (ADR-0008)", () 
 });
 
 describe("reconcilier - un email refusé ne fait jamais échouer la connexion (ADR-0008, décision 5)", () => {
-  const unicite = () =>
-    new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
-      code: "P2002",
-      clientVersion: "test",
-    });
-
   let journal: MockInstance;
 
   beforeEach(() => {
@@ -633,5 +633,82 @@ describe("reconcilier - la ligne d'un encadrant déjà liée à un autre compte 
     expect(db.user.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "r1" } }),
     );
+  });
+});
+
+describe("reconcilier - deux requêtes de la première connexion en même temps", () => {
+  let journal: MockInstance;
+
+  beforeEach(() => {
+    journal = vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  const ligneCreeeParLAutreRequete: Compte = { ...compteMarie, id: "autre" };
+
+  function uneAutreRequeteVientDeCreerLaLigne(base: Map<string, Compte>) {
+    db.user.create.mockImplementationOnce((async () => {
+      base.set(ligneCreeeParLAutreRequete.id, {
+        ...ligneCreeeParLAutreRequete,
+      });
+
+      throw unicite();
+    }) as never);
+  }
+
+  it("une personne sans ligne, dont l'autre requête vient de créer la ligne : relit la ligne par wpUserId et la renvoie", async () => {
+    uneAutreRequeteVientDeCreerLaLigne(baseAvec());
+
+    const compte = await reconcilier(identiteMarie);
+
+    expect(compte.id).toBe("autre");
+    expect(db.user.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("la ligne provisoire que l'autre requête vient de créer : relit la ligne par wpUserId et la renvoie", async () => {
+    const quentin: Compte = {
+      ...compteMarie,
+      id: "q1",
+      wpUserId: 9,
+      role: "ADMIN",
+    };
+    const romane: IdentiteWp = { ...identiteMarie, wpUserId: 20 };
+    const base = baseAvec(quentin);
+
+    db.user.create.mockImplementationOnce((async () => {
+      base.set("provisoire", {
+        ...compteMarie,
+        id: "provisoire",
+        wpUserId: 20,
+        email: emailProvisoire(20),
+        emailPlateformeEnConflit: identiteMarie.email,
+      });
+
+      throw unicite();
+    }) as never);
+
+    const compte = await reconcilier(romane);
+
+    expect(compte.id).toBe("provisoire");
+    expect(db.user.create).toHaveBeenCalledTimes(1);
+    expect(journal).toHaveBeenCalledTimes(1);
+  });
+
+  it("laisse remonter la collision quand aucune ligne ne porte ce wpUserId (une adresse déjà prise par une autre personne)", async () => {
+    baseAvec();
+    db.user.create.mockRejectedValueOnce(unicite());
+
+    await expect(reconcilier(identiteMarie)).rejects.toMatchObject({
+      code: "P2002",
+    });
+  });
+
+  it("laisse remonter une panne de la base à la création, sans relire", async () => {
+    baseAvec();
+    db.user.create.mockRejectedValueOnce(new Error("connexion perdue"));
+
+    await expect(reconcilier(identiteMarie)).rejects.toThrow(
+      "connexion perdue",
+    );
+    expect(db.user.findUnique).toHaveBeenCalledTimes(2);
   });
 });

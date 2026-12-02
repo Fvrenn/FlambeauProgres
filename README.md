@@ -70,7 +70,8 @@ passer.
 
 Toutes les variables sont décrites dans `.env.example`. `APP_URL` et `WORDPRESS_URL` sont
 obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMTP_HOST` ni
-`EMAIL_FROM`, l'app fonctionne mais n'envoie aucun email.
+`EMAIL_FROM`, l'app fonctionne mais n'envoie aucun email. Sans `BUG_REPORT_EMAIL`, la page « Remonter un bug »
+dit que l'adresse n'est pas configurée (le démarrage affiche seulement un avertissement).
 
 ## Déploiement
 

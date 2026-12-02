@@ -1,10 +1,11 @@
 "use client";
 
+import type { FormationAffichee } from "@/types";
+
 import { Image } from "@heroui/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { type FormationCard } from "@prisma/client";
 
 import {
   createFormation,
@@ -25,7 +26,7 @@ type FormationFormData = z.infer<typeof formationSchema>;
 type FormationModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  formation?: FormationCard | null;
+  formation?: FormationAffichee | null;
 };
 
 export default function FormationModal({

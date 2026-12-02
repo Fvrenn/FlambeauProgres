@@ -344,7 +344,7 @@ au §3.1 en dehors des 3 directives sans raison du 4.7.
    `canAccessJustification`). Le contrôle d'accès qui a besoin de la base devrait vivre dans un
    service, pour que `auth-guards.ts` reste lisible d'un coup d'œil — c'est le fichier qu'on relit
    quand on doute d'un droit.
-4. **`BUG_REPORT_EMAIL = "timothehege@gmail.com"` en dur** dans `config/navigation.ts:13` : une
+4. **`BUG_REPORT_EMAIL` (une adresse personnelle) en dur** dans `config/navigation.ts:13` : une
    adresse personnelle dans le dépôt. À passer en variable d'environnement (`.env.example` +
    `scripts/check-env.mjs`), comme le reste de la configuration (§4 « Configuration »).
 

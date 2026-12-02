@@ -12,7 +12,7 @@ import {
 } from "@/lib/wordpress-progression-client";
 import { WpProgressionService } from "@/services/wp-progression.service";
 
-export type GroupePlateforme = { value: string; label: string };
+type GroupePlateforme = { value: string; label: string };
 
 export type EtatAccueil = {
   etapes: EtapeProgressionPlateforme[];

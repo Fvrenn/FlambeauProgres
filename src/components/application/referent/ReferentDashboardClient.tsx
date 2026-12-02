@@ -3,7 +3,7 @@
 import type { DossierAValider, JustificationSuivieAvecDroits } from "@/types";
 import type { EspaceSuivi } from "@/lib/espaces-suivi";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 
 import ReferentValidationModal, {
   type ReferentThreadJustification,
@@ -54,14 +54,10 @@ export default function ReferentDashboardClient({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedJustification, setSelectedJustification] =
     useState<ReferentThreadJustification | null>(null);
-  const deepLinkConsumed = useRef(false);
+  const [lienProfondConsomme, setLienProfondConsomme] = useState(false);
 
-  useEffect(() => {
-    if (deepLinkConsumed.current || !justificationCiblee) {
-      return;
-    }
-
-    deepLinkConsumed.current = true;
+  if (justificationCiblee && !lienProfondConsomme) {
+    setLienProfondConsomme(true);
 
     if (
       justificationCiblee.statut === "DEMANDE_PRECISION" &&
@@ -72,7 +68,7 @@ export default function ReferentDashboardClient({
 
     setSelectedJustification(justificationCiblee);
     setIsModalOpen(true);
-  }, [justificationCiblee, justificationsEnAttente]);
+  }
 
   const handleJustificationClick = (
     justification: JustificationSuivieAvecDroits,

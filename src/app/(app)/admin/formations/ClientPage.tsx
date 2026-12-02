@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormationCard } from "@prisma/client";
+import type { FormationAffichee } from "@/types";
 
 import { Image } from "@heroui/react";
 
@@ -20,13 +20,13 @@ import {
 } from "@/components/ui";
 
 type FormationsClientPageProps = {
-  formations: FormationCard[];
+  formations: FormationAffichee[];
 };
 
 export default function FormationsClientPage({
   formations,
 }: FormationsClientPageProps) {
-  const modale = useOuvertureModal<FormationCard>();
+  const modale = useOuvertureModal<FormationAffichee>();
 
   return (
     <PageEnveloppe>

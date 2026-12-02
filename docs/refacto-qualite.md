@@ -375,6 +375,12 @@ pousse l'image, `prisma migrate deploy` s'exécute au démarrage du conteneur, `
     `SELECT COLUMN_NAME, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND
     TABLE_NAME = 'notifications' AND COLUMN_NAME IN ('etapeId', 'chefConcerneId');` doit répondre deux
     lignes, `YES`.
+11. **Une variable d'environnement facultative accompagne la zone 7a : `BUG_REPORT_EMAIL`**, l'adresse qui reçoit les
+    signalements de la page « Remonter un bug » (elle n'est plus écrite dans le code). **À définir au démarrage du
+    conteneur**, comme `APP_URL` ou `WORDPRESS_URL`. Sans elle : l'app démarre, `scripts/check-env.mjs` affiche un
+    avertissement sans bloquer, et la page dit que l'adresse n'est pas configurée, sans bouton d'envoi. Aucune
+    migration. Vérification après le déploiement : la page `/signaler-un-bug` affiche l'adresse et « Écrire le mail »
+    ouvre la messagerie.
 
 Cette note est **écrite ici** et **reprise en tête de la phase 3**, puisque tout part en une seule
 mise en ligne.
@@ -2598,7 +2604,7 @@ zone 0 : un renommage mêlé à un autre changement donne un diff illisible).
 | --- | --- | --- |
 | **7a — `check` au vert** | Les 6 erreurs ESLint (3 `set-state-in-effect`, `MessageList.tsx:75`, les 2 directives de `sidebar.tsx`) ; code mort Knip ; bug 1 (P2002), test d'abord ; `BUG_REPORT_EMAIL` ; reliquat des `select` Prisma et passe finale de vérification (dont ce que `AppClientLayout` envoie au navigateur) | Légère : première connexion, signaler un bug, journal, dashboard référent, fil |
 | **7b — Services** | `discussion`, `justification`, `wp-progression`, `etape`, `suivi`, `analytics`, `storage` ; les actions et libs longues (cas par cas, voir la politique) ; `Acteur` dans `DiscussionService` ; `ecrireProfilWp` (le `catch` muet) | Légère (le filet de tests existe) |
-| **7c — Barre latérale et enveloppe** | `ContextSwitcher` et `sidebar.tsx` ; `lib/vue.ts` : des booléens calculés côté serveur, plus de rôle lu dans le navigateur (§3.4) ; restes de la zone 2 : deux `<main>`, écran plein répété trois fois, états vides, boutons « Nouveau », `<h1>` du dashboard référent | Liste de cases à écrire en ouvrant la sous-zone |
+| **7c — Barre latérale et enveloppe** | `ContextSwitcher` et `sidebar.tsx` (dont le `set-state-in-effect` de la l. 84, invisible pour ESLint, `delete item.href` et `forwardRef`) ; `lib/vue.ts` : des booléens calculés côté serveur, plus de rôle lu dans le navigateur (§3.4) ; restes de la zone 2 : deux `<main>`, écran plein répété trois fois, états vides, boutons « Nouveau », `<h1>` du dashboard référent | Liste de cases à écrire en ouvrant la sous-zone |
 | **7d — Grosses modales et tableaux** | `EtapeModal`, `JustificationModal`, `AccueilModal`, `EnAttente`, `GrilleEcussons`, `ARemettre`, `JournalTable`, `AdminDataTable`, les pages admin (`etapes`, `etapes/[id]`, `users`), `RevisionClient` | Liste de cases à écrire en ouvrant la sous-zone |
 | **7e — Renommages et clôture** | `getUser`, `etapesReferent`, `JalonBadge`, `BADGE_HALF_WIDTH`, `referentName`, libellé « Admins » ; guide §1, §3.2, §6 ; `docs/outils-de-test-ecran.md` (évaluation) et `docs/proposition-ci.md` (YAML et note pour la personne qui déploie) | Aucune (`tsc` suffit pour un renommage) |
 
@@ -2704,9 +2710,8 @@ adresse, image, rôle, groupe, fin d'accueil, profil de la plateforme, étapes s
   de chaque ligne) : soit ajouter `/referent/suivi` (et ses voisines `/commission/suivi`, `/coordination/suivi`) à
   la ligne 14, avec son test, dans l'ADR et dans `lib/revalidation.ts` en même temps ; soit consigner dans l'ADR
   que la navigation suffit.
-- **`BUG_REPORT_EMAIL = "timothehege@gmail.com"` en dur** dans `config/navigation.ts:13` (audit §5.2
-  point 4) : une adresse personnelle dans le dépôt → variable d'environnement, `.env.example` et
-  `scripts/check-env.mjs`.
+- **`BUG_REPORT_EMAIL` en dur** (**fait en 7a le 02/12/2026**, variable facultative, voir la note de 7a) : une
+  adresse personnelle dans le dépôt, dans `config/navigation.ts` (audit §5.2 point 4).
 - **Enums Prisma retapées en chaîne brute** (point 1 « à arbitrer » de l'audit §7) : `statut: "VALIDE"`
   / `"SOUMISE"` dans une douzaine de `where`. **Tranché** : TypeScript les vérifie contre l'enum, donc
   on ne crée une constante nommée que là où le même **ensemble** de statuts est répété (comme
@@ -2757,7 +2762,7 @@ non justifié**, et où la phase 3 (revue finale) prend le relais.
 
 ### Bugs à corriger dans cette zone
 
-1. **La première connexion de deux requêtes simultanées peut lever** (venu de la zone 6, relecture du 02/12/2026,
+1. **Corrigé en 7a le 02/12/2026** (tests d'abord, voir la note de 7a). **La première connexion de deux requêtes simultanées peut lever** (venu de la zone 6, relecture du 02/12/2026,
    reporté ici sur décision du mainteneur). `reconcilier` (`services/compte.service.ts`) : le `create` d'une personne
    qui n'a pas encore de ligne, et l'`update` de rattachement par email, n'attrapent pas la P2002. Deux requêtes
    concurrentes de la même personne (page, prefetch, layout) ne trouvent toutes deux aucune ligne ; la seconde viole
@@ -2771,8 +2776,95 @@ non justifié**, et où la phase 3 (revue finale) prend le relais.
 Pour le reste : aucun. Si un `select` élargi s'avère envoyer des champs sensibles à un composant client, c'est un
 point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
-- [ ] **7a** — `npm run check` au vert
-      <!-- ✅ Fait — quoi / où (fichiers) / comment -->
+- [ ] **7a** — `npm run check` au vert — **code fait le 02/12/2026 ; passe manuelle en attente** (cases :
+      `fonctionnalites.md` §1.9 et §6 « Zone 7a »). Cocher quand elle est faite.
+
+      ✅ Fait — **Quoi.** `npm run check` va de nouveau jusqu'au bout (première fois depuis la zone 4) : ESLint passe de
+      6 erreurs à 0, Knip de 3 symboles à 0, un bug listé est corrigé, et une adresse personnelle sort du dépôt.
+
+      **Où / comment.**
+      - **Erreurs React.** `JournalTable.tsx` : la page revient à 1 dans `handleRecherche` et `handleType`, plus d'effet
+        (et deux `useMemo` / `useCallback` inutiles retirés pour que le fichier reste sous 250 lignes).
+        `ReferentDashboardClient.tsx` : le lien profond est consommé **pendant le rendu** par un état
+        `lienProfondConsomme`, au lieu d'un effet et d'une ref ; même comportement qu'avant (une seule ouverture par
+        instance du composant, l'onglet « en attente du chef » choisi pour une demande de précision). Une `key` aurait
+        rouvert la fenêtre à chaque lien profond et remis l'onglet à zéro : un changement visible. `MessageList.tsx` :
+        l'étiquette du jour se compare au message précédent au lieu d'une variable réassignée. `sidebar.tsx` : les
+        `useCallback` de `renderNestItem` et `renderItem` (dépendances incomplètes, d'où les deux directives sans raison)
+        sont retirés, les trois fonctions de rendu sont de simples fonctions ; la directive a disparu avec ce qui la
+        rendait nécessaire.
+      - **Code mort Knip.** `LIBELLE_SANS_GROUPE`, `libelleGroupe` (`lib/groupes.ts`) et `GroupePlateforme`
+        (`accueil.service.ts`) ne sont plus exportés : ils servaient seulement dans leur fichier.
+      - **Bug 1 (course P2002).** Tests d'abord : un `create` et la création de la ligne provisoire qui rejettent une vraie
+        `PrismaClientKnownRequestError` P2002 ; les deux échouaient (la P2002 remontait). Correction dans
+        `services/compte.service.ts` : `ecrireOuRelireSiCourse` attrape la P2002, relit la ligne par `wpUserId` (l'autre
+        requête vient de l'écrire) et la renvoie ; si aucune ligne ne porte ce `wpUserId` (adresse prise par une autre
+        personne) ou si l'erreur n'est pas une P2002, l'erreur remonte. `reconcilier` se découpe en `creer` et
+        `rattacher` pour rester sous 30 lignes. **Le rattachement par email n'est pas gardé** (correction de la
+        relecture) : deux requêtes qui rattachent la même ligne écrivent la même valeur sur la même ligne, ce que l'index
+        unique accepte ; une P2002 y exigerait qu'une **autre** ligne porte déjà ce `wpUserId`, cas que la lecture initiale
+        par `wpUserId` écarte. Le texte du bug 1 le supposait ; un test qui simulait cette P2002 passait « pour de
+        mauvaises raisons » et a été retiré.
+      - **`BUG_REPORT_EMAIL`** : variable **facultative**, lue par la page serveur (`adresseSignalement`) et passée en prop ;
+        plus de `NEXT_PUBLIC_` (la page est dynamique, la variable est lue au démarrage du conteneur, pas figée au
+        build). Le mail se construit **au clic** (`lib/signalement-bug.ts`, avec son test), ce qui supprime l'effet. Sans
+        la variable : message « L'adresse de signalement n'est pas configurée… » et aucun bouton d'envoi (testé par
+        `renderToStaticMarkup`, vérifié par mutation) ; `scripts/check-env.mjs` avertit sans bloquer ; `.env.example` ;
+        note de mise en ligne, point 11. `fonctionnalites.md` §1.9 décrivait un formulaire qui n'existe pas (la page ouvre
+        la messagerie) : corrigée.
+      - **`select` Prisma : passe finale.** Les douze lectures sans `select` de premier niveau du dépôt, plus les cinq qui
+        passent par un `include` à sélection imbriquée (repérées par la relecture), ont été relues une par une, avec la
+        question « cette donnée part-elle vers un composant client ? ». **Resserrée** : `FormationService.list` (plus de
+        `createdAt` ni `updatedAt` ; `FORMATION_SELECT`, type `FormationAffichee`, test). **Laissées, avec leur raison** :
+        `JUSTIFICATION_SUIVIE_INCLUDE` (six lectures de `referent.service` et `suivi-etape3.service` : colonnes de
+        la justification que le lecteur a le droit d'ouvrir, aucune donnée d'un tiers) ; `referent.service` `lireDossier`
+        (objectifs et justifications du chef dont le dossier est ouvert, droit vérifié avant) ; `etape-admin.service`
+        (pages d'admin, la modale édite tous les champs) ; `getDashboardEtapesForChef` (données du chef lui-même,
+        décision du 02/12/2026) ; les deux lectures de `compte.service`, qui restent côté serveur. Les cinq `include` à
+        sélection imbriquée : `assignation.service` `listEtapesAvecReferents` et `etape-admin.service` `list` (pages
+        d'admin, personnes restreintes à `USER_RESUME_SELECT`), `discussion.service` `getThread` (le fil que le lecteur a
+        le droit d'ouvrir, auteur et fichier restreints, jamais `cheminFichier`), `justification.service` ×2 (lectures
+        internes, jamais renvoyées). `analytics.service.ts`
+        était déjà ciblé. Le `select` des notifications lit les messages même pour un chef : volume de quelques lignes,
+        jamais envoyé au navigateur, non resserré.
+      - **Ce que `AppClientLayout` reçoit** (vérifié, la note de la zone 1 était périmée) : `getUser()` renvoie la liste blanche
+        `sessionDe` (identifiant, nom, adresse, image, rôle, groupe, fin d'accueil, profil de la plateforme, étapes
+        suivies). Le profil de la plateforme ne porte que le groupe, la branche, les fonctions et la progression de la
+        personne elle-même. Ni `wpUserId`, ni `emailPlateformeEnConflit`, ni `wpProgressionSyncAt`. Aucune faille.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, aucune régression de comportement ; deux MOYEN.**
+      (1) Le garde de `rattacher` visait une P2002 que MySQL ne lève pas : retiré avec son test (voir bug 1).
+      (2) `sidebar.tsx` : `useEffect(() => setSelected(defaultSelectedKey), [defaultSelectedKey])` est un
+      `set-state-in-effect` **que ESLint ne signale pas** (le compilateur abandonne la fonction, probablement à cause de
+      `delete item.href` ou de `forwardRef`) ; « 0 erreur » ne veut pas dire « plus de motif interdit ». **Inscrit en
+      7c**, avec `delete item.href` (mute une prop) et `React.forwardRef` (le guide §5 veut `ref` en prop).
+      MINEUR **corrigés** : `unicite` défini une fois, l'espion du journal dans un `beforeEach`, le bloc de tests nommé
+      d'après le cas ; `MessageList` calcule une fois l'étiquette de chaque jour ; la page `signaler-un-bug` passe
+      `compte` (« nom (adresse) ») au lieu de la session ; les constantes de `signalement-bug.ts` sont regroupées ; un
+      test prouve l'encodage du lien (`&`, `#`, `+`, accents) ; un test de rendu couvre le lien profond du référent
+      (`ReferentDashboardClient.test.ts`, vérifié par mutation) ; la case du lien profond couvre les trois pages ;
+      README ; l'adresse personnelle n'est plus citée dans les docs.
+      **Laissés, avec leur raison.** « Écrire le mail » est un bouton et non plus un `<a href="mailto:">` : le corps du mail
+      porte le navigateur et l'heure **du clic**, qu'un lien rendu côté serveur ne peut pas connaître ; contrepartie
+      acceptée (le lien n'est pas copiable ni utilisable avant l'hydratation). `handleCopyEmail` n'attrape pas le rejet de
+      `navigator.clipboard.writeText` : antérieur à 7a, rare (contexte non sécurisé), aucune surface d'erreur sur cette page.
+      `JournalTable` : le type `(typeof TYPES)[number]["key"]` reste écrit deux fois, le nommer ajoutait deux lignes à un
+      fichier qui fait exactement 250 lignes (il est découpé en 7d). `JournalTable.tsx` est à 250 lignes, à garder en tête.
+      **Règles de guide proposées au mainteneur, non appliquées** : voir la fin de la note.
+
+      **`npm run check`, règle de la zone : aucune erreur nouvelle, et plus aucune.** `tsc` OK ; ESLint **0 erreur et 73
+      avertissements** (départ : 6 et 73, aucun nouvel avertissement) ; Knip **0** (3 au départ) ; Vitest **1189 verts**
+      (1168 au départ : 4 pour la course, 7 pour `signalement-bug`, 5 pour la page « signaler un bug », 2 pour la formation,
+      3 pour le lien profond du référent) ; `next build` OK.
+
+      **Règles de guide proposées (non appliquées, à valider)** : (1) §5 « Effets » : pour consommer **une seule fois** une valeur
+      arrivée par les props (le lien profond), un état drapeau et un `setState` gardé par ce drapeau pendant le rendu ; ni effet
+      ni ref ; une `key` rouvrirait la fenêtre à chaque lien. (2) §4 « Configuration » : une variable **facultative** est lue
+      dans un seul endroit, avertie par `check-env.mjs` sans bloquer, et son absence a un état d'écran explicite et testé.
+      (3) §5 « Tests » : un test de concurrence ne simule une P2002 que pour une collision que la base peut réellement produire
+      (une **autre** ligne détient la clé, pas la même ligne). La quatrième proposition de la relecture (un test qui lit les
+      sources et cherche `useEffect(() => { setX(…) })`, parce que ESLint ne voit pas les composants que le compilateur
+      abandonne) est un outil de plus : laissée à la décision du mainteneur.
 - [ ] **7b** — Services
 - [ ] **7c** — Barre latérale et enveloppe
 - [ ] **7d** — Grosses modales et tableaux

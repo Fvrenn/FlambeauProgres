@@ -130,97 +130,93 @@ const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
       </Tooltip>
     );
 
-    const renderNestItem = React.useCallback(
-      (item: SidebarItem) => {
-        const isNestType =
-          item.items && item.items?.length > 0 && item?.type === "nest";
+    const renderNestItem = (item: SidebarItem) => {
+      const isNestType =
+        item.items && item.items?.length > 0 && item?.type === "nest";
 
-        if (isNestType) {
-          delete item.href;
-        }
+      if (isNestType) {
+        delete item.href;
+      }
 
-        return (
-          <ListboxItem
-            {...item}
-            key={item.key}
-            classNames={{
-              base: cn(
-                {
-                  "h-auto p-0": !isCompact && isNestType,
-                },
-                {
-                  "inline-block w-11": isCompact && isNestType,
-                },
-              ),
-            }}
-            endContent={
-              isCompact || isNestType || hideEndContent
-                ? null
-                : (item.endContent ?? null)
-            }
-            startContent={isCompact || isNestType ? null : renderIcone(item)}
-            title={isCompact || isNestType ? null : item.title}
-          >
-            {isCompact ? (
-              renderIconeCompacte(item)
-            ) : isNestType ? (
-              <Accordion className={"p-0 "}>
-                <AccordionItem
-                  key={item.key}
-                  aria-label={item.title}
-                  classNames={{
-                    heading: "pr-3",
-                    trigger: "p-0",
-                    content: "py-0 px-4",
-                  }}
-                  title={
-                    item.icon ? (
-                      <div
-                        className={
-                          "flex h-11 cursor-pointer items-center gap-2 px-2 py-1.5"
-                        }
-                      >
-                        <Icon
-                          className={cn(navIconClasses, iconClassName)}
-                          icon={item.icon}
-                          width={24}
-                        />
-                        <span className={navTitleClasses}>{item.title}</span>
-                      </div>
-                    ) : (
-                      (item.startContent ?? null)
-                    )
-                  }
-                >
-                  {item.items && item.items?.length > 0 ? (
-                    <Listbox
-                      aria-label={item.title}
-                      className={"mt-0.5"}
-                      classNames={{
-                        list: "border-l border-[#c0c0b8] pl-4",
-                      }}
-                      itemClasses={{
-                        base: "flex justify-between data-[hover=true]:bg-black data-[hover=true]:text-white py-3 rounded-full px-4 font-medium",
-                      }}
-                      items={item.items}
-                      variant="flat"
+      return (
+        <ListboxItem
+          {...item}
+          key={item.key}
+          classNames={{
+            base: cn(
+              {
+                "h-auto p-0": !isCompact && isNestType,
+              },
+              {
+                "inline-block w-11": isCompact && isNestType,
+              },
+            ),
+          }}
+          endContent={
+            isCompact || isNestType || hideEndContent
+              ? null
+              : (item.endContent ?? null)
+          }
+          startContent={isCompact || isNestType ? null : renderIcone(item)}
+          title={isCompact || isNestType ? null : item.title}
+        >
+          {isCompact ? (
+            renderIconeCompacte(item)
+          ) : isNestType ? (
+            <Accordion className={"p-0 "}>
+              <AccordionItem
+                key={item.key}
+                aria-label={item.title}
+                classNames={{
+                  heading: "pr-3",
+                  trigger: "p-0",
+                  content: "py-0 px-4",
+                }}
+                title={
+                  item.icon ? (
+                    <div
+                      className={
+                        "flex h-11 cursor-pointer items-center gap-2 px-2 py-1.5"
+                      }
                     >
-                      {item.items.map(renderNestListItem)}
-                    </Listbox>
+                      <Icon
+                        className={cn(navIconClasses, iconClassName)}
+                        icon={item.icon}
+                        width={24}
+                      />
+                      <span className={navTitleClasses}>{item.title}</span>
+                    </div>
                   ) : (
-                    renderItem(item)
-                  )}
-                </AccordionItem>
-              </Accordion>
-            ) : null}
-          </ListboxItem>
-        );
-      },
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [isCompact, hideEndContent, iconClassName, items],
-    );
+                    (item.startContent ?? null)
+                  )
+                }
+              >
+                {item.items && item.items?.length > 0 ? (
+                  <Listbox
+                    aria-label={item.title}
+                    className={"mt-0.5"}
+                    classNames={{
+                      list: "border-l border-[#c0c0b8] pl-4",
+                    }}
+                    itemClasses={{
+                      base: "flex justify-between data-[hover=true]:bg-black data-[hover=true]:text-white py-3 rounded-full px-4 font-medium",
+                    }}
+                    items={item.items}
+                    variant="flat"
+                  >
+                    {item.items.map(renderNestListItem)}
+                  </Listbox>
+                ) : (
+                  renderItem(item)
+                )}
+              </AccordionItem>
+            </Accordion>
+          ) : null}
+        </ListboxItem>
+      );
+    };
 
-    const renderNestListItem = React.useCallback((item: SidebarItem) => {
+    const renderNestListItem = (item: SidebarItem) => {
       return (
         <ListboxItem
           {...item}
@@ -237,43 +233,39 @@ const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
           {item.title}
         </ListboxItem>
       );
-    }, []);
+    };
 
-    const renderItem = React.useCallback(
-      (item: SidebarItem) => {
-        const isNestType =
-          item.items && item.items?.length > 0 && item?.type === "nest";
+    const renderItem = (item: SidebarItem) => {
+      const isNestType =
+        item.items && item.items?.length > 0 && item?.type === "nest";
 
-        if (isNestType) {
-          return renderNestItem(item);
-        }
+      if (isNestType) {
+        return renderNestItem(item);
+      }
 
-        const { compteur, ...propsItem } = item;
+      const { compteur, ...propsItem } = item;
 
-        return (
-          <ListboxItem
-            {...propsItem}
-            key={item.key}
-            endContent={
-              isCompact || hideEndContent ? null : compteur ? (
-                <Chip color="warning" size="sm" variant="flat">
-                  {compteur}
-                </Chip>
-              ) : (
-                (item.endContent ?? null)
-              )
-            }
-            startContent={isCompact ? null : renderIcone(item)}
-            textValue={item.title}
-            title={isCompact ? null : item.title}
-          >
-            {isCompact ? renderIconeCompacte(item) : null}
-          </ListboxItem>
-        );
-      },
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [isCompact, hideEndContent, iconClassName, itemClasses?.base],
-    );
+      return (
+        <ListboxItem
+          {...propsItem}
+          key={item.key}
+          endContent={
+            isCompact || hideEndContent ? null : compteur ? (
+              <Chip color="warning" size="sm" variant="flat">
+                {compteur}
+              </Chip>
+            ) : (
+              (item.endContent ?? null)
+            )
+          }
+          startContent={isCompact ? null : renderIcone(item)}
+          textValue={item.title}
+          title={isCompact ? null : item.title}
+        >
+          {isCompact ? renderIconeCompacte(item) : null}
+        </ListboxItem>
+      );
+    };
 
     return (
       <Listbox

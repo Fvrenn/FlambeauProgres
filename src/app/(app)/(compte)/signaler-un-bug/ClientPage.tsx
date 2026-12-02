@@ -1,14 +1,14 @@
 "use client";
 
-import type { SessionUser } from "@/types";
-
 import React from "react";
 import { Button, Card, CardBody, Chip, Divider } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
-import { BUG_REPORT_EMAIL } from "@/config/navigation";
 import { PageEntete, PageEnveloppe } from "@/components/ui";
-import { libelleEmail } from "@/lib/email-provisoire";
+import {
+  buildMailtoSignalement,
+  MESSAGE_SIGNALEMENT_NON_CONFIGURE,
+} from "@/lib/signalement-bug";
 
 const ETAPES = [
   {
@@ -43,49 +43,26 @@ const CONTEXTE = [
   "La date et l'heure approximatives",
 ];
 
-function buildMailtoHref(user: SessionUser) {
-  const subject = "[Bug Flambeaux Progrès] ";
-  const body = [
-    "Ce qui s'est passé :",
-    "",
-    "",
-    "Ce que j'attendais :",
-    "",
-    "",
-    "Page concernée :",
-    "",
-    "",
-    "Comment reproduire (étape par étape) :",
-    "1.",
-    "2.",
-    "3.",
-    "",
-    "Le problème revient-il à chaque fois ? (oui / non / parfois) :",
-    "",
-    "",
-    "Capture d'écran jointe : (oui / non)",
-    "",
-    "---",
-    `Compte : ${user.name} (${libelleEmail(user.email)})`,
-    `Navigateur : ${typeof navigator !== "undefined" ? navigator.userAgent : ""}`,
-    `Date : ${new Date().toLocaleString("fr-FR")}`,
-  ].join("\n");
-
-  return `mailto:${BUG_REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
-export default function ClientPage({ user }: { user: SessionUser }) {
-  const [mailtoHref, setMailtoHref] = React.useState(
-    `mailto:${BUG_REPORT_EMAIL}`,
-  );
+export default function ClientPage({
+  adresse,
+  compte,
+}: {
+  adresse: string;
+  compte: string;
+}) {
   const [copied, setCopied] = React.useState(false);
 
-  React.useEffect(() => {
-    setMailtoHref(buildMailtoHref(user));
-  }, [user]);
+  const handleWriteMail = () => {
+    window.location.href = buildMailtoSignalement({
+      adresse,
+      compte,
+      navigateur: navigator.userAgent,
+      date: new Date().toLocaleString("fr-FR"),
+    });
+  };
 
   const handleCopyEmail = async () => {
-    await navigator.clipboard.writeText(BUG_REPORT_EMAIL);
+    await navigator.clipboard.writeText(adresse);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -102,15 +79,17 @@ export default function ClientPage({ user }: { user: SessionUser }) {
         </Chip>
         <PageEntete
           description={
-            <>
-              L&apos;application est en cours de test : si quelque chose ne
-              fonctionne pas comme prévu, envoyez-moi un mail à{" "}
-              <span className="font-medium text-foreground">
-                {BUG_REPORT_EMAIL}
-              </span>
-              . Plus votre description est précise, plus le correctif arrive
-              vite.
-            </>
+            adresse ? (
+              <>
+                L&apos;application est en cours de test : si quelque chose ne
+                fonctionne pas comme prévu, envoyez-moi un mail à{" "}
+                <span className="font-medium text-foreground">{adresse}</span>.
+                Plus votre description est précise, plus le correctif arrive
+                vite.
+              </>
+            ) : (
+              MESSAGE_SIGNALEMENT_NON_CONFIGURE
+            )
           }
           titre="Remonter un bug"
         />
@@ -161,44 +140,45 @@ export default function ClientPage({ user }: { user: SessionUser }) {
         </CardBody>
       </Card>
 
-      <Card className="bg-dashboard-panel shadow-none border border-dashboard-border">
-        <CardBody className="flex flex-col gap-4 p-5 md:p-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-bold">Envoyer le signalement</h2>
-            <p className="text-small text-default-500">
-              Le bouton ouvre votre messagerie avec un modèle déjà rempli : il
-              ne reste qu&apos;à compléter les champs et joindre la capture
-              d&apos;écran.
-            </p>
-          </div>
+      {adresse && (
+        <Card className="bg-dashboard-panel shadow-none border border-dashboard-border">
+          <CardBody className="flex flex-col gap-4 p-5 md:p-6">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-bold">Envoyer le signalement</h2>
+              <p className="text-small text-default-500">
+                Le bouton ouvre votre messagerie avec un modèle déjà rempli : il
+                ne reste qu&apos;à compléter les champs et joindre la capture
+                d&apos;écran.
+              </p>
+            </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button
-              as="a"
-              className="bg-[#E06511] text-white font-medium"
-              href={mailtoHref}
-              startContent={<Icon icon="solar:letter-linear" width={20} />}
-            >
-              Écrire le mail
-            </Button>
-            <Button
-              className="font-medium"
-              startContent={
-                <Icon
-                  icon={
-                    copied ? "solar:check-circle-linear" : "solar:copy-linear"
-                  }
-                  width={20}
-                />
-              }
-              variant="bordered"
-              onPress={handleCopyEmail}
-            >
-              {copied ? "Adresse copiée" : "Copier l'adresse mail"}
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                className="bg-[#E06511] text-white font-medium"
+                startContent={<Icon icon="solar:letter-linear" width={20} />}
+                onPress={handleWriteMail}
+              >
+                Écrire le mail
+              </Button>
+              <Button
+                className="font-medium"
+                startContent={
+                  <Icon
+                    icon={
+                      copied ? "solar:check-circle-linear" : "solar:copy-linear"
+                    }
+                    width={20}
+                  />
+                }
+                variant="bordered"
+                onPress={handleCopyEmail}
+              >
+                {copied ? "Adresse copiée" : "Copier l'adresse mail"}
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      )}
     </PageEnveloppe>
   );
 }

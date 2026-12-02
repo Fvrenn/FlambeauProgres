@@ -28,32 +28,70 @@ export async function reconcilier(identite: IdentiteWp): Promise<User> {
   });
 
   if (!parEmail) {
-    return prisma.user.create({ data: identite });
+    return creer(identite);
   }
 
   if (!peutRattacherParEmail(parEmail, identite.wpUserId)) {
     return creerEnAttenteDeRattachement(identite, parEmail.id);
   }
 
+  return rattacher(parEmail.id, identite);
+}
+
+function creer(identite: IdentiteWp): Promise<User> {
+  return ecrireOuRelireSiCourse(
+    () => prisma.user.create({ data: identite }),
+    identite.wpUserId,
+  );
+}
+
+async function rattacher(ligneId: string, identite: IdentiteWp): Promise<User> {
   const rattache = await prisma.user.update({
-    where: { id: parEmail.id },
+    where: { id: ligneId },
     data: { wpUserId: identite.wpUserId },
   });
 
   return mettreAJour(rattache, identite);
 }
 
+async function ecrireOuRelireSiCourse(
+  ecrire: () => Promise<User>,
+  wpUserId: number,
+): Promise<User> {
+  try {
+    return await ecrire();
+  } catch (erreur) {
+    if (!estViolationDUnicite(erreur)) {
+      throw erreur;
+    }
+
+    const ecriteParLAutreRequete = await prisma.user.findUnique({
+      where: { wpUserId },
+    });
+
+    if (!ecriteParLAutreRequete) {
+      throw erreur;
+    }
+
+    return ecriteParLAutreRequete;
+  }
+}
+
 async function creerEnAttenteDeRattachement(
   identite: IdentiteWp,
   porteurId: string,
 ): Promise<User> {
-  const compte = await prisma.user.create({
-    data: {
-      ...identite,
-      email: emailProvisoire(identite.wpUserId),
-      emailPlateformeEnConflit: identite.email,
-    },
-  });
+  const compte = await ecrireOuRelireSiCourse(
+    () =>
+      prisma.user.create({
+        data: {
+          ...identite,
+          email: emailProvisoire(identite.wpUserId),
+          emailPlateformeEnConflit: identite.email,
+        },
+      }),
+    identite.wpUserId,
+  );
 
   console.error(
     "Rattachement par email refusé : l'adresse est celle d'un encadrant déjà lié à un autre compte de la plateforme.",

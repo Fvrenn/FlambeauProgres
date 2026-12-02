@@ -37,6 +37,12 @@ if (urlRapportsCsp) {
   );
 }
 
+if (!process.env.BUG_REPORT_EMAIL?.trim()) {
+  console.warn(
+    "\nBUG_REPORT_EMAIL n'est pas définie : la page « Remonter un bug » n'affichera aucune adresse. Exemple : BUG_REPORT_EMAIL=aide@flambeaux.org\n",
+  );
+}
+
 if (erreurs.length > 0) {
   console.error("\nDémarrage interrompu, configuration incomplète :\n");
 

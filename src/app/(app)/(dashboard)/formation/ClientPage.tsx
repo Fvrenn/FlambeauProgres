@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormationCard } from "@prisma/client";
+import type { FormationAffichee } from "@/types";
 
 import { Image as HeroImage } from "@heroui/react";
 
@@ -8,7 +8,7 @@ import { Icon } from "@/lib/icons";
 import { EtatVide } from "@/components/ui";
 
 type FormationClientPageProps = {
-  formations: FormationCard[];
+  formations: FormationAffichee[];
 };
 
 export default function FormationClientPage({

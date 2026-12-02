@@ -1,5 +1,6 @@
 import type { EtapeSuivie } from "@/lib/suivi";
 import type { WpProfile } from "@/lib/wordpress-profile";
+import type { FORMATION_SELECT } from "@/services/formation.service";
 import type { JUSTIFICATION_SUIVIE_INCLUDE } from "@/services/referent.service";
 import type {
   USER_ADMIN_SELECT,
@@ -39,6 +40,10 @@ export type AdminEtapeListItem = Prisma.EtapeGetPayload<{
 
 export type AdminEtapeWithObjectifs = Prisma.EtapeGetPayload<{
   include: { objectifs: true };
+}>;
+
+export type FormationAffichee = Prisma.FormationCardGetPayload<{
+  select: typeof FORMATION_SELECT;
 }>;
 
 export type UserResume = Prisma.UserGetPayload<{

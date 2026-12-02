@@ -177,9 +177,11 @@ Ne s'affiche que si `accueilTermineAt` est vide.
 ### 1.9 Remonter un bug (`/signaler-un-bug`)
 
 - [ ] La page explique ce qu'il faut décrire.
-- [ ] Le formulaire envoie le signalement.
-- [ ] Un champ obligatoire vide est signalé.
-- [ ] Le succès et l'échec de l'envoi sont tous les deux visibles à l'écran.
+- [ ] **Avec `BUG_REPORT_EMAIL` définie** : l'adresse s'affiche dans l'en-tête ; « Écrire le mail » ouvre la
+      messagerie avec l'objet « [Bug Flambeaux Progrès] » et un corps qui porte le compte, le navigateur et la date du
+      clic ; « Copier l'adresse mail » copie l'adresse, le bouton dit « Adresse copiée » deux secondes.
+- [ ] **Sans `BUG_REPORT_EMAIL`** (variable absente ou vide) : l'app démarre, la page affiche « L'adresse de
+      signalement n'est pas configurée sur cette installation… » et aucun bouton d'envoi.
 
 ---
 
@@ -499,6 +501,23 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 ---
 
 ## 6. Transverse — à vérifier sur au moins deux rôles
+
+- [ ] **Zone 7a (02/12/2026)** :
+  - [ ] **Journal des validations** (`/commission/suivi` ou `/coordination/suivi`, section d'analyse) : se mettre sur la
+        page 2, taper dans la recherche : la liste revient à la page 1 ; même chose en changeant le filtre
+        Tout / Réalisations / Étapes ; « Export CSV » télécharge toujours le fichier.
+  - [ ] **Fil de discussion** : entre deux messages de jours différents, la pastille de la date s'affiche (une seule
+        fois par jour, y compris avant le tout premier message).
+  - [ ] **Lien profond du référent** : cliquer sur une notification qui mène à `/referent/dashboard?…&justification=…` ouvre la
+        fenêtre de la justification ; si elle est « en attente du chef », l'onglet « En attente du chef » est
+        sélectionné ; fermer la fenêtre ne la rouvre pas. Idem sur `/commission/evaluations?justification=…` et
+        `/coordination/validations?justification=…` : les trois pages montent le même composant.
+  - [ ] **Barre latérale** (chaque rôle) : les entrées s'affichent, la sélection suit la page, les entrées
+        imbriquées (menu des étapes suivies) se déplient, le mode compact (icônes seules) fonctionne.
+  - [ ] **Formation** : `/formation` (chef) et `/admin/formations` affichent les mêmes cartes qu'avant ; créer, modifier
+        et supprimer une carte fonctionne toujours.
+  - [ ] **Première connexion** d'un compte neuf : la ligne est créée et la page s'affiche (le chemin normal ; la
+        course entre deux requêtes n'est prouvée que par les tests).
 
 - [ ] **Droits par rôle** : pour chaque espace (`/admin`, `/commission`, `/coordination`,
       `/referent`), un rôle non autorisé est renvoyé vers `/` sans jamais voir le contenu.

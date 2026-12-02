@@ -1,6 +1,6 @@
 export const SANS_GROUPE = "__sans-groupe";
 
-export const LIBELLE_SANS_GROUPE = "Sans groupe";
+const LIBELLE_SANS_GROUPE = "Sans groupe";
 
 export type EffectifGroupe = { cle: string; libelle: string; total: number };
 
@@ -8,7 +8,7 @@ export function cleGroupe(groupe: string | null | undefined): string {
   return groupe?.trim() || SANS_GROUPE;
 }
 
-export function libelleGroupe(cle: string): string {
+function libelleGroupe(cle: string): string {
   return cle === SANS_GROUPE ? LIBELLE_SANS_GROUPE : cle;
 }
 

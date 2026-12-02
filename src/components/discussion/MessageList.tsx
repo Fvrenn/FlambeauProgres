@@ -61,18 +61,16 @@ export default function MessageList({
     return <EtatVide message="Aucun message pour le moment." />;
   }
 
-  let lastDay = "";
+  const jours = messages.map((message) => dayLabel(message.createdAt));
 
   return (
     <div
       ref={conteneurRef}
       className="flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-3"
     >
-      {messages.map((message) => {
-        const day = dayLabel(message.createdAt);
-        const showDay = day !== lastDay;
-
-        lastDay = day;
+      {messages.map((message, index) => {
+        const day = jours[index];
+        const showDay = index === 0 || day !== jours[index - 1];
 
         return (
           <Fragment key={message.id}>

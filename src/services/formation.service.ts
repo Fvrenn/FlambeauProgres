@@ -1,6 +1,15 @@
 import "server-only";
 
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
+
+export const FORMATION_SELECT = {
+  id: true,
+  titre: true,
+  imageUrl: true,
+  lien: true,
+} as const satisfies Prisma.FormationCardSelect;
 
 type FormationInput = {
   titre: string;
@@ -10,7 +19,10 @@ type FormationInput = {
 
 export class FormationService {
   static async list() {
-    return prisma.formationCard.findMany({ orderBy: { createdAt: "asc" } });
+    return prisma.formationCard.findMany({
+      select: FORMATION_SELECT,
+      orderBy: { createdAt: "asc" },
+    });
   }
 
   static async create(data: FormationInput) {

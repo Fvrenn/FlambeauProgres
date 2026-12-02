@@ -112,25 +112,27 @@ export function JournalTable({
 
   const pages = Math.max(1, Math.ceil(triees.length / LIGNES_PAR_PAGE));
   const pageCourante = Math.min(page, pages);
-  const lignes = React.useMemo(
-    () =>
-      triees.slice(
-        (pageCourante - 1) * LIGNES_PAR_PAGE,
-        pageCourante * LIGNES_PAR_PAGE,
-      ),
-    [triees, pageCourante],
+  const lignes = triees.slice(
+    (pageCourante - 1) * LIGNES_PAR_PAGE,
+    pageCourante * LIGNES_PAR_PAGE,
   );
 
-  React.useEffect(() => {
+  const handleRecherche = (valeur: string) => {
+    setRecherche(valeur);
     setPage(1);
-  }, [recherche, type]);
+  };
 
-  const exporter = React.useCallback(() => {
+  const handleType = (valeur: (typeof TYPES)[number]["key"]) => {
+    setType(valeur);
+    setPage(1);
+  };
+
+  const handleExport = () => {
     telechargerCsv(
       versCsv(triees),
       `validations-${new Date().toISOString().slice(0, 10)}.csv`,
     );
-  }, [triees]);
+  };
 
   const renderCell = (evenement: ValidationEvent, cle: React.Key) => {
     switch (cle) {
@@ -183,16 +185,16 @@ export function JournalTable({
             placeholder="Chef, référent, étape, objectif…"
             startContent={<Icon icon="solar:magnifer-linear" />}
             value={recherche}
-            onClear={() => setRecherche("")}
-            onValueChange={setRecherche}
+            onClear={() => handleRecherche("")}
+            onValueChange={handleRecherche}
           />
-          <FiltreSegmente options={TYPES} valeur={type} onChange={setType} />
+          <FiltreSegmente options={TYPES} valeur={type} onChange={handleType} />
         </div>
         <Button
           size="sm"
           startIcon="solar:download-minimalistic-linear"
           variant="flat"
-          onClick={exporter}
+          onClick={handleExport}
         >
           Export CSV
         </Button>
