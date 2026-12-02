@@ -28,6 +28,7 @@ Une règle qu'un outil peut vérifier **doit** être vérifiée par un outil (§
 | Modale (ouverture, valeurs initiales, remise à zéro par `key`) | `components/ui/useOuvertureModal.ts` + `lib/ouverture-modal.ts` (+ `.test.ts`), branchés par `admin/formations/ClientPage.tsx` (`key={modale.cle}`) sur `admin/formations/_components/FormationModal.tsx` (`useForm({ defaultValues })`, aucun effet) |
 | Page d'erreur | `components/ui/erreur-page.tsx` (`ErreurPage`, bouton `retry`), posée par `app/(app)/error.tsx` et `app/error.tsx` |
 | Test d'un composant d'affichage | `components/ui/page-entete.test.ts` (`renderToStaticMarkup` + `createElement`) |
+| Valeur sentinelle écrite dans une colonne métier | `lib/email-provisoire.ts` (+ `.test.ts`) : le domaine, `emailProvisoire`, `estEmailProvisoire`, `libelleEmail` ; `lib/affichage-email.test.ts` lit les sources |
 | Composants partagés | `components/ui/*` (via `@/components/ui`, dont `StatCard`), `components/admin/{FormModal, AdminDataTable, CelluleUtilisateur, BoutonOuvrirLigne}.tsx` |
 
 **Écarts connus dans le code, à ne pas imiter** :
@@ -69,6 +70,12 @@ Pas d'abstraction sans **au moins deux usages réels**. Pas de classe là où un
 
 ### Le moins de code possible, à lisibilité égale
 On supprime la duplication, le boilerplate et le code mort ; jamais la clarté. Un nom long et explicite vaut mieux qu'une ligne astucieuse.
+
+### Pas de mécanisme automatique pour ce que l'association règle par un contact humain
+L'association désigne elle-même ses référents, les connaît et leur parle. Une alerte, un calcul ou une colonne qui
+devine ce qu'un coup de téléphone règle en une minute est du code en plus, à tester, à documenter et à garder juste
+(exemple retiré : l'alerte « référents pas vus depuis 6 mois »). Avant d'automatiser, se demander **qui le sait déjà** et
+**quel geste humain existe déjà** ; si les deux ont une réponse, on n'écrit rien.
 
 ---
 
@@ -177,6 +184,9 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Un test nommé d'après un cas d'ADR (« ADR-0007 ligne 5 : … ») prouve **ce** cas ; un test qui vérifie autre chose porte un autre nom.
 - [ ] Un invariant d'ADR est posé dans la requête (`where`, `select`) et verrouillé par un test.
 - [ ] Un test de refus vérifie le **motif** (le message ou le code renvoyé, comparé à une constante nommée), pas seulement `success === false`.
+- [ ] Une valeur sentinelle écrite dans une colonne a son module et son prédicat `est…` uniques, et ce qui l'affiche passe par la fonction d'affichage (test qui lit les sources).
+- [ ] Aucune fixture de mock ne contient une valeur qu'un vrai appel ne renvoie pas pour faire passer une assertion.
+- [ ] Rien n'est automatisé que l'association règle déjà par un contact humain (§2).
 - [ ] Aucun composant client ne lit un rôle pour décider d'un droit : il reçoit un booléen calculé côté serveur, et le texte d'un refus affiché est celui que renvoie la fonction qui refuse.
 - [ ] Aucune écriture ne repose sur `peutOuvrir` : elle exige `peutEvaluer` ou `peutValider` (ou d'être propriétaire), avec un test de refus pour un rôle qui ouvre sans agir.
 - [ ] Un effet après le commit (notification, email, marquage) passe par `prevenir` et ses voisines : aucun `try/catch` de notification dans l'appelant, aucune écriture dans `prisma.notification` ni appel à `envoyerParSmtp` en direct (règles ESLint, §6).
@@ -235,6 +245,12 @@ Règles associées :
 - **Écrire des données** : Server Action, puis `revaliderApres("<écriture>")` de `lib/revalidation.ts`, qui nomme **une fois** les écrans que l'écriture change (ADR-0007) ; une action n'écrit ni `revalidatePath`, ni liste de routes (verrouillé par ESLint, §6). Une écriture nouvelle = une entrée du module, un test de sa liste. `router.refresh()` seulement si l'action ne peut pas revalider elle-même.
 - **Un composant client ne reçoit jamais plus que ce qu'il affiche** : la page serveur fait un `select` Prisma ciblé (pas d'objet `user` complet avec des champs sensibles).
 - **Configuration** : variables d'environnement lues côté serveur, listées dans `.env.example` et vérifiées par `scripts/check-env.mjs`. `NEXT_PUBLIC_…` seulement pour ce qui peut être public.
+- **Une valeur sentinelle écrite dans une colonne métier** (l'email provisoire `attente-<id>@email-provisoire.invalid`) **a un
+  module et un prédicat `est…` uniques**, lus par tous ceux qui lisent la colonne : celui qui envoie (`prevenir`), celui qui
+  rattache (`peutRattacherParEmail`), celui qui filtre (l'alerte), celui qui affiche (`libelleEmail`). Aucun ne retape le
+  motif ni ne compare une chaîne. Quand la valeur s'**affiche**, un test lit les sources et échoue si un composant l'affiche
+  sans passer par la fonction (modèle : `lib/affichage-email.test.ts`) ; une donnée de recherche d'un tableau reste telle
+  quelle.
 - **Toutes les pages se ressemblent** : même enveloppe de page (`PageEnveloppe`), mêmes composants pour le titre (`PageEntete`), les actions, l'état vide (`EtatVide`) et les erreurs (`ErreurPage`). Une page qui fait la même chose qu'une autre d'une autre manière est un écart à corriger.
 
 ---
@@ -270,7 +286,7 @@ Règles associées :
 - **Textes** : en français, en dur dans les composants ; métadonnées de page via `export const metadata`.
 - **Accessibilité** : un bouton est un `<button>` (ou `Button` HeroUI), un lien un `Link` ; jamais de `div` cliquable ; chaque champ a un label.
 - **Fichiers** : composants React en `PascalCase.tsx` ; `lib/`, `services/`, `actions/` en `kebab-case` avec suffixe de rôle (`.service.ts`, `.actions.ts`) ; fichiers de routes selon les conventions Next (`page.tsx`, `layout.tsx`, `loading.tsx`, `error.tsx`, `route.ts`) ; dossiers privés préfixés `_` (`_components`, `_actions`).
-- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). **Seule exception** : un test de contrainte du schéma, nommé `*.integration.test.ts` (`lib/contraintes-schema.integration.test.ts`), qui touche la vraie base : il ne tourne que si `DATABASE_URL` désigne `localhost` ou `127.0.0.1`, travaille dans une transaction toujours annulée et saute (sans échouer) si la base est injoignable ou n'est pas locale, **en affichant la raison** (`IGNORÉ : …`) : `vitest.config.ts` fixe le reporter `default`, car le reporter automatique des environnements d'agent masque les messages des tests qui réussissent ou sont ignorés. `server-only` est neutralisé dans la config Vitest (§6). **Un composant d'affichage sans état** se teste dans ce même environnement : `renderToStaticMarkup(createElement(Composant, props))` dans un `.test.ts` (modèle : `components/ui/page-entete.test.ts`) ; il n'y a ni jsdom ni testing-library, donc ce qui dépend d'un effet, d'un clic ou d'un état ne se teste pas ainsi (`docs/refacto-qualite.md`, règle 9 et zone 7). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve. **Un invariant d'ADR se vérifie dans la requête et dans un test** : « jamais l'Étape 3 dans cette liste » se pose dans le `where` de la requête (et un test verrouille ce `where`), pas dans l'espoir que les écritures le respectent. **Un test d'échec simule la panne chez l'appelant, avec la vraie interface** (`vi.importActual` de `prevenir.service`, `notification.createMany` qui rejette) : un mock qui ne lève jamais prouve l'ordre des appels, pas la tenue en cas de panne (modèle : le bloc « une panne de notification ne fait pas échouer l'action » de `services/discussion.service.test.ts`).
+- **Tests (Vitest, environnement `node`)** : chaque fonction pure de `lib/` et chaque service a son `.test.ts` à côté du fichier ; Prisma est mocké dans les tests de service (modèle : `services/etape.service.test.ts`). **Seule exception** : un test de contrainte du schéma, nommé `*.integration.test.ts` (`lib/contraintes-schema.integration.test.ts`), qui touche la vraie base : il ne tourne que si `DATABASE_URL` désigne `localhost` ou `127.0.0.1`, travaille dans une transaction toujours annulée et saute (sans échouer) si la base est injoignable ou n'est pas locale, **en affichant la raison** (`IGNORÉ : …`) : `vitest.config.ts` fixe le reporter `default`, car le reporter automatique des environnements d'agent masque les messages des tests qui réussissent ou sont ignorés. `server-only` est neutralisé dans la config Vitest (§6). **Un composant d'affichage sans état** se teste dans ce même environnement : `renderToStaticMarkup(createElement(Composant, props))` dans un `.test.ts` (modèle : `components/ui/page-entete.test.ts`) ; il n'y a ni jsdom ni testing-library, donc ce qui dépend d'un effet, d'un clic ou d'un état ne se teste pas ainsi (`docs/refacto-qualite.md`, règle 9 et zone 7). **Un test de refus vérifie le motif** : le message (ou le code) est exporté sous un nom (`MESSAGE_REFUS_ROLE_PROPRE`) et le test le compare à cette constante, sinon n'importe quel autre refus le fait passer. Un cas d'ADR = un test, nommé d'après la ligne qu'il prouve. **Un invariant d'ADR se vérifie dans la requête et dans un test** : « jamais l'Étape 3 dans cette liste » se pose dans le `where` de la requête (et un test verrouille ce `where`), pas dans l'espoir que les écritures le respectent. **Un test d'échec simule la panne chez l'appelant, avec la vraie interface** (`vi.importActual` de `prevenir.service`, `notification.createMany` qui rejette) : un mock qui ne lève jamais prouve l'ordre des appels, pas la tenue en cas de panne (modèle : le bloc « une panne de notification ne fait pas échouer l'action » de `services/discussion.service.test.ts`). **Une fixture de mock ne contient jamais une valeur qu'un vrai appel ne renvoie pas, pour faire passer une assertion** : si le test ne tient qu'avec elle, c'est le test ou le code qui est faux, pas la fixture.
 
 ---
 

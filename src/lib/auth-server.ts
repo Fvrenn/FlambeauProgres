@@ -12,7 +12,7 @@ import { getSessionWp } from "./wordpress-auth";
 import { ROUTE_NON_MEMBRE } from "@/config/navigation";
 import { identiteWp, parseWpProfile } from "@/lib/wordpress-profile";
 import { etapesSuivies } from "@/services/acces.service";
-import { noterConnexion, reconcilier } from "@/services/compte.service";
+import { reconcilier } from "@/services/compte.service";
 import { WpProgressionService } from "@/services/wp-progression.service";
 
 export const getUser = cache(async () => {
@@ -29,8 +29,6 @@ export const getUser = cache(async () => {
   const { wp } = session;
   const profil = parseWpProfile(wp);
   const user = await reconcilier(identiteWp(wp, profil));
-
-  await noterConnexion(user);
 
   if (Array.isArray(wp.progression)) {
     await WpProgressionService.synchroniserSiNecessaire({

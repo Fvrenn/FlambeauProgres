@@ -8,10 +8,9 @@ import { Prisma, type User } from "@prisma/client";
 import {
   champsAEnregistrer,
   champsAEnregistrerSansEmail,
-  peutNoterLaConnexion,
-  emailProvisoire,
   peutRattacherParEmail,
 } from "@/lib/compte";
+import { emailProvisoire } from "@/lib/email-provisoire";
 import { prisma } from "@/lib/prisma";
 
 export async function reconcilier(identite: IdentiteWp): Promise<User> {
@@ -42,27 +41,6 @@ export async function reconcilier(identite: IdentiteWp): Promise<User> {
   });
 
   return mettreAJour(rattache, identite);
-}
-
-export async function noterConnexion(
-  compte: Pick<User, "id" | "derniereConnexionAt">,
-  maintenant: Date = new Date(),
-): Promise<void> {
-  if (!peutNoterLaConnexion(compte.derniereConnexionAt, maintenant)) {
-    return;
-  }
-
-  try {
-    await prisma.user.update({
-      where: { id: compte.id },
-      data: { derniereConnexionAt: maintenant },
-    });
-  } catch (erreur) {
-    console.error("Dernière connexion non enregistrée.", {
-      compteId: compte.id,
-      erreur,
-    });
-  }
 }
 
 async function creerEnAttenteDeRattachement(

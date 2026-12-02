@@ -8,6 +8,7 @@ import { Button, Card, CardBody, Chip, Divider } from "@heroui/react";
 import { Icon } from "@/lib/icons";
 import { BUG_REPORT_EMAIL } from "@/config/navigation";
 import { PageEntete, PageEnveloppe } from "@/components/ui";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 const ETAPES = [
   {
@@ -65,7 +66,7 @@ function buildMailtoHref(user: SessionUser) {
     "Capture d'écran jointe : (oui / non)",
     "",
     "---",
-    `Compte : ${user.name} (${user.email})`,
+    `Compte : ${user.name} (${libelleEmail(user.email)})`,
     `Navigateur : ${typeof navigator !== "undefined" ? navigator.userAgent : ""}`,
     `Date : ${new Date().toLocaleString("fr-FR")}`,
   ].join("\n");

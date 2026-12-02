@@ -35,9 +35,6 @@ Il n'y a pas de compte propre à l'app : la session vient du WordPress de la pla
       jamais l'espace où l'on se trouve déjà.
 - [ ] Le lien « Remonter un bug » est présent dans le menu.
 - [ ] La version de l'app affichée correspond à celle du `package.json`.
-- [ ] **Dernière connexion notée au plus une fois par jour** (zone 6, ADR-0008 décision 3) : se connecter, puis lire
-      `SELECT derniereConnexionAt FROM users WHERE email = '…'` : la date est celle de la connexion ; recharger plusieurs
-      pages dans la journée **ne la change pas** ; le lendemain, la première requête la met à jour.
 - [ ] **Compte reconnu à la connexion** (zone 6, ADR-0008) : changer son prénom, son nom ou son groupe sur la
       plateforme, puis recharger l'app : le nouveau nom s'affiche partout (barre latérale, anciens messages d'un
       dossier, « Traité par … »). Le rôle, lui, ne change jamais (ADR-0003).
@@ -418,13 +415,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       personne, l'adresse annoncée, l'encadrant et son rôle, avec la procédure « Rattacher à la main ». **Le coordinateur
       voit les noms, jamais l'adresse, et pas le lien.** Le rattachement d'un chef recréé (même adresse, nouveau compte)
       se fait toujours tout seul, sans alerte.
-- [ ] **Alerte « Des référents assignés n'ont pas été vus depuis 6 mois »** (zone 6, ADR-0008 décision 3) : un
-      référent qui a des assignations et dont la dernière connexion notée date de plus de 6 mois (ou qui n'en a
-      aucune) est listé avec ses étapes et « pas vu depuis N mois » (ou « aucune connexion enregistrée »), avec le lien
-      « Gérer les utilisateurs » (absent pour le coordinateur). Le texte ne dit jamais « n'est plus membre ». Repasser
-      la personne `CHEF` dans `/admin/users` la retire de la liste. **Le jour de la mise en ligne**, tous les
-      référents assignés y figurent « aucune connexion enregistrée » jusqu'à leur première connexion : ne repasser
-      personne `CHEF` avant.
+- [ ] **Adresse provisoire** (zone 6, ADR-0008 lignes 28 et 29) : la personne arrivée avec l'adresse d'un encadrant déjà
+      lié (cas ci-dessus) apparaît dans `/admin/users`, dans son profil et dans les assignations avec « Adresse en attente de
+      vérification » à la place de l'adresse inventée ; **aucun email ne part pour elle** (ses notifications restent visibles
+      dans l'app) ; une vraie adresse s'affiche toujours telle quelle.
 
 ### 5.2 Utilisateurs (`/admin/users`)
 

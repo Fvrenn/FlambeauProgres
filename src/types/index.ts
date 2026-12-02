@@ -111,13 +111,6 @@ export type RattachementEnAttente = {
   rolePorteur: UserRole;
 };
 
-export type ReferentAbsent = {
-  id: string;
-  name: string;
-  etapes: string[];
-  moisSansConnexion: number | null;
-};
-
 export type DestinationNotification =
   | { type: "page"; href: string }
   | { type: "etape"; etapeId: string; sousOnglet: "realisations" | null };

@@ -11,7 +11,6 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { dateLimiteDAbsence } from "@/lib/absence-referent";
 import { prisma } from "@/lib/prisma";
 import { AdminDashboardService } from "@/services/admin-dashboard.service";
 
@@ -251,72 +250,5 @@ describe("AdminDashboardService.getRattachementsEnAttente (ADR-0008 ligne 24)", 
     db.user.findFirst.mockResolvedValue(null);
 
     expect(await AdminDashboardService.getRattachementsEnAttente()).toEqual([]);
-  });
-});
-
-describe("AdminDashboardService.getReferentsAbsents (ADR-0008 lignes 17 et 18)", () => {
-  const maintenant = new Date("2026-12-02T00:00:00.000Z");
-
-  it("ADR-0008 ligne 17 : liste le référent assigné avec ses étapes et les mois écoulés, ou aucune connexion enregistrée", async () => {
-    db.user.findMany.mockResolvedValue([
-      {
-        id: "r1",
-        name: "Marc Roth",
-        derniereConnexionAt: new Date("2026-04-02T00:00:00.000Z"),
-        assigneEtapes: [
-          { etape: { name: "Cuisine" } },
-          { etape: { name: "Nature" } },
-        ],
-      },
-      {
-        id: "r2",
-        name: "Zoé Lamy",
-        derniereConnexionAt: null,
-        assigneEtapes: [{ etape: { name: "Jardin" } }],
-      },
-    ] as never);
-
-    expect(await AdminDashboardService.getReferentsAbsents(maintenant)).toEqual(
-      [
-        {
-          id: "r1",
-          name: "Marc Roth",
-          etapes: ["Cuisine", "Nature"],
-          moisSansConnexion: 8,
-        },
-        {
-          id: "r2",
-          name: "Zoé Lamy",
-          etapes: ["Jardin"],
-          moisSansConnexion: null,
-        },
-      ],
-    );
-  });
-
-  it("ADR-0008 ligne 18 : ne demande que les personnes qui ont des assignations (jamais le rôle) et dont la dernière connexion est vide ou antérieure à six mois", async () => {
-    db.user.findMany.mockResolvedValue([] as never);
-
-    await AdminDashboardService.getReferentsAbsents(maintenant);
-
-    expect(db.user.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          assigneEtapes: { some: {} },
-          OR: [
-            { derniereConnexionAt: null },
-            { derniereConnexionAt: { lt: dateLimiteDAbsence(maintenant) } },
-          ],
-        },
-      }),
-    );
-  });
-
-  it("ADR-0008 ligne 18 : aucune alerte quand personne n'est absent", async () => {
-    db.user.findMany.mockResolvedValue([] as never);
-
-    expect(await AdminDashboardService.getReferentsAbsents(maintenant)).toEqual(
-      [],
-    );
   });
 });

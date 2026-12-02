@@ -79,7 +79,6 @@ model User {
   role                     UserRole  @default(CHEF)
   groupe                   String?
   wpProgressionSyncAt      DateTime?
-  derniereConnexionAt      DateTime?
   accueilTermineAt         DateTime?
   createdAt                DateTime  @default(now())
   updatedAt                DateTime  @updatedAt

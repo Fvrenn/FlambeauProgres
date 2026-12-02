@@ -5,12 +5,9 @@ import { describe, expect, it } from "vitest";
 import {
   champsAEnregistrer,
   champsAEnregistrerSansEmail,
-  DOMAINE_EMAIL_PROVISOIRE,
-  estEmailProvisoire,
-  peutNoterLaConnexion,
-  emailProvisoire,
   peutRattacherParEmail,
 } from "./compte";
+import { emailProvisoire } from "./email-provisoire";
 
 const identite: IdentiteWp = {
   wpUserId: 7,
@@ -184,52 +181,5 @@ describe("peutRattacherParEmail", () => {
         21,
       ),
     ).toBe(false);
-  });
-});
-
-describe("estEmailProvisoire", () => {
-  it("reconnaît l'adresse provisoire, sans tenir compte de la casse", () => {
-    expect(estEmailProvisoire(emailProvisoire(20))).toBe(true);
-    expect(estEmailProvisoire(emailProvisoire(20).toUpperCase())).toBe(true);
-  });
-
-  it("ne prend jamais une vraie adresse pour une adresse provisoire", () => {
-    expect(estEmailProvisoire("marie@neuf.fr")).toBe(false);
-    expect(estEmailProvisoire("marie@email-provisoire.invalid.fr")).toBe(false);
-  });
-});
-
-describe("emailProvisoire", () => {
-  it("est propre à chaque compte de la plateforme et sur un domaine réservé, jamais joignable", () => {
-    expect(emailProvisoire(20)).toBe("attente-20@email-provisoire.invalid");
-    expect(emailProvisoire(20)).not.toBe(emailProvisoire(21));
-    expect(emailProvisoire(20).endsWith(`@${DOMAINE_EMAIL_PROVISOIRE}`)).toBe(
-      true,
-    );
-    expect(DOMAINE_EMAIL_PROVISOIRE.endsWith(".invalid")).toBe(true);
-  });
-});
-
-describe("peutNoterLaConnexion", () => {
-  const maintenant = new Date("2026-12-02T12:00:00.000Z");
-  const ilYA = (heures: number) =>
-    new Date(maintenant.getTime() - heures * 60 * 60 * 1000);
-
-  it("ADR-0008 ligne 26 : note la première connexion, quand aucune n'est enregistrée", () => {
-    expect(peutNoterLaConnexion(null, maintenant)).toBe(true);
-  });
-
-  it("ADR-0008 ligne 26 : ne note pas une seconde connexion dans la même journée", () => {
-    expect(peutNoterLaConnexion(ilYA(1), maintenant)).toBe(false);
-    expect(peutNoterLaConnexion(ilYA(23.9), maintenant)).toBe(false);
-  });
-
-  it("ADR-0008 ligne 26 : note de nouveau dès que vingt-quatre heures se sont écoulées", () => {
-    expect(peutNoterLaConnexion(ilYA(24), maintenant)).toBe(true);
-    expect(peutNoterLaConnexion(ilYA(24 * 30), maintenant)).toBe(true);
-  });
-
-  it("ADR-0008 ligne 26 : ne réécrit pas une date postérieure à l'horloge du serveur (décalage d'horloge)", () => {
-    expect(peutNoterLaConnexion(ilYA(-2), maintenant)).toBe(false);
   });
 });

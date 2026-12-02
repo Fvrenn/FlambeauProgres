@@ -21,6 +21,7 @@ import DiscussionThread, {
 } from "@/components/discussion/DiscussionThread";
 import { CLASSES_MODALE_DISCUSSION } from "@/components/discussion/types";
 import { markNotificationsAsReadForJustification } from "@/actions/notification/notification.actions";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 export type ReferentThreadJustification = {
   id: string;
@@ -71,7 +72,7 @@ export default function ReferentValidationModal({
             }}
             description={
               <p className="text-xs text-default-500">
-                {justification.chef.email}
+                {libelleEmail(justification.chef.email)}
               </p>
             }
             name={

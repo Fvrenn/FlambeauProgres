@@ -46,16 +46,12 @@ le seed le fait. Un non-membre est redirigé vers `/non-membre` **avant tout acc
 avec une gestion plus stricte des données ; cette décision se rouvre alors.
 Conséquence assumée, la même que celle de l'ADR-0003 : **un référent qui n'est plus membre garde son rôle et ses
 assignations**, donc continue de recevoir les emails de ses étapes. L'app **ne peut pas savoir** qu'il a quitté la
-plateforme (elle ne lit WordPress que pour la personne connectée) : elle ne voit que ceux qu'on ne voit plus. Une alerte de
-`/admin/dashboard` liste les référents assignés **pas vus depuis 6 mois** (`DELAI_ABSENCE_REFERENT_MOIS`, d'après
-`User.derniereConnexionAt`) ; son texte dit « pas vu depuis », jamais « n'est plus membre ». **Cette colonne est celle de
-l'app** : `getUser` y note la connexion, **au plus une fois par 24 h** par personne (`noterConnexion`). Elle ne s'appuie
-pas sur `wpProgressionSyncAt`, qui dépend de la plateforme (il n'est écrit que si elle renvoie `progression` et que la
-synchronisation réussit), si bien qu'un référent actif ne peut pas y passer pour absent (décision du mainteneur,
-02/12/2026). **La colonne naît vide, sans reprise de données** (choix du mainteneur) : **le jour de la mise en ligne, tous
-les référents assignés y figurent « aucune connexion enregistrée »**, jusqu'à leur première connexion (au plus un jour pour
-un référent actif). Ne repasser personne `CHEF` sur la foi de cette alerte avant cela. Un admin repasse ensuite la personne
-`CHEF` dans `/admin/users`, ce qui retire ses assignations (ADR-0005, ligne 22).
+plateforme (elle ne lit WordPress que pour la personne connectée). **Elle ne le signale pas non plus** : l'association
+désigne elle-même ses référents, a un contact direct avec eux, et voit déjà dans le suivi les étapes où des chefs
+attendent une réponse. Un admin repasse la personne `CHEF` dans `/admin/users` quand il apprend qu'elle est partie, ce qui
+retire ses assignations (ADR-0005, ligne 22). *Une alerte « référents pas vus depuis 6 mois » (colonne
+`derniereConnexionAt`, constante `DELAI_ABSENCE_REFERENT_MOIS`) a été écrite puis **retirée le 02/12/2026**, à la demande du
+mainteneur : c'est un mécanisme automatique pour une chose que l'association règle par un contact humain (guide, §2).*
 **Ce que prévoit la plateforme** (son administrateur, 02/12/2026) : aujourd'hui, **rien n'est fait** pour une personne qui
 n'est plus membre. Le projet est de limiter ses droits, puis de bloquer son compte un an après, et peut-être d'afficher un
 bandeau sur la plateforme. Cela ne change rien pour l'app, qui garde tout : un compte bloqué sur la plateforme ne pourra
@@ -90,8 +86,9 @@ d'un encadrant déjà lié à un autre compte ») prévient l'admin : **si c'est
 (`docs/conflit-email-compte.md`, « Rattacher à la main ») ; sinon rien à faire, la ligne provisoire prend l'adresse dès que
 l'encadrant ne la porte plus (décision 5). Alternatives écartées : refuser la connexion (la personne n'a rien à corriger et
 voit une page d'erreur), rattacher puis alerter après coup (l'élévation de droits a alors déjà eu lieu).
-Conséquences assumées : tant que dure l'attente, les emails de l'app pour cette personne partent à une adresse injoignable
-(`prevenir` journalise et continue, ADR-0006) et l'email affiché dans l'app est le provisoire. **Une ligne d'encadrant sans
+Conséquences assumées : tant que dure l'attente, **aucun email ne part pour cette personne** (ligne 28) : elle ne reçoit
+que ses notifications dans l'app, et son adresse s'affiche **« Adresse en attente de vérification »**, jamais l'adresse
+inventée (ligne 29). **Une ligne d'encadrant sans
 `wpUserId`** (créée avant l'authentification, ou par le jeu de données de départ) **reste rattachable par l'adresse** à
 n'importe quel compte de la plateforme qui la porte : c'est un risque résiduel, au même titre que pour un chef, à contrôler
 par la requête de `docs/conflit-email-compte.md` (« Contrôle »). **Une ligne provisoire n'est jamais rattachable** (ligne 27) :
@@ -134,7 +131,7 @@ par une requête documentée (jamais en supprimant la ligne : la cascade effacer
 
 Un test par ligne, qui vérifie la **requête** envoyée à Prisma (le `data` de l'`update`, les identifiants du `deleteMany`) ;
 le titre commence par « ADR-0008 ligne N : ». Les quatre cas de l'ADR-0003 s'écrivent avec eux. Les lignes 1 à 4 et 6 à 12
-**passent sur le code actuel** ; les lignes 5 et 13 à 27 s'écrivent avant le changement (ou avant l'alerte), échouent, puis
+**passent sur le code actuel** ; les lignes 5, 13 à 16 et 19 à 29 s'écrivent avant le changement (ou avant l'alerte), échouent, puis
 passent avec lui. **La ligne 19 est le scénario d'élévation de droits** : sur l'ancien code, la personne recevait la ligne
 de l'administrateur.
 
@@ -156,8 +153,8 @@ de l'administrateur.
 | 14 | email refusé (même cas que la ligne 13) | le nom, l'avatar et le groupe sont quand même enregistrés (un `update` sans `email`) ; la ligne garde son ancien email |
 | 15 | email refusé, puis l'adresse se libère | `emailPlateformeEnConflit` est posée avec l'adresse refusée, puis effacée quand la mise à jour de l'email réussit |
 | 16 | `/admin/dashboard`, une ligne porte `emailPlateformeEnConflit` ; puis aucune ne la porte | l'alerte liste la personne, l'adresse gardée, l'adresse annoncée et le porteur de l'adresse, et nomme `docs/conflit-email-compte.md` ; puis aucune alerte. Les adresses ne s'affichent qu'à qui gère l'administration (`peutGererAdministration`), les autres voient les noms |
-| 17 | un référent qui a des assignations, dont `derniereConnexionAt` est vide ou date de plus de 6 mois (`DELAI_ABSENCE_REFERENT_MOIS`) | il apparaît dans l'alerte « pas vu depuis », avec ses étapes ; le délai affiché est la constante nommée, comparée par le test, et le texte ne dit jamais « n'est plus membre » |
-| 18 | un référent vu depuis moins de 6 mois, une personne sans assignation, ou personne | aucune ligne pour eux ; aucune alerte quand la liste est vide |
+| 17 | *Retirée le 02/12/2026* | L'alerte « référents pas vus depuis 6 mois » est supprimée (décision 3). Le numéro est gardé : des tests portent les lignes suivantes. |
+| 18 | *Retirée le 02/12/2026* | Idem : cas de l'alerte supprimée. |
 | 19 | email connu, ligne d'un encadrant (chacun des quatre rôles) liée à un **autre** `wpUserId` | la ligne n'est jamais modifiée (aucun `update` sur elle) ; la personne reçoit une ligne qui n'est pas la sienne, sans son rôle ; de bout en bout par `getUser`, elle reste `CHEF` |
 | 20 | même cas | un seul `create` : `wpUserId`, email provisoire, nom, avatar, groupe et `emailPlateformeEnConflit` = l'adresse annoncée, **sans `role`** ; l'évènement est journalisé avec les deux identifiants |
 | 21 | email connu, ligne d'un encadrant **sans** `wpUserId` (créée avant l'authentification), chacun des quatre rôles | rattachée comme avant (ligne 4) : l'`update` ne porte que le `wpUserId` |
@@ -165,5 +162,7 @@ de l'administrateur.
 | 23 | ligne provisoire, l'encadrant tient toujours l'adresse | aucune écriture et aucun nouveau journal, à chaque requête |
 | 24 | `/admin/dashboard`, une ligne provisoire porte `emailPlateformeEnConflit` ; puis aucune | l'alerte « Une personne porte l'adresse d'un encadrant déjà lié à un autre compte » liste la personne, l'adresse annoncée, l'encadrant et son rôle, et nomme `docs/conflit-email-compte.md` ; puis aucune alerte, et une adresse libérée n'y figure plus. L'adresse et le lien ne s'affichent qu'à qui gère l'administration (`peutGererAdministration`) |
 | 25 | `/admin/dashboard`, une ligne à email provisoire | l'alerte de la ligne 16 ne la liste pas : son `where` exclut le domaine provisoire |
-| 26 | une personne se connecte, `derniereConnexionAt` vide ou datant d'au moins 24 h | un `update` qui ne porte que `derniereConnexionAt` (la date de la requête) ; **aucune écriture** tant que la dernière connexion notée date de moins de 24 h ; une panne de cette écriture est journalisée et ne fait pas échouer la requête |
+| 26 | *Retirée le 02/12/2026* | La dernière connexion n'est plus notée : la colonne `derniereConnexionAt` est retirée par la migration `20261202190000_retrait_derniere_connexion`. |
 | 27 | email connu d'une **ligne provisoire** (`attente-<wpUserId>@email-provisoire.invalid`) pour un autre `wpUserId`, même `CHEF` | la ligne n'est jamais rattachée : la personne reçoit sa propre ligne provisoire, et aucun `update` ne touche l'autre |
+| 28 | une personne à adresse provisoire est destinataire d'un avis (étape validée, message, objectif validé…), seule ou parmi d'autres | sa notification dans l'app est enregistrée, **aucun email ne part** vers l'adresse provisoire, les autres destinataires reçoivent le leur, et rien n'est journalisé (ni erreur ni avertissement) |
+| 29 | une adresse provisoire s'affiche (profil, liste et fiche des utilisateurs, assignations, dossiers du référent, CSV des écussons à remettre) | « Adresse en attente de vérification » à la place de l'adresse inventée, une vraie adresse reste telle quelle ; un test lit les sources et échoue si un composant affiche une adresse sans passer par `libelleEmail` |

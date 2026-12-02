@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const cookiesCourants = vi.hoisted(() => ({
   valeur: [] as { name: string; value: string }[],
@@ -36,9 +36,6 @@ const db = vi.mocked(prisma, true);
 const suivies = vi.mocked(etapesSuivies);
 const synchroniser = vi.mocked(WpProgressionService.synchroniserSiNecessaire);
 const fetchSimule = vi.fn();
-const MAINTENANT = new Date("2026-12-02T12:00:00.000Z");
-const IL_Y_A_UNE_HEURE = new Date("2026-12-02T11:00:00.000Z");
-const IL_Y_A_UN_JOUR = new Date("2026-12-01T12:00:00.000Z");
 
 const wpMarie = {
   id: 7,
@@ -62,7 +59,6 @@ const compteMarie = {
   groupe: "Groupe Saint-Michel",
   wpProgressionSyncAt: null,
   emailPlateformeEnConflit: null as string | null,
-  derniereConnexionAt: IL_Y_A_UNE_HEURE as Date | null,
 };
 
 let numeroSession = 0;
@@ -86,14 +82,8 @@ function aucuneEcritureSurLesComptes() {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(MAINTENANT);
   vi.stubGlobal("fetch", fetchSimule);
   suivies.mockResolvedValue([]);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe("getUser", () => {
@@ -216,7 +206,6 @@ describe("getUser", () => {
       role: "CHEF",
       wpProgressionSyncAt: null,
       emailPlateformeEnConflit: null,
-      derniereConnexionAt: null,
       ...data,
     })) as never);
 
@@ -243,78 +232,5 @@ describe("getUser", () => {
     aucuneEcritureSurLesComptes();
     expect(synchroniser).not.toHaveBeenCalled();
     expect(suivies).not.toHaveBeenCalled();
-  });
-});
-
-describe("getUser - dernière connexion (alerte « pas vu depuis »)", () => {
-  it("ADR-0008 ligne 26 : note la première connexion d'une personne, quand aucune n'est enregistrée", async () => {
-    connecterAvec(wpMarie);
-    baseAvec({ ...compteMarie, derniereConnexionAt: null });
-
-    await getUser();
-
-    expect(db.user.update).toHaveBeenCalledTimes(1);
-    expect(db.user.update).toHaveBeenCalledWith({
-      where: { id: "u1" },
-      data: { derniereConnexionAt: MAINTENANT },
-    });
-  });
-
-  it("ADR-0008 ligne 26 : ne la note qu'une fois par jour : une connexion d'il y a une heure n'est pas réécrite", async () => {
-    connecterAvec(wpMarie);
-    baseAvec({ ...compteMarie, derniereConnexionAt: IL_Y_A_UNE_HEURE });
-
-    await getUser();
-
-    aucuneEcritureSurLesComptes();
-  });
-
-  it("ADR-0008 ligne 26 : la note de nouveau dès que vingt-quatre heures se sont écoulées", async () => {
-    connecterAvec(wpMarie);
-    baseAvec({ ...compteMarie, derniereConnexionAt: IL_Y_A_UN_JOUR });
-
-    await getUser();
-
-    expect(db.user.update).toHaveBeenCalledWith({
-      where: { id: "u1" },
-      data: { derniereConnexionAt: MAINTENANT },
-    });
-  });
-
-  it("ADR-0008 ligne 26 : ne note rien sans session", async () => {
-    cookiesCourants.valeur = [];
-
-    await getUser();
-
-    aucuneEcritureSurLesComptes();
-  });
-
-  it("ADR-0008 ligne 26 : ne note rien pour un non-membre, renvoyé avant tout accès à la base", async () => {
-    connecterAvec(wpMarie);
-    fetchSimule.mockResolvedValue({
-      ok: false,
-      status: 401,
-      json: async () => ({ code: "flbx_not_member" }),
-    });
-
-    await expect(getUser()).rejects.toThrow(`REDIRECTION:${ROUTE_NON_MEMBRE}`);
-
-    aucuneEcritureSurLesComptes();
-  });
-
-  it("ADR-0008 ligne 26 : une panne d'écriture de la connexion ne fait pas échouer la requête, et se journalise", async () => {
-    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    connecterAvec(wpMarie);
-    baseAvec({ ...compteMarie, derniereConnexionAt: null });
-    db.user.update.mockRejectedValue(new Error("connexion perdue"));
-
-    const user = await getUser();
-
-    expect(user).toEqual(expect.objectContaining({ id: "u1" }));
-    expect(journal).toHaveBeenCalledTimes(1);
-    expect(journal.mock.calls[0]).toEqual(
-      expect.arrayContaining([expect.objectContaining({ compteId: "u1" })]),
-    );
   });
 });

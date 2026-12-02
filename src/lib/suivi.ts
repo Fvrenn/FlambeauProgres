@@ -7,6 +7,7 @@ import {
   lienDossier,
 } from "@/lib/espaces-suivi";
 import { estEtape3 } from "@/lib/roles";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 const UN_JOUR_MS = 24 * 60 * 60 * 1000;
 
@@ -132,7 +133,7 @@ export function versCsvARemettre(ecussons: EcussonARemettre[]): string {
       ecussonsDuGroupe.map((ecusson) => [
         groupe,
         ecusson.chef.name,
-        ecusson.chef.email,
+        libelleEmail(ecusson.chef.email),
         ecusson.etape.name,
         ecusson.valideeAt ? ecusson.valideeAt.toISOString().slice(0, 10) : "",
         ecusson.valideePar?.name ?? "",

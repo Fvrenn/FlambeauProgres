@@ -14,10 +14,10 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() } },
 }));
 
-import { emailProvisoire } from "@/lib/compte";
+import { emailProvisoire } from "@/lib/email-provisoire";
 import { prisma } from "@/lib/prisma";
 import { ROLES_ENCADRANT } from "@/lib/roles";
-import { noterConnexion, reconcilier } from "@/services/compte.service";
+import { reconcilier } from "@/services/compte.service";
 
 const db = vi.mocked(prisma, true);
 
@@ -632,41 +632,6 @@ describe("reconcilier - la ligne d'un encadrant déjà liée à un autre compte 
     expect(compte.id).not.toBe("r1");
     expect(db.user.update).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "r1" } }),
-    );
-  });
-});
-
-describe("noterConnexion", () => {
-  const maintenant = new Date("2026-12-02T12:00:00.000Z");
-
-  it("ADR-0008 ligne 26 : écrit la date de la connexion quand aucune n'est enregistrée", async () => {
-    await noterConnexion({ id: "u1", derniereConnexionAt: null }, maintenant);
-
-    expect(db.user.update).toHaveBeenCalledWith({
-      where: { id: "u1" },
-      data: { derniereConnexionAt: maintenant },
-    });
-  });
-
-  it("ADR-0008 ligne 26 : n'écrit rien tant que la dernière connexion notée date de moins d'un jour", async () => {
-    await noterConnexion(
-      { id: "u1", derniereConnexionAt: new Date("2026-12-02T08:00:00.000Z") },
-      maintenant,
-    );
-
-    expect(db.user.update).not.toHaveBeenCalled();
-  });
-
-  it("ADR-0008 ligne 26 : journalise une panne d'écriture avec l'identifiant de la personne, sans la propager", async () => {
-    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    db.user.update.mockRejectedValue(new Error("connexion perdue"));
-
-    await expect(
-      noterConnexion({ id: "u1", derniereConnexionAt: null }, maintenant),
-    ).resolves.toBeUndefined();
-    expect(journal.mock.calls[0]).toEqual(
-      expect.arrayContaining([expect.objectContaining({ compteId: "u1" })]),
     );
   });
 });

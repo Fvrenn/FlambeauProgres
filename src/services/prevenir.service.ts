@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Evenement, EnvoyerEmail } from "@/types";
 
+import { estEmailProvisoire } from "@/lib/email-provisoire";
 import { identifiantDe, redigerAvis } from "@/lib/prevenir";
 import { prisma } from "@/lib/prisma";
 import {
@@ -78,11 +79,17 @@ async function notifier(
     })),
   });
 
-  for (const { id, email } of destinataires) {
+  for (const { id, email } of destinatairesJoignables(destinataires)) {
     await sansEchouer(`email à ${id}, ${contexteDe(evenement)}`, async () =>
       envoyer({ to: email, ...avis.email }),
     );
   }
+}
+
+function destinatairesJoignables(
+  destinataires: Destinataire[],
+): Destinataire[] {
+  return destinataires.filter(({ email }) => !estEmailProvisoire(email));
 }
 
 function getDestinataires(evenement: Evenement): Promise<Destinataire[]> {

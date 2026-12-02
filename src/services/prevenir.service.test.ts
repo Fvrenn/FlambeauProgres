@@ -18,6 +18,7 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/services/email.service", () => ({ envoyerParSmtp: vi.fn() }));
 
+import { emailProvisoire } from "@/lib/email-provisoire";
 import { prisma } from "@/lib/prisma";
 import { envoyerParSmtp } from "@/services/email.service";
 import {
@@ -185,6 +186,55 @@ describe("prevenir : une notification et un email à chaque destinataire (ADR-00
     expect(envoyerParSmtp).toHaveBeenCalledWith(
       expect.objectContaining({ to: "chef@x.fr" }),
     );
+  });
+});
+
+describe("prevenir : aucun email vers une adresse provisoire (ADR-0008, ligne 28)", () => {
+  const CHEF_EN_ATTENTE = { id: "c1", email: emailProvisoire(20) };
+
+  it("ADR-0008 ligne 28 : une personne à adresse provisoire reçoit sa notification dans l'app, mais aucun email", async () => {
+    const { envoyer, envoyes } = creerBoiteEnvoi();
+
+    await prevenir({ ...etapeValidee, chef: CHEF_EN_ATTENTE }, envoyer);
+
+    expect(db.notification.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ destinataireId: "c1" })],
+    });
+    expect(envoyes).toEqual([]);
+  });
+
+  it("ADR-0008 ligne 28 : parmi plusieurs évaluateurs, seule l'adresse provisoire est écartée, les autres reçoivent leur email", async () => {
+    const { envoyer, envoyes } = creerBoiteEnvoi();
+
+    db.etapeReferent.findMany.mockResolvedValue([
+      { referent: { id: "ref1", email: emailProvisoire(21) } },
+      { referent: { id: "ref2", email: "ref2@x.fr" } },
+    ] as never);
+
+    await prevenir(justificationSoumise, envoyer);
+
+    expect(db.notification.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ destinataireId: "ref1" }),
+        expect.objectContaining({ destinataireId: "ref2" }),
+      ],
+    });
+    expect(envoyes.map(({ to }) => to)).toEqual(["ref2@x.fr"]);
+  });
+
+  it("ADR-0008 ligne 28 : l'adresse provisoire écartée n'est ni une erreur ni un avertissement journalisé", async () => {
+    const { envoyer } = creerBoiteEnvoi();
+
+    await prevenir({ ...etapeValidee, chef: CHEF_EN_ATTENTE }, envoyer);
+
+    expect(console.error).not.toHaveBeenCalled();
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("ADR-0008 ligne 28 : sans adapter explicite, l'envoi SMTP n'est pas appelé pour une adresse provisoire", async () => {
+    await prevenir({ ...etapeValidee, chef: CHEF_EN_ATTENTE });
+
+    expect(envoyerParSmtp).not.toHaveBeenCalled();
   });
 });
 

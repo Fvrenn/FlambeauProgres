@@ -31,7 +31,7 @@ Une requête, pour qui a la base sous la main, donne le même état avec les rep
 SELECT p.id AS id_personne, p.name AS personne, p.email AS email_gardee,
        p.emailPlateformeEnConflit AS email_annoncee,
        q.id AS id_porteur, q.name AS porteur, q.wpUserId AS wp_porteur,
-       q.derniereConnexionAt AS porteur_vu_le
+       q.wpProgressionSyncAt AS porteur_vu_le
 FROM users p
 JOIN users q ON q.email = p.emailPlateformeEnConflit
 WHERE p.emailPlateformeEnConflit IS NOT NULL;
@@ -104,7 +104,8 @@ plateforme. L'app ne les rattache **jamais** toute seule : sinon une adresse rep
 autre) donnerait à la nouvelle personne le rôle et le travail de l'encadrant.
 
 **Ce que voit la personne en attendant.** Une ligne neuve, `CHEF`, sans aucun droit, dont l'email est provisoire
-(`attente-<wpUserId>@email-provisoire.invalid`) : les emails de l'app ne lui parviennent pas.
+(`attente-<wpUserId>@email-provisoire.invalid`) : **aucun email ne lui est envoyé**, et son adresse s'affiche « Adresse en
+attente de vérification » dans l'app.
 
 ### Décider : est-ce la même personne ?
 

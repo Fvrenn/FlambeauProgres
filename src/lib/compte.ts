@@ -1,11 +1,8 @@
 import type { IdentiteWp } from "@/lib/wordpress-profile";
 import type { User, UserRole } from "@prisma/client";
 
+import { estEmailProvisoire } from "@/lib/email-provisoire";
 import { estEncadrant } from "@/lib/roles";
-
-export const DOMAINE_EMAIL_PROVISOIRE = "email-provisoire.invalid";
-
-const DELAI_ENTRE_DEUX_CONNEXIONS_NOTEES_MS = 24 * 60 * 60 * 1000;
 
 type CompteEnregistre = Pick<
   User,
@@ -69,14 +66,6 @@ function autresChampsChangent(
   );
 }
 
-export function emailProvisoire(wpUserId: number): string {
-  return `attente-${wpUserId}@${DOMAINE_EMAIL_PROVISOIRE}`;
-}
-
-export function estEmailProvisoire(email: string): boolean {
-  return email.toLowerCase().endsWith(`@${DOMAINE_EMAIL_PROVISOIRE}`);
-}
-
 export function peutRattacherParEmail(
   ligne: { wpUserId: number | null; role: UserRole; email: string },
   wpUserId: number,
@@ -85,16 +74,5 @@ export function peutRattacherParEmail(
     ligne.wpUserId === null ||
     ligne.wpUserId === wpUserId ||
     (!estEncadrant(ligne.role) && !estEmailProvisoire(ligne.email))
-  );
-}
-
-export function peutNoterLaConnexion(
-  derniereConnexion: Date | null,
-  maintenant: Date,
-): boolean {
-  return (
-    derniereConnexion === null ||
-    maintenant.getTime() - derniereConnexion.getTime() >=
-      DELAI_ENTRE_DEUX_CONNEXIONS_NOTEES_MS
   );
 }

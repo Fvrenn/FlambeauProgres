@@ -23,6 +23,7 @@ import {
 } from "@/components/ui";
 import { roleColorMap, roleLabelMap } from "@/lib/roles";
 import { cleGroupe, compterParGroupe } from "@/lib/groupes";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 type UsersClientPageProps = {
   users: UserAdminAvecRoles[];
@@ -163,7 +164,7 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
                     {user.name}
                   </span>
                   <span className="text-tiny text-default-400 truncate">
-                    {user.email}
+                    {libelleEmail(user.email)}
                   </span>
                   <span className="text-tiny text-default-500 truncate">
                     {user.groupe ?? "Sans groupe"}

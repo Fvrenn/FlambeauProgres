@@ -13,6 +13,7 @@ import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { roleLabelMap } from "@/lib/roles";
 import { Avatar } from "@/components/ui";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 const userSchema = z.object({
   role: z.nativeEnum(UserRole, { error: "Choisissez un rôle" }),
@@ -55,7 +56,9 @@ export default function UserModal({ isOpen, onClose, user }: UserModalProps) {
         <Avatar name={user?.name} size="lg" src={user?.image || undefined} />
         <div>
           <p className="font-bold">{user?.name}</p>
-          <p className="text-small text-default-500">{user?.email}</p>
+          <p className="text-small text-default-500">
+            {user && libelleEmail(user.email)}
+          </p>
         </div>
       </div>
 

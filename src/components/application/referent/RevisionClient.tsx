@@ -24,6 +24,7 @@ import {
   CardBody,
   StatusChip,
 } from "@/components/ui";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 type ObjectifAvecJustification = Objectif & {
   justifications: Justification[];
@@ -104,7 +105,9 @@ export default function RevisionClient({
                 <span className="font-medium text-foreground text-sm">
                   {chef.name}
                 </span>
-                <span className="text-default-500 text-xs">{chef.email}</span>
+                <span className="text-default-500 text-xs">
+                  {libelleEmail(chef.email)}
+                </span>
               </div>
             </CardBody>
           </Card>

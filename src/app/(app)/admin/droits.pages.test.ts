@@ -46,7 +46,6 @@ vi.mock("@/services/admin-dashboard.service", () => ({
     getEtapesSansDestinataire: vi.fn().mockResolvedValue([]),
     getEmailsEnConflit: vi.fn().mockResolvedValue([]),
     getRattachementsEnAttente: vi.fn().mockResolvedValue([]),
-    getReferentsAbsents: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -310,36 +309,6 @@ describe("tableau de bord de /admin et espace /admin (ADR-0005)", () => {
     const html = renderToStaticMarkup(await AdminDashboardPage());
 
     expect(html).not.toContain("déjà lié à un autre compte");
-  });
-
-  it.each(["COMMISSION_FORMATION", "COORDINATEUR_NATIONAL", "ADMIN"])(
-    "ADR-0008 ligne 17 : le tableau de bord du rôle %s montre les référents assignés pas vus depuis six mois",
-    async (role) => {
-      connecterEn(role);
-      vi.mocked(
-        AdminDashboardService.getReferentsAbsents,
-      ).mockResolvedValueOnce([
-        {
-          id: "r1",
-          name: "Marc Roth",
-          etapes: ["Cuisine"],
-          moisSansConnexion: 8,
-        },
-      ]);
-
-      const html = renderToStaticMarkup(await AdminDashboardPage());
-
-      expect(html).toContain("Marc Roth");
-      expect(html).toContain("pas vu depuis 8 mois");
-    },
-  );
-
-  it("ADR-0008 ligne 18 : le tableau de bord n'affiche aucune alerte d'absence quand personne n'est absent", async () => {
-    connecterEn("ADMIN");
-
-    const html = renderToStaticMarkup(await AdminDashboardPage());
-
-    expect(html).not.toContain("pas été vu");
   });
 
   it.each(["REFERENT", "CHEF"])(

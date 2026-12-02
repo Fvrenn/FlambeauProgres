@@ -20,6 +20,7 @@ import {
 } from "@/app/(app)/admin/_actions/assignation.actions";
 import { clickable } from "@/lib/a11y";
 import { Button } from "@/components/ui";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 type AssignationModalProps = {
   isOpen: boolean;
@@ -122,7 +123,7 @@ export default function AssignationModal({
                             src: referent.image || undefined,
                             size: "sm",
                           }}
-                          description={referent.email}
+                          description={libelleEmail(referent.email)}
                           name={referent.name}
                         />
                         <Checkbox

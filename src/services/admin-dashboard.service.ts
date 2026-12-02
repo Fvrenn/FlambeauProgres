@@ -4,12 +4,10 @@ import type {
   EmailEnConflit,
   EtapeSansDestinataire,
   RattachementEnAttente,
-  ReferentAbsent,
 } from "@/types";
 import type { Prisma } from "@prisma/client";
 
-import { dateLimiteDAbsence, moisEntiersEcoules } from "@/lib/absence-referent";
-import { DOMAINE_EMAIL_PROVISOIRE } from "@/lib/compte";
+import { DOMAINE_EMAIL_PROVISOIRE } from "@/lib/email-provisoire";
 import { prisma } from "@/lib/prisma";
 import { ROLES_ADMIN } from "@/lib/roles";
 import { getEvaluateursEtape } from "@/services/destinataires.service";
@@ -18,16 +16,6 @@ import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
 const FILTRE_EMAIL_PROVISOIRE = {
   email: { endsWith: `@${DOMAINE_EMAIL_PROVISOIRE}` },
 } satisfies Prisma.UserWhereInput;
-
-const REFERENT_ABSENT_SELECT = {
-  id: true,
-  name: true,
-  derniereConnexionAt: true,
-  assigneEtapes: {
-    select: { etape: { select: { name: true } } },
-    orderBy: { etape: { ordre: "asc" } },
-  },
-} as const;
 
 type AdminDashboardStats = {
   chefs: number;
@@ -106,31 +94,6 @@ export class AdminDashboardService {
       emailAnnonce: personne.emailAnnonce,
       porteur: porteur.name,
       rolePorteur: porteur.role,
-    }));
-  }
-
-  static async getReferentsAbsents(
-    maintenant: Date = new Date(),
-  ): Promise<ReferentAbsent[]> {
-    const referents = await prisma.user.findMany({
-      where: {
-        assigneEtapes: { some: {} },
-        OR: [
-          { derniereConnexionAt: null },
-          { derniereConnexionAt: { lt: dateLimiteDAbsence(maintenant) } },
-        ],
-      },
-      select: REFERENT_ABSENT_SELECT,
-      orderBy: { name: "asc" },
-    });
-
-    return referents.map((referent) => ({
-      id: referent.id,
-      name: referent.name,
-      etapes: referent.assigneEtapes.map(({ etape }) => etape.name),
-      moisSansConnexion: referent.derniereConnexionAt
-        ? moisEntiersEcoules(referent.derniereConnexionAt, maintenant)
-        : null,
     }));
   }
 }

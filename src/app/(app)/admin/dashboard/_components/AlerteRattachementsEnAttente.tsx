@@ -10,7 +10,7 @@ type AlerteRattachementsEnAttenteProps = {
 };
 
 const INTRODUCTION =
-  "Par prudence, l'app ne rattache jamais automatiquement un compte de la plateforme à la ligne d'un encadrant déjà liée à un autre compte : le compte neuf n'a aucun droit, et les emails de l'app n'y parviennent pas. Si c'est bien la même personne, rattachez-la à la main (procédure docs/conflit-email-compte.md, « Rattacher à la main »).";
+  "Par prudence, l'app ne rattache jamais automatiquement un compte de la plateforme à la ligne d'un encadrant déjà liée à un autre compte : le compte neuf n'a aucun droit, et aucun email ne lui est envoyé. Si c'est bien la même personne, rattachez-la à la main (procédure docs/conflit-email-compte.md, « Rattacher à la main »).";
 
 export function AlerteRattachementsEnAttente({
   personnes,

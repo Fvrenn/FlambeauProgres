@@ -9,6 +9,7 @@ import { Card, CardBody, Avatar } from "@heroui/react";
 
 import { roleLabelMap } from "@/lib/roles";
 import { AccueilModal } from "@/components/application/accueil/AccueilModal";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 export type ProfilUser = NonNullable<Awaited<ReturnType<typeof getUser>>> & {
   role?: UserRole;
@@ -33,7 +34,9 @@ function ProfilIdentity({
         <h3 className="text-xl font-semibold leading-none mb-2">
           {user?.name}
         </h3>
-        <p className="text-small text-default-500">{user?.email}</p>
+        <p className="text-small text-default-500">
+          {user && libelleEmail(user.email)}
+        </p>
         <p className="text-small text-default-500 mt-1">
           Rôle :{" "}
           <span className="font-medium text-foreground">

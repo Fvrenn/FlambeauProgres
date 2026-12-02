@@ -2324,7 +2324,7 @@ authentifiée, sans aucun test. Si les tests de réconciliation en révèlent un
 
 ### Alertes sur `/admin/dashboard`
 
-Proposées puis **validées le 01/12/2026** (les deux). Modèle : l'alerte de l'[ADR-0004](./adr/0004-etape-sans-destinataire.md)
+Proposées puis **validées le 01/12/2026** (les deux ; **la seconde est retirée depuis le 02/12/2026**). Modèle : l'alerte de l'[ADR-0004](./adr/0004-etape-sans-destinataire.md)
 (`AlerteEtapesSansDestinataire`) : une section jaune **conditionnelle** (rien quand il n'y a pas d'anomalie), qui
 répond à une question précise, visible de tous les rôles du tableau de bord ; le lien d'action n'apparaît que pour qui
 gère l'administration (`peutGererAdministration`).
@@ -2354,29 +2354,21 @@ gère l'administration (`peutGererAdministration`).
 - **Autres champs** : quand l'email est refusé, le nom, l'avatar et le groupe sont quand même enregistrés (ADR-0008,
   ligne 14).
 
-**B. Référents assignés pas vus depuis 6 mois** (ADR-0008, décision 3 ; validée, `DELAI_ABSENCE_REFERENT_MOIS = 6`)
+**B. Référents assignés pas vus depuis 6 mois : RETIRÉE le 02/12/2026** (décision du mainteneur). L'association désigne
+elle-même ses référents, a un contact direct avec eux et voit déjà, dans le suivi, les étapes où des chefs attendent une
+réponse : l'alerte, la constante `DELAI_ABSENCE_REFERENT_MOIS`, la colonne `users.derniereConnexionAt` et la note de la
+connexion n'existent plus (migration `20261202190000_retrait_derniere_connexion`). Règle ajoutée au guide (§2 : « Pas de
+mécanisme automatique pour ce que l'association règle par un contact humain »). ADR-0008 : décision 3 réécrite, lignes 17,
+18 et 26 marquées retirées (les numéros sont gardés, des tests portent les lignes suivantes).
 
-- ⚠️ **L'app ne peut pas savoir qu'un référent n'est plus membre** : la plateforme ne se lit que pour la personne
-  connectée, et un ancien membre ne se connecte plus. Elle sait seulement la dernière connexion qu'elle a **notée
-  elle-même**, `User.derniereConnexionAt` (colonne ajoutée à la migration de la zone, écrite au plus une fois par 24 h
-  par `noterConnexion` : décision du mainteneur du 02/12/2026, `wpProgressionSyncAt` dépendant de la plateforme). L'alerte
-  dit donc « **pas vu depuis** », jamais « n'est plus membre » ; un référent en pause y figure aussi.
-- **Condition** : une personne qui a des assignations réelles (`EtapeReferent`, jamais le rôle : comme l'ADR-0004) et
-  dont `derniereConnexionAt` est vide ou plus ancienne que `DELAI_ABSENCE_REFERENT_MOIS`, constante nommée **fixée à 6**.
-- **Texte** : titre « Des référents assignés n'ont pas été vus depuis 6 mois » ; corps « Ils reçoivent encore les
-  emails de leurs étapes. S'ils ont quitté le mouvement, repassez-les chefs : leurs assignations sont alors
-  retirées. » ; une ligne par référent : « **Marc Roth** : Cuisine, Nature ; pas vu depuis 8 mois »
-  (« aucune connexion enregistrée » quand la date est vide).
-- **Lien** « Gérer les utilisateurs » → `/admin/users` (si `peutGererAdministration`) : repasser `CHEF` est le geste
-  (ADR-0005, ligne 22).
-
-- [ ] Zone 6 terminée — code, tests et migration faits le 02/12/2026 ; **à cocher après la passe manuelle** (règle 9,
-      liste en fin de note).
+- [x] Zone 6 terminée — code, tests et migrations faits le 02/12/2026 ; **passe manuelle faite le 02/12/2026** (voir
+      « Passe manuelle », en fin de note).
       ✅ Fait — **Quoi.** « Lire la session » et « réconcilier le compte » sont deux modules ; `getUser()` les compose
       et ses 44 appels ne changent pas. Les trois branches d'écriture (rattachement par email, création, mise à jour),
       qu'aucun test n'exécutait, ont leurs 18 cas d'ADR-0008 et leurs 4 d'ADR-0003. Le bug 1 (une collision d'email
-      faisait lever `getUser()` à chaque requête de la personne) est corrigé, avec l'alerte qui le rend visible ; la
-      seconde alerte (référents pas vus depuis 6 mois) est en place.
+      faisait lever `getUser()` à chaque requête de la personne) est corrigé, avec l'alerte qui le rend visible. L'alerte
+      « référents pas vus depuis 6 mois », écrite puis **retirée** le même jour, ne fait pas partie de ce qui est livré
+      (voir « Retrait », plus bas).
 
       **Où.**
       - `services/compte.service.ts` (nouveau, + test) : `reconcilier(identite)`, module de fonctions. `lib/compte.ts`
@@ -2391,15 +2383,21 @@ gère l'administration (`peutGererAdministration`).
         testé `success` ; `tsc` le refuse sur l'ancien type. Le message du refus devient
         `MESSAGE_PROGRESSION_PLATEFORME_ILLISIBLE`.
       - `synchroniserSiNecessaire` et `envoyerValidationsManquantes` prennent un objet typé (plus de `max-params`).
-      - Alertes : `AdminDashboardService.getEmailsEnConflit` et `getReferentsAbsents`, `lib/absence-referent.ts` (+ test :
-        `DELAI_ABSENCE_REFERENT_MOIS = 6`, `dateLimiteDAbsence`, `moisEntiersEcoules`),
-        `admin/dashboard/_components/AlerteEmailsEnConflit.tsx` et `AlerteReferentsAbsents.tsx` (+ tests), branchées dans
-        `admin/dashboard/page.tsx`. Types `EmailEnConflit` et `ReferentAbsent` dans `types/index.ts`.
-      - Migration `20261202120000_email_en_conflit_et_derniere_connexion` : deux colonnes nullables de `users`,
-        `emailPlateformeEnConflit VARCHAR(191)` et `derniereConnexionAt DATETIME(3)`, écrite à la main (SQL identique à
-        celui de `prisma migrate diff`). `derniereConnexionAt` est ajoutée après coup, à la demande du mainteneur, **avant
-        l'application** de la migration : elle fonde l'alerte B (`noterConnexion` dans `compte.service.ts`,
-        `peutNoterLaConnexion` dans `lib/compte.ts`, appelée par `getUser`).
+      - Alertes : `AdminDashboardService.getEmailsEnConflit` et `getRattachementsEnAttente`,
+        `admin/dashboard/_components/AlerteEmailsEnConflit.tsx`, `AlerteRattachementsEnAttente.tsx` et leur enveloppe
+        commune `AlerteTableauDeBord.tsx` (+ tests), branchées dans `admin/dashboard/page.tsx`. Types `EmailEnConflit` et
+        `RattachementEnAttente` dans `types/index.ts`.
+      - Migrations, dans l'ordre : `20261202120000_email_en_conflit_et_derniere_connexion` (deux colonnes nullables de
+        `users`), puis `20261202190000_retrait_derniere_connexion` (retire `derniereConnexionAt`). Écrites à la main, SQL
+        identique à celui de `prisma migrate diff`. **Au final `users` ne gagne qu'une colonne, `emailPlateformeEnConflit
+        VARCHAR(191)`.**
+      - `lib/email-provisoire.ts` (nouveau, + test) possède la valeur sentinelle : le domaine, `emailProvisoire`,
+        `estEmailProvisoire`, `libelleEmail` et le libellé « Adresse en attente de vérification ». `prevenir.service.ts`
+        n'envoie plus aucun email à une adresse provisoire (ADR-0008 ligne 28) ; `libelleEmail` remplace l'adresse dans les
+        neuf endroits où elle s'affichait (`ProfilForm`, `signaler-un-bug`, `AssignationModal`, `admin/users`,
+        `UserModal`, `CelluleUtilisateur`, `ReferentValidationModal`, `RevisionClient`) et dans le CSV des écussons à
+        remettre (`lib/suivi.ts`, ligne 29). `lib/affichage-email.test.ts` lit les sources et échoue si un composant
+        affiche une adresse sans passer par `libelleEmail`.
       - `docs/conflit-email-compte.md` (bandeau « écrite avant le code » retiré), ADR-0008 (une phrase), `fonctionnalites.md`.
 
       **Comment les bugs sont prouvés (règle 2).** Les lignes 1 à 4 et 6 à 8 de l'ADR-0008 et les quatre cas de
@@ -2484,9 +2482,30 @@ gère l'administration (`peutGererAdministration`).
         **`ecrireProfilWp`** : `catch` qui ne journalise pas la cause et 32 lignes, antérieur, zone 7. **Alerte B et
         `wpProgressionSyncAt`** : la date n'était écrite que si la plateforme renvoie `progression` et si la synchronisation
         réussit ; un référent actif dont l'une des deux échouait en boucle serait apparu « aucune connexion enregistrée ».
-        **Réglé par le mainteneur le 02/12/2026** : l'alerte s'appuie sur `derniereConnexionAt`, notée par l'app (la
-        question à l'administrateur de la plateforme tombe). **Amendements de l'ADR-0008** (« conflits encore vivants »,
+        **Réglé par le mainteneur le 02/12/2026** : l'alerte s'appuyait sur `derniereConnexionAt`, notée par l'app,
+        puis **a été retirée** (voir « Retrait » ; la question à l'administrateur de la plateforme tombe). **Amendements de l'ADR-0008** (« conflits encore vivants »,
         « la personne elle-même », formulation de la ligne 17) : confirmés par le mainteneur le 02/12/2026.
+
+      **Retrait de l'alerte « référents pas vus depuis 6 mois » et de la dernière connexion (02/12/2026, décision du
+      mainteneur).** *Raison* : l'association désigne elle-même ses référents, a un contact direct avec eux et voit déjà les
+      étapes où des chefs attendent une réponse ; l'alerte était un mécanisme automatique pour une chose qu'un contact
+      humain règle (règle du guide §2, ajoutée à cette occasion). *Retiré* : `lib/absence-referent.ts`,
+      `AlerteReferentsAbsents`, `getReferentsAbsents`, le type `ReferentAbsent`, `noterConnexion` et sa règle des 24 h, le
+      champ du schéma, et les tests de ces éléments. *La colonne* : la première migration étant déjà appliquée sur la base
+      locale mais **pas en production**, deux façons ont été proposées au mainteneur (nouvelle migration, ou réécriture de
+      l'ancienne avec correction à la main de la table interne `_prisma_migrations`) ; **il a retenu la nouvelle
+      migration** : aucune table interne de Prisma touchée, aucun risque de reset (donc de seed). SQL montré avant
+      application : `ALTER TABLE users DROP COLUMN derniereConnexionAt`, identique à `prisma migrate diff`. **Contrôlé avant
+      de supprimer** : 8 lignes dans `users`, 0 date renseignée, rien n'est perdu. Appliquée avec `migrate deploy`, puis
+      `generate`, `migrate diff` (« This is an empty migration ») et `migrate status` (« up to date »). *Aussi* : la
+      requête de l'étape 1 de `docs/conflit-email-compte.md` relit de nouveau `wpProgressionSyncAt` (un repère pour
+      l'admin, pas une règle). **Email provisoire (lignes 28 et 29 de l'ADR)** : plus aucun email vers une adresse
+      provisoire, et « Adresse en attente de vérification » à la place de l'adresse inventée ; les deux champs `chefEmail`
+      des tableaux **restent** : `AdminDataTable` filtre sur `Object.values(item)`, ils servent à chercher un chef par son
+      adresse. **Règles ajoutées au guide** : §2 (contact humain), §3.8, §4 (valeur sentinelle, un prédicat `est…` unique et
+      un test qui lit les sources), §5 (une fixture ne contient pas une valeur qu'un vrai appel ne renvoie pas), et la
+      ligne correspondante du tableau du §1. Les paragraphes de la seconde relecture, ci-dessous, décrivent l'état **avant**
+      ce retrait.
 
       **Seconde relecture (`relecteur-qualite`) sur l'ajout : rattachement refusé pour un encadrant, alerte, dernière
       connexion. Aucun GRAVE ; cinq MOYEN traités ; dix MINEUR traités ou expliqués.** La relecture confirme, en
@@ -2524,35 +2543,40 @@ gère l'administration (`peutGererAdministration`).
         vrai appel ne renvoie pas, pour faire passer une assertion. §3.5 ou §4 : une valeur sentinelle écrite dans une
         colonne métier (l'email provisoire) a **un prédicat `est…` unique**, lu par tous ceux qui lisent la colonne.
 
-      **Note de mise en ligne, à transmettre à la personne qui déploie.** (1) La migration
-      `20261202120000_email_en_conflit_et_derniere_connexion` ajoute deux colonnes nullables à `users` : `npx prisma
-      migrate deploy`, jamais le seed. (2) **L'alerte « Des référents assignés n'ont pas été vus depuis 6 mois » est
-      fausse le jour J** : `derniereConnexionAt` naît vide, tous les référents assignés y figurent « aucune connexion
-      enregistrée » jusqu'à leur première connexion (au plus un jour pour un actif). **Ne repasser personne `CHEF` avant.**
-      (3) Contrôler les lignes d'encadrant sans compte lié : requête de `docs/conflit-email-compte.md`, « Contrôle ».
+      **Note de mise en ligne, à transmettre à la personne qui déploie.** (1) Deux migrations s'appliquent dans l'ordre par
+      `npx prisma migrate deploy` (jamais le seed) : `20261202120000_email_en_conflit_et_derniere_connexion`, puis
+      `20261202190000_retrait_derniere_connexion` ; au final, `users` gagne **une seule colonne nullable**,
+      `emailPlateformeEnConflit`. (2) Contrôler les lignes d'encadrant sans compte lié : requête de
+      `docs/conflit-email-compte.md`, « Contrôle ». *(Le piège du jour J de l'alerte « pas vu depuis 6 mois », où tous les
+      référents apparaissaient faute de données, **disparaît avec l'alerte**.)*
 
       **Laissé, avec sa raison.** `wp-progression.service.ts` garde ses avertissements de taille (361 lignes, six
       fonctions de plus de 30 lignes, dont `appliquerEtapesDeclarees` à 88) : ils existaient avant la zone, ce n'est pas
       le sujet de la carte E ; **repris en zone 7**. `ecrireProfilWp` (32 lignes) idem.
 
-      **Migration appliquée le 02/12/2026** (validée par le mainteneur après lecture du SQL, « colonnes seules », sans
-      reprise de données). `npx prisma migrate deploy` (seule migration en attente), `npx prisma generate`, puis
-      `npx prisma migrate diff --from-url <DATABASE_URL de .env> --to-schema-datamodel prisma/schema.prisma --script` :
-      **« This is an empty migration »**, et `migrate status` : « Database schema is up to date ». Jamais le seed. Les
-      **5 tests d'intégration** de `contraintes-schema.integration.test.ts` (jusque-là ignorés, MySQL arrêté) **passent**,
-      dont la comparaison des emails sans tenir compte de la casse, qui n'était jusqu'ici « prouvée » que par des mocks.
-      Avant l'application, ces 5 tests échouaient sur `The column users.emailPlateformeEnConflit does not exist` : c'était
-      la migration manquante, pas un défaut des tests.
+      **Migrations appliquées le 02/12/2026**, chacune après lecture du SQL par le mainteneur. La première (deux colonnes
+      nullables, « colonnes seules », sans reprise de données), puis la seconde, qui retire `derniereConnexionAt` (nouvelle
+      migration retenue). `npx prisma migrate deploy`, `npx prisma generate`, puis `npx prisma migrate diff --from-url
+      <DATABASE_URL de .env> --to-schema-datamodel prisma/schema.prisma --script` : **« This is an empty migration »**, et
+      `migrate status` : « Database schema is up to date ». Jamais le seed. Les **5 tests d'intégration** de
+      `contraintes-schema.integration.test.ts` (jusque-là ignorés, MySQL arrêté) **passent**, dont la comparaison des emails
+      sans tenir compte de la casse, qui n'était jusqu'ici « prouvée » que par des mocks. Avant la première application,
+      ces 5 tests échouaient sur `The column users.emailPlateformeEnConflit does not exist` : c'était la migration
+      manquante, pas un défaut des tests.
 
       **`npm run check`, règle de la zone : aucune erreur nouvelle.** `tsc` OK ; ESLint **6 erreurs et 73
       avertissements** (départ : 6 et 77 ; les six erreurs sont celles de la zone 7) ; Knip **3** (3, inchangé) ; Vitest
-      **1191 verts, 0 ignoré** (départ : 1038 verts, 3 ignorés ; les tests d'intégration tournent maintenant) ; `next build` OK. `npm run check` s'arrête
+      **1168 verts, 0 ignoré** (départ : 1038 verts, 3 ignorés ; 1191 avant le retrait de l'alerte ; les tests d'intégration tournent) ; `next build` OK. `npm run check` s'arrête
       donc encore à ESLint, comme au départ : les étapes ont été lancées une à une.
 
-      **Passe manuelle à faire (règle 9)** : `docs/fonctionnalites.md` §0 (les deux nouvelles cases, plus la connexion, le
-      retour sur la page demandée, `/non-membre`), §1.1 (première connexion), §1.8 (profil et progression plateforme),
-      §5.1 (les deux nouvelles alertes), §5.2 (« l'utilisateur voit son nouvel espace à sa connexion suivante »), §6
-      « Synchronisation plateforme ».
+      **Passe manuelle faite le 02/12/2026 par le mainteneur (règle 9).** Tous les comptes de test (chef, référent,
+      Commission, Coordinateur, admin) se connectent normalement, le profil et la progression plateforme s'affichent, le
+      retour sur la page demandée fonctionne. **Non testé à la main** : le rattachement refusé d'un encadrant (prouvé par
+      les tests : ADR-0008 lignes 19 à 23 et 27), **reporté à la passe finale** (§4). **Fait après la passe, donc non
+      couvert par elle** : l'absence d'email vers une adresse provisoire et l'affichage « Adresse en attente de
+      vérification » (lignes 28 et 29), ainsi que le retrait de l'alerte et de la colonne ; **reportés eux aussi à la passe
+      finale** (§4). Les deux alertes qui restent sur `/admin/dashboard` (email refusé, rattachement refusé) n'ont pas été
+      citées par la passe : elles figurent aussi au §4.
 
 ---
 
@@ -2843,3 +2867,16 @@ un compte de chaque rôle, sur la version en ligne quand c'est précisé.
 - [ ] **Zone 3 bis — Commission et Coordinateur National** : le clic sur un message du chef d'une Étape 3 (espace
       Commission), le clic sur « Dossier prêt à valider » (dossier de la Coordination), « Validé par X » et le lien de
       l'email d'étape validée n'ont été vérifiés que par les tests (voir la note de la zone 3 bis).
+- [ ] **Zone 6 — rattachement refusé d'un encadrant** (ADR-0008, décision 4, lignes 19 à 23 et 27) : avec un compte de test
+      dont l'adresse est celle d'un encadrant déjà lié à un autre compte de la plateforme, la personne se connecte en
+      `CHEF` **sans aucun droit**, ne voit rien de l'encadrant, qui ne perd ni son rôle ni son travail. Prouvé par les
+      tests, **non testé à la main** (demande du mainteneur, 02/12/2026).
+- [ ] **Zone 6 — adresse provisoire** (lignes 28 et 29), faite après la passe manuelle : sur ce même compte, **aucun email ne
+      part** (les notifications restent visibles dans l'app) et « Adresse en attente de vérification » remplace l'adresse
+      dans `/profil`, `/admin/users` (liste et fiche), les assignations, les dossiers du référent et le CSV des écussons à
+      remettre.
+- [ ] **Zone 6 — alertes de `/admin/dashboard`** : « L'email de N personnes n'a pas pu être mis à jour » (décision 5) et
+      « Une personne porte l'adresse d'un encadrant déjà lié à un autre compte » (décision 4), avec chaque rôle ; le
+      coordinateur voit les noms, jamais les adresses ni le lien. Non citées par la passe manuelle.
+- [ ] **Zone 6 — migrations en ligne** : `npx prisma migrate deploy` applique les deux migrations dans l'ordre, `migrate
+      diff` répond « empty migration », et `users` ne porte que la colonne `emailPlateformeEnConflit` de plus.

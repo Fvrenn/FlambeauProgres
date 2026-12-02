@@ -9,6 +9,7 @@ import {
   syntheseParEtape,
   versCsvARemettre,
 } from "@/lib/suivi";
+import { emailProvisoire } from "@/lib/email-provisoire";
 
 const MAINTENANT = new Date("2026-11-05T12:00:00Z");
 
@@ -89,6 +90,21 @@ describe("parGroupe", () => {
 });
 
 describe("versCsvARemettre", () => {
+  it("ADR-0008 ligne 29 : la colonne Email d'un chef à adresse provisoire dit « Adresse en attente de vérification », jamais l'adresse inventée", () => {
+    const csv = versCsvARemettre([
+      {
+        id: "s1",
+        valideeAt: null,
+        chef: { name: "Romane", email: emailProvisoire(20), groupe: "COLMAR" },
+        etape: { name: "Cuisine" },
+        valideePar: null,
+      },
+    ]);
+
+    expect(csv).toContain("Adresse en attente de vérification");
+    expect(csv).not.toContain("attente-20");
+  });
+
   it("liste les écussons groupe par groupe, prêts pour un tableur", () => {
     const csv = versCsvARemettre([
       {
