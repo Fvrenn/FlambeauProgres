@@ -176,7 +176,7 @@ Laisser un fichier un peu plus propre qu'on ne l'a trouvé : renommer une variab
 - [ ] Chaque fonction fait une chose, en peu de lignes, avec ≤ 3 arguments et sans booléen de sélection.
 - [ ] Aucune logique copiée : elle existe déjà (`lib/`, `services/`) ou a été extraite.
 - [ ] Chaque Server Action commence par `authorizeRole` + `safeParse`, délègue à un service, ne lève pas vers le client.
-- [ ] Aucun composant client n'importe `prisma` ni un service ; aucune page n'appelle `prisma` directement.
+- [ ] Aucun composant client n'importe `prisma` ni un service **par valeur** (un `import type` d'un service est autorisé : il disparaît à la compilation) ; aucune page n'appelle `prisma` directement.
 - [ ] Erreur d'action affichée à l'utilisateur (`result.error`), pas de `alert` / `confirm` / `console.error` seul.
 - [ ] Pas de `useEffect` pour une valeur dérivée, pour réagir à un clic ou pour charger des données.
 - [ ] Une page passe par `PageEnveloppe`, `PageEntete` (un seul `<h1>`) et `EtatVide` ; une modale de formulaire (admin ou chef) par `useOuvertureModal` et `key={modale.cle}`, sans `useEffect` de réinitialisation.

@@ -52,13 +52,24 @@ async function envoyerAuProfilWp(
         error: `La plateforme a refusé la mise à jour (${res.status}).`,
       };
     }
-
-    await oublierSessionWp();
-
-    return { success: true };
   } catch (error) {
     console.error("Écriture du profil sur la plateforme impossible:", error);
 
     return { success: false, error: "Plateforme injoignable." };
+  }
+
+  await oublierSessionEnCache();
+
+  return { success: true };
+}
+
+async function oublierSessionEnCache(): Promise<void> {
+  try {
+    await oublierSessionWp();
+  } catch (error) {
+    console.error(
+      "Session WordPress en cache non oubliée après l'écriture du profil:",
+      error,
+    );
   }
 }

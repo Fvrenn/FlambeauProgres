@@ -87,18 +87,29 @@ describe("pousserGroupeVersWp", () => {
     );
   });
 
-  it("constat d'un défaut connu : si l'oubli de la session en cache échoue après une écriture réussie, l'écran dit « plateforme injoignable » et la cause est journalisée", async () => {
+  it("ADR-0006 : une écriture réussie reste un succès quand l'oubli de la session en cache échoue, et la cause est journalisée", async () => {
     const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cause = new Error("cache illisible");
 
     cookie.mockResolvedValue("wordpress_logged_in=x");
     appeler.mockResolvedValue({ ok: true } as Response);
-    oublier.mockRejectedValue(new Error("cache illisible"));
+    oublier.mockRejectedValue(cause);
 
-    expect(await pousserGroupeVersWp("12")).toEqual({
-      success: false,
-      error: "Plateforme injoignable.",
-    });
+    expect(await pousserGroupeVersWp("12")).toEqual({ success: true });
     expect(journal).toHaveBeenCalledTimes(1);
+    expect(journal).toHaveBeenCalledWith(
+      expect.stringContaining("Session WordPress en cache"),
+      cause,
+    );
+  });
+
+  it("ne tente pas d'oublier la session quand la plateforme refuse l'écriture", async () => {
+    cookie.mockResolvedValue("wordpress_logged_in=x");
+    appeler.mockResolvedValue({ ok: false, status: 403 } as Response);
+
+    await pousserGroupeVersWp("12");
+
+    expect(oublier).not.toHaveBeenCalled();
   });
 
   it("réussit et oublie la session mise en cache pour relire le profil à jour", async () => {

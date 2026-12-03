@@ -2871,7 +2871,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       ✅ Fait — **Quoi.** Les sept services de la sous-zone sont découpés selon la politique (B) : plus aucune fonction de
       plus de 60 lignes dans `services/`, `actions/` et `lib/`, plus aucun fichier de service au-dessus de 250 lignes,
       `DiscussionService` reçoit un `Acteur`, `ecrireProfilWp` journalise la cause de l'échec. Le comportement visible ne
-      change pas ; un seul défaut invisible est corrigé (pièce jointe orpheline, voir plus bas).
+      change pas, sauf deux défauts hors liste corrigés (une écriture réussie jamais présentée comme un échec, une pièce
+      jointe orpheline, voir plus bas).
 
       **Où / comment.**
       - **`storage`.** `lib/stockage-fichier.ts` (nouveau, + test) : `nettoyerDossier` et `nomFichierStocke`, les deux
@@ -2920,15 +2921,24 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
         lève) au lieu de deux cycles de vie écrits à part. L'action `postMessage` n'a plus ses deux aides locales ;
         `competence.actions.test.ts` et `realisation.actions.test.ts` sont nouveaux.
       - **`ecrireProfilWp`** (`lib/wordpress-progression-client.ts`) : le `catch` ne se tait plus, il fait un
-        `console.error` avec la cause ; le message renvoyé à l'écran est identique. L'oubli de la session en cache reste
-        dans le `try` (comportement inchangé).
+        `console.error` avec la cause ; le message renvoyé à l'écran est identique. **L'oubli de la session en cache
+        n'est plus dans le `try`** (voir le deuxième bug corrigé).
       - **Libs.** `creerCacheMemoire` (56 → sous 30 : `lireEntree` et `faireDeLaPlace` sortent de la fermeture),
         `agregerValidationsParGroupe` (35 → sous 30 : `entreeDeGroupe`), le comparateur de tri « sans groupe en dernier,
         puis total décroissant, puis libellé » était écrit deux fois dans `lib/groupes.ts` : `comparerEffectifs`,
         `resoudreProgressionWp` (`indexerEtapes`), le schéma Zod d'`updateEtapeEcusson` passe au niveau du module.
       - `NouveauMessage` n'est plus exporté (`types/index.ts`) : Knip l'a signalé, seul son fichier le lit.
 
-      **Bug corrigé, invisible, hors de la liste de la zone, sur demande de la relecture (règle 2 respectée).**
+      **Deux bugs corrigés, hors de la liste de la zone (règle 2 respectée : le test échouait d'abord).**
+      *1. Plateforme « injoignable » après une écriture réussie* (décision du mainteneur, 03/12/2026, sur le principe de
+      l'ADR-0006 : ce qui suit une écriture réussie ne la fait jamais passer pour un échec). Dans `ecrireProfilWp`,
+      l'oubli de la session WordPress mise en cache (`oublierSessionWp`) était dans le même `try` que l'appel à la
+      plateforme : s'il échouait **après** une écriture réussie, l'écran disait « Plateforme injoignable » alors que le profil
+      était modifié. Il passe dans `oublierSessionEnCache`, qui attrape et journalise ; l'action répond « succès ». Test
+      « ADR-0006 : une écriture réussie reste un succès quand l'oubli de la session en cache échoue » (échouait, passe) et
+      « ne tente pas d'oublier la session quand la plateforme refuse ». Contrepartie : si l'oubli échoue, la session en
+      cache (60 s) peut rester périmée jusqu'à son expiration.
+      *2. Pièce jointe orpheline*, invisible, sur demande de la relecture.
       `submitRealisation` (action) stockait le fichier puis ne le supprimait que si le service **répondait** par un refus ;
       si le service **levait** (panne de base), le fichier restait sur le disque sans ligne en base (`postMessage`, lui,
       nettoyait dans les deux cas). **Prouvé d'abord** : le test « est supprimée quand le service lève » de
@@ -2944,9 +2954,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       par directive), `layout` de `email-templates.ts` (48 : un seul gabarit HTML). Aucune ne fait deux choses.
 
       **Défauts repérés, non corrigés** (règle 1, hors de la liste de la zone).
-      (1) `ecrireProfilWp` : si l'oubli de la session en cache échoue **après** une écriture réussie, l'écran dit
-      « Plateforme injoignable » alors que le profil est déjà modifié ; comportement d'avant, désormais journalisé et figé
-      par un test nommé comme tel. (2) `StorageService.deleteFile` avale toute erreur, pas seulement « fichier absent ».
+      (2) `StorageService.deleteFile` avale toute erreur, pas seulement « fichier absent ».
       (3) `stockerPieceJointe` renvoie à l'écran le message brut d'une erreur de `fs` : il peut contenir un chemin du
       serveur (les refus de type et de taille sont des phrases écrites, les autres erreurs non). (4) Dans les
       `discussion.service.test.ts` et `justification.service.test.ts` d'origine, des titres de tests restent en anglais
@@ -2969,23 +2977,28 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       messages et l'étape validée ; le titre d'un test de `planifierEtapesDeclarees` dit ce qu'il vérifie.
       **Laissés, avec leur raison.** `enregistrerSansEvaluation` lit `statut` en plus de `id` (une colonne de plus, jamais
       envoyée au navigateur ; la requête est la même que celle de la soumission). Les `import type` de services dans des
-      composants client (neuf fichiers) : question de règle, voir ci-dessous.
+      composants client (neuf fichiers) : **autorisés** (décision du 03/12/2026, voir ci-dessous).
 
-      **Règles de guide proposées (non appliquées, à décider ; le §1 et les règles sont revus en 7e).**
+      **Règles de guide.** *Appliquée* (décision du mainteneur, 03/12/2026) : §3.8, la case « aucun composant client
+      n'importe `prisma` ni un service » dit maintenant « par valeur » : un `import type` d'un service est autorisé, il
+      disparaît à la compilation. *Gardées pour la passe de regroupement du guide en 7e* (décision du mainteneur,
+      03/12/2026) : (a), (b) et (c) ci-dessous ; la proposition (d) est réglée par la règle appliquée.
       (a) §5 « Tests » : un module issu d'un éclatement emporte tous ses tests dans son propre `.test.ts` ; seul un
       scénario d'ADR qui traverse plusieurs modules reste dans le fichier du point d'entrée, et son `describe` le dit.
       (b) §3.2 ou §3.5 : un message de refus partagé par plusieurs services est une constante exportée de `lib/`, et le
       test de refus la compare. (c) §4 : « une écriture de `ChefEtapeStatut` de validation passe par
       `chef-etape-statut.service.ts` », si le mainteneur veut la verrouiller par une règle `no-restricted-syntax` comme
-      pour `prisma.notification`. (d) §3.4 : dire si un `import type` depuis `@/services/...` est permis dans un composant
-      client (pratiqué dans neuf fichiers, alors que la case du §3.8 dit « aucun composant client n'importe un service »).
+      pour `prisma.notification`.
 
       **Chiffres.** ESLint **0 erreur et 38 avertissements** (73 au départ : `max-lines-per-function` 58 → 27 et
       `max-lines` 13 → 9 ; il ne reste dans `services/` aucun avertissement, les neuf `max-lines` restants sont des
-      composants de 7c, 7d et de la branche `feature/chemise-3d`) ; Knip **0** ; Vitest **1240 verts**, 5 ignorés (les tests d'intégration, MySQL
-      étant arrêté au dernier passage ; ils avaient tourné et passé lors de la relecture, et rien de la zone ne touche le
-      schéma) ; 1183 verts au départ ; `next build` OK. Le code de production grossit de quelques centaines de
+      composants de 7c, 7d et de la branche `feature/chemise-3d`) ; Knip **0** ; Vitest **1246 verts**, dont les 5 tests d'intégration (MySQL démarré, aucun ignoré) ; 1183 verts au départ ; `next build` OK. Le code de production grossit de quelques centaines de
       lignes net (huit modules de plus, avec leurs imports et leurs signatures) ; chaque fonction y est plus courte.
+
+      **Règle de conduite ajoutée à `CLAUDE.md` (section Git, 03/12/2026).** Ne jamais lancer `git checkout`,
+      `git restore` ou `git reset` sur un fichier qui a des modifications non commitées sans demander, même pour annuler
+      un test de mutation : copie de sauvegarde. (Une version non commitée de `discussion.service.ts` avait été remplacée
+      par celle de `HEAD` en annulant une mutation ; restaurée depuis une copie faite juste avant, rien n'a été perdu.)
 
       **Décisions qui s'appliquent à la suite.** Un nouveau service de cette sphère est un module de fonctions par cas
       d'usage (lire le fil, joindre un fichier, valider, annuler) ; **toute écriture de validation d'un `ChefEtapeStatut`

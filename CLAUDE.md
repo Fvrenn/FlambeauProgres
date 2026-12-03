@@ -27,6 +27,8 @@ Pas de compte propre à l'app. La session vient du WordPress de la plateforme (c
   d'attribution venant de l'outil lui-même.
 - **Si une commande est refusée par les permissions, ne la relance pas par un autre shell ou un
   autre outil : arrête-toi et demande-moi.**
+- **Ne lance jamais `git checkout`, `git restore` ou `git reset` sur un fichier qui a des modifications
+  non commitées sans me demander, même pour annuler un test de mutation : utilise une copie de sauvegarde.**
 
 ## Agent skills
 
