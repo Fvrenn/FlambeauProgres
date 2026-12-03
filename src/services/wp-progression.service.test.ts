@@ -16,10 +16,6 @@ vi.mock("@/lib/prisma", () => {
   return { prisma };
 });
 
-vi.mock("@/lib/wordpress-auth", () => ({
-  fetchWpProgression: vi.fn(),
-}));
-
 vi.mock("@/lib/wordpress-progression-client", () => ({
   ecritureProgressionActive: vi.fn(),
   pousserProgressionVersWp: vi.fn(),
@@ -30,16 +26,11 @@ import {
   ecritureProgressionActive,
   pousserProgressionVersWp,
 } from "@/lib/wordpress-progression-client";
-import { fetchWpProgression } from "@/lib/wordpress-auth";
-import {
-  MESSAGE_PROGRESSION_PLATEFORME_ILLISIBLE,
-  WpProgressionService,
-} from "@/services/wp-progression.service";
+import { WpProgressionService } from "@/services/wp-progression.service";
 
 const db = vi.mocked(prisma, true);
 const ecritureActive = vi.mocked(ecritureProgressionActive);
 const pousser = vi.mocked(pousserProgressionVersWp);
-const lireProgressionPlateforme = vi.mocked(fetchWpProgression);
 
 const etapes = [
   { id: "e101", name: "Découvrir", wpValue: "101" },
@@ -252,23 +243,5 @@ describe("WpProgressionService - ce que retire une case décochée (ADR-0008, d�
     await WpProgressionService.synchroniser("c1", []);
 
     expect(db.chefEtapeStatut.deleteMany).not.toHaveBeenCalled();
-  });
-});
-
-describe("WpProgressionService.declarerSurPlateforme", () => {
-  it("renvoie un refus dont le message est toujours une chaîne", async () => {
-    db.etape.findMany.mockResolvedValue([] as never);
-    db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
-    lireProgressionPlateforme.mockResolvedValue(null);
-
-    const resultat = await WpProgressionService.declarerSurPlateforme("c1", []);
-
-    if (resultat.success) {
-      throw new Error("Le refus attendu n'a pas eu lieu.");
-    }
-
-    const message: string = resultat.error;
-
-    expect(message).toBe(MESSAGE_PROGRESSION_PLATEFORME_ILLISIBLE);
   });
 });

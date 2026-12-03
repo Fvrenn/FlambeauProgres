@@ -1,7 +1,7 @@
 "use client";
 
 import type { EtatAccueil } from "@/services/accueil.service";
-import type { EtapeProgressionPlateforme } from "@/services/wp-progression.service";
+import type { EtapeProgressionPlateforme } from "@/services/progression-plateforme.service";
 
 import React from "react";
 import Image from "next/image";

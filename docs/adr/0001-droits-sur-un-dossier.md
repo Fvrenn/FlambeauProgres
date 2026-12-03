@@ -173,8 +173,8 @@ d'une justification, les lignes 32 à 35 sur les champs envoyés au navigateur, 
 | 36 | `validerEtape2` ou `validerEtape3` (deux encadrants sur la même page de validation, ou appel direct) | refus ; `valideeParId`, `valideeAt` et `origine` intacts ; aucune notification ni email au chef |
 | 37 | dernière pièce d'un dossier évaluée alors que l'étape est déjà validée pour ce chef (étape auto-déclarée sur la plateforme, objectif ajouté après coup) | « Dossier prêt à valider » n'est **pas** envoyé au Coordinateur National (ADR-0006, évènement 2) |
 
-Règle écrite le 01/12/2026, **appliquée par le service depuis la zone 4** (`validerEtape2/3`, `autoValiderJalon`
-et l'envoi de « Dossier prêt à valider »), prouvée par des tests écrits d'abord (`docs/refacto-qualite.md`, bugs 1
+Règle écrite le 01/12/2026, **appliquée par le service depuis la zone 4** (`validerEtape2PourChef`, `validerEtape3PourChef` et
+`autoValiderJalon`, `services/validation-etape.service.ts`, et l'envoi de « Dossier prêt à valider »), prouvée par des tests écrits d'abord (`docs/refacto-qualite.md`, bugs 1
 et 2). L'écran et le service refusent avec **la même fonction** (`refusDeValidation`, `lib/justification.ts`), donc
 avec le même texte et la même priorité : pas le droit, puis son propre dossier, puis étape déjà validée, puis
 dossier incomplet.
@@ -240,8 +240,8 @@ produit pour un membre de la Commission, sur sa propre réalisation. Chaque abse
 - Le texte est **calculé côté serveur** : `refusValidation` pour la page du dossier (`refusDeValidation`),
   `refusEvaluation` pour le fil d'une justification (`refusDeEvaluation` et `buildJustificationAvecDroits`,
   `lib/justification.ts`, avec `peutEcrire` et `peutValider`). Le composant l'affiche, il ne décide d'aucun droit
-  (guide, §3.4). Le serveur refuse avec la **même fonction** que celle qui prépare l'écran (`validateRealisation`
-  appelle `refusDeEvaluation`), donc avec le même texte et la même priorité : pas le droit, puis son propre travail.
+  (guide, §3.4). Le serveur refuse avec la **même fonction** que celle qui prépare l'écran (`validerJustification`,
+  `services/validation-justification.service.ts`, appelle `refusDeEvaluation`), donc avec le même texte et la même priorité : pas le droit, puis son propre travail.
 - Le fil d'une Étape 3 lu sans pouvoir l'évaluer (le Coordinateur National, qui la valide mais ne l'évalue
   pas) montre le texte du refus du serveur, « Seuls la commission Formation et un administrateur évaluent… » :
   il remplace la phrase écrite en dur « Lecture seule : l'évaluation revient à la commission Formation ».

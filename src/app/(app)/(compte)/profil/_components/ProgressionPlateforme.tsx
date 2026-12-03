@@ -1,6 +1,6 @@
 "use client";
 
-import type { EtapeProgressionPlateforme } from "@/services/wp-progression.service";
+import type { EtapeProgressionPlateforme } from "@/services/progression-plateforme.service";
 
 import React from "react";
 import { Card, CardBody, Checkbox, Chip, Button } from "@heroui/react";

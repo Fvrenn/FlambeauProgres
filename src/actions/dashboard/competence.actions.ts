@@ -1,36 +1,23 @@
 "use server";
 
-import { z } from "zod";
+import { autoriserSoumission } from "./soumission";
 
-import { getUser } from "@/lib/auth-server";
-import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
 import { revaliderApres } from "@/lib/revalidation";
 import { JustificationService } from "@/services/justification.service";
 
-const submitCompetenceSchema = z.object({
-  objectifId: z.string().min(1),
-  contenu: z.string().max(LONGUEUR_MAX_CONTENU),
-});
-
 export async function submitCompetence(objectifId: string, contenu: string) {
   try {
-    const user = await getUser();
+    const demande = await autoriserSoumission(objectifId, contenu);
 
-    if (!user) {
-      return { success: false, error: "Non authentifié" };
+    if (!demande.success) {
+      return demande;
     }
 
-    const parsed = submitCompetenceSchema.safeParse({ objectifId, contenu });
-
-    if (!parsed.success) {
-      return { success: false, error: "Données invalides" };
-    }
-
+    const { user, saisie } = demande;
     const result = await JustificationService.submitCompetence({
       chefId: user.id,
       chefName: user.name,
-      objectifId: parsed.data.objectifId,
-      contenu: parsed.data.contenu,
+      ...saisie,
     });
 
     if (!result.success) {

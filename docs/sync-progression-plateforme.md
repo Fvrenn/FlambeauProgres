@@ -103,7 +103,7 @@ l'Étape 3) restent cochables dans `/profil` et la modal d'accueil : elles sont 
 synchronisation ne les retire pas (`WpProgressionService.synchroniser`). Seul un décochage dans le
 profil les supprime.
 
-Une validation faite dans l'app (`EtapeService.validerEtape` / `autoValiderJalon`) repasse toujours
+Une validation faite dans l'app (`validerEtape2PourChef` / `validerEtape3PourChef` / `autoValiderJalon`, `services/validation-etape.service.ts`) repasse toujours
 l'origine à `APP`. Un échec de synchronisation n'empêche jamais la connexion.
 
 ## Statistiques

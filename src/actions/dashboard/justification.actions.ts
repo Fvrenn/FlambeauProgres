@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { getUser } from "@/lib/auth-server";
 import { revaliderApres } from "@/lib/revalidation";
-import { JustificationService } from "@/services/justification.service";
+import { annulerSoumission } from "@/services/annulation-justification.service";
 
 const justificationIdSchema = z.string().min(1);
 
@@ -22,7 +22,7 @@ export async function annulerJustification(justificationId: string) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await JustificationService.annuler({
+    const result = await annulerSoumission({
       chefId: user.id,
       justificationId: parsed.data,
     });

@@ -5,7 +5,7 @@ import { redirectToLogin } from "@/lib/auth-redirect";
 import { buildWpProfileUrl } from "@/lib/wp-redirect";
 import { getWpProfile } from "@/lib/wordpress-profile";
 import { AccueilService } from "@/services/accueil.service";
-import { WpProgressionService } from "@/services/wp-progression.service";
+import { getEtatProgressionPlateforme } from "@/services/progression-plateforme.service";
 
 export const metadata = {
   title: "Profil",
@@ -21,7 +21,7 @@ export default async function ProfilPage() {
   }
 
   const [progression, accueil] = await Promise.all([
-    WpProgressionService.getEtat(user.id),
+    getEtatProgressionPlateforme(user.id),
     AccueilService.getEtat(user.id, getWpProfile(user)?.groupValue ?? null),
   ]);
 

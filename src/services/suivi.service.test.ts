@@ -19,6 +19,7 @@ vi.mock("@/lib/prisma", () => {
   return { prisma };
 });
 
+import { MESSAGE_ECUSSONS_PLUS_A_REMETTRE } from "@/services/suivi.service";
 import { prisma } from "@/lib/prisma";
 import { SuiviService } from "@/services/suivi.service";
 
@@ -193,7 +194,10 @@ describe("SuiviService.marquerRemis", () => {
       auteurId,
     });
 
-    expect(resultat.success).toBe(false);
+    expect(resultat).toEqual({
+      success: false,
+      error: MESSAGE_ECUSSONS_PLUS_A_REMETTRE,
+    });
   });
 
   it("refuse une remise qui n'existe pas", async () => {

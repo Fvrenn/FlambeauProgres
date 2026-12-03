@@ -500,6 +500,34 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ## 6. Transverse — à vérifier sur au moins deux rôles
 
+- [ ] **Zone 7b (03/12/2026)** — services découpés, aucune règle ne change : une passe légère, le filet de tests couvre
+      le détail.
+  - [ ] **Fil de discussion** (chef puis référent, ou chef puis Commission pour une Étape 3) : le chef envoie un message
+        avec une image en pièce jointe, la pièce s'affiche dans le fil ; le référent la voit, répond (l'objectif passe en
+        « précision demandée ») ; le chef répond (l'objectif repasse « à évaluer »). Un fichier refusé (type ou taille)
+        affiche le message de refus et ne laisse rien dans le fil.
+  - [ ] **Valider / revenir sur la validation** (référent ou Commission) : « Valider » ajoute le message
+        « ✓ … » au fil, passe l'objectif en « validé » et prévient le chef ; « Revenir sur la validation » le remet « à
+        évaluer » avec le message « ↺ Validation annulée », sauf si l'étape est déjà validée pour ce chef (refus
+        affiché). Un référent non assigné, ou qui évalue son propre travail, reçoit le même refus qu'avant.
+  - [ ] **Soumettre** (chef) : une réalisation avec fichier, puis une compétence d'Étape 2 (auto-validée, sans
+        notification) et une compétence d'Étape 3 (soumise à évaluation) ; « Retirer ma soumission » dans le fil retire le
+        message et la notification chez l'évaluateur ; « Annuler la validation » d'une compétence auto-validée la remet en
+        brouillon.
+  - [ ] **Valider une étape** : `/referent/revision` (Étape 2) et `/coordination/dossier` (Étape 3), le chef reçoit sa
+        notification ; un Jalon se valide depuis « Mon Progrès » (déblocage inchangé). Une étape déjà validée refuse une
+        seconde validation.
+  - [ ] **Progression plateforme** (`/profil`, écriture activée) : cocher puis décocher des étapes déclare la progression
+        sur la plateforme ; une étape décochée disparaît de l'app seulement si elle venait de la plateforme ; plateforme
+        injoignable : le message d'erreur s'affiche à côté du bouton (la cause est dans le journal du serveur).
+  - [ ] **Suivi** (`/referent/suivi`, `/commission/suivi`, `/coordination/suivi`) : les trois files (à évaluer, en
+        attente du chef, à valider) s'affichent avec leurs jours d'attente et leurs liens ; « Écussons à remettre » :
+        marquer remis dans une nouvelle remise puis dans une remise existante, retirer un écusson, supprimer une remise.
+  - [ ] **Analyse** (journal, KPI, par groupe) : changer la période, l'étape et le référent filtre le journal et les
+        graphiques ; l'export CSV reste identique.
+  - [ ] **Icône d'étape** (`/admin/etapes`) : téléverser un PNG sur une étape l'affiche ; un fichier qui n'est pas un PNG
+        est refusé avec son message.
+
 - [ ] **Zone 7a (02/12/2026)** :
   - [ ] **Journal des validations** (`/commission/suivi` ou `/coordination/suivi`, section d'analyse) : se mettre sur la
         page 2, taper dans la recherche : la liste revient à la page 1 ; même chose en changeant le filtre

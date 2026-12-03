@@ -9,7 +9,11 @@ import { authorizeRole } from "@/lib/auth-guards";
 import { type EspaceSuivi, lienRetourDossier } from "@/lib/espaces-suivi";
 import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_ENCADRANT } from "@/lib/roles";
-import { EtapeService } from "@/services/etape.service";
+import {
+  autoValiderJalon,
+  validerEtape2PourChef,
+  validerEtape3PourChef,
+} from "@/services/validation-etape.service";
 
 const validerEtapeSchema = z.object({
   chefId: z.string().min(1),
@@ -27,7 +31,7 @@ export async function validerEtape2(chefId: string, etapeId: string) {
     chefId,
     etapeId,
     espace: "referent",
-    valider: (input) => EtapeService.validerEtape2(input),
+    valider: validerEtape2PourChef,
   });
 }
 
@@ -36,7 +40,7 @@ export async function validerEtape3(chefId: string, etapeId: string) {
     chefId,
     etapeId,
     espace: "coordination",
-    valider: (input) => EtapeService.validerEtape3(input),
+    valider: validerEtape3PourChef,
   });
 }
 
@@ -109,10 +113,7 @@ export async function validerJalon(etapeId: string) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await EtapeService.autoValiderJalon(
-      user.id,
-      parsed.data.etapeId,
-    );
+    const result = await autoValiderJalon(user.id, parsed.data.etapeId);
 
     if (!result.success) {
       return result;

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { authorizeRole } from "@/lib/auth-guards";
 import { revaliderApres } from "@/lib/revalidation";
 import { ROLES_ENCADRANT } from "@/lib/roles";
-import { WpProgressionService } from "@/services/wp-progression.service";
+import { declarerSurPlateforme } from "@/services/progression-plateforme.service";
 
 const declarerProgressionSchema = z.object({
   etapeIds: z.array(z.string().min(1)).max(100),
@@ -25,10 +25,7 @@ export async function declarerProgressionPlateforme(etapeIds: string[]) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await WpProgressionService.declarerSurPlateforme(
-      user.id,
-      parsed.data.etapeIds,
-    );
+    const result = await declarerSurPlateforme(user.id, parsed.data.etapeIds);
 
     if (!result.success) {
       return result;

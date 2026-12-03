@@ -88,7 +88,8 @@ ne peuvent que mentir à l'utilisateur.
   trois qui laissent remonter ».
 - La règle vaut aussi pour les deux gestes qui ne créent pas de notification mais en modifient : le
   marquage « traitée » et la suppression « retirée » (ci-dessous). Ils s'exécutent eux aussi après le
-  commit (`discussion.service.ts`, `justification.service.ts`) et peuvent lever de la même façon.
+  commit (`discussion.service.ts`, `validation-justification.service.ts`,
+  `annulation-justification.service.ts`) et peuvent lever de la même façon.
 - Un échec d'**email** n'a jamais atteint l'action : l'envoi est dans `after()` avec son propre `catch`.
   Ce qui pouvait échouer, c'est l'écriture de la notification en base et la recherche des destinataires.
 

@@ -70,6 +70,37 @@ describe("pousserGroupeVersWp", () => {
     });
   });
 
+  it("journalise la cause quand la plateforme est injoignable, sans la renvoyer à l'écran", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cause = new Error("réseau");
+
+    cookie.mockResolvedValue("wordpress_logged_in=x");
+    appeler.mockRejectedValue(cause);
+
+    expect(await pousserGroupeVersWp("12")).toEqual({
+      success: false,
+      error: "Plateforme injoignable.",
+    });
+    expect(journal).toHaveBeenCalledWith(
+      expect.stringContaining("Écriture du profil"),
+      cause,
+    );
+  });
+
+  it("constat d'un défaut connu : si l'oubli de la session en cache échoue après une écriture réussie, l'écran dit « plateforme injoignable » et la cause est journalisée", async () => {
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    cookie.mockResolvedValue("wordpress_logged_in=x");
+    appeler.mockResolvedValue({ ok: true } as Response);
+    oublier.mockRejectedValue(new Error("cache illisible"));
+
+    expect(await pousserGroupeVersWp("12")).toEqual({
+      success: false,
+      error: "Plateforme injoignable.",
+    });
+    expect(journal).toHaveBeenCalledTimes(1);
+  });
+
   it("réussit et oublie la session mise en cache pour relire le profil à jour", async () => {
     cookie.mockResolvedValue("wordpress_logged_in=x");
     appeler.mockResolvedValue({ ok: true } as Response);

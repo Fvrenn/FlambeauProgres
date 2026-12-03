@@ -10,11 +10,21 @@ import { getUser } from "@/lib/auth-server";
 import { ROLES_ENCADRANT } from "@/lib/roles";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
 import { revaliderApres } from "@/lib/revalidation";
-import { StorageService } from "@/services/storage.service";
 import { DiscussionService } from "@/services/discussion.service";
+import { getFil } from "@/services/fil-discussion.service";
+import { avecPieceJointe } from "@/services/piece-jointe.service";
+import {
+  annulerValidation,
+  validerJustification,
+} from "@/services/validation-justification.service";
 
 const justificationIdSchema = z.string().min(1);
 const contenuSchema = z.string().max(LONGUEUR_MAX_CONTENU).optional();
+
+const postMessageSchema = z.object({
+  justificationId: justificationIdSchema,
+  contenu: contenuSchema,
+});
 
 export async function getThread(justificationId: string) {
   try {
@@ -28,11 +38,7 @@ export async function getThread(justificationId: string) {
       return { success: false as const, error: "Données invalides" };
     }
 
-    return await DiscussionService.getThread(
-      user.id,
-      user.role,
-      justificationId,
-    );
+    return await getFil(user, justificationId);
   } catch (error) {
     console.error("Erreur lors du chargement de la discussion:", error);
 
@@ -46,37 +52,22 @@ export async function postMessage(
   file?: File,
 ) {
   try {
-    const user = await getUser();
+    const demande = await autoriserEnvoi(justificationId, contenu);
 
-    if (!user) {
-      return { success: false as const, error: "Non authentifié" };
+    if (!demande.success) {
+      return demande;
     }
 
-    const parsed = z
-      .object({
-        justificationId: justificationIdSchema,
-        contenu: contenuSchema,
-      })
-      .safeParse({ justificationId, contenu });
-
-    if (!parsed.success) {
-      return { success: false as const, error: "Données invalides" };
-    }
-
-    const pieceJointe = await DiscussionService.stockerPieceJointe(file);
-
-    if (!pieceJointe.success) {
-      return pieceJointe;
-    }
-
-    const result = await enregistrerMessage({
-      viewerId: user.id,
-      viewerRole: user.role,
-      authorName: user.name,
-      justificationId: parsed.data.justificationId,
-      contenu: parsed.data.contenu ?? null,
-      fichierData: pieceJointe.data,
-    });
+    const { user, saisie } = demande;
+    const result = await avecPieceJointe(file, (fichierData) =>
+      DiscussionService.postMessage({
+        acteur: user,
+        authorName: user.name,
+        justificationId: saisie.justificationId,
+        contenu: saisie.contenu ?? null,
+        fichierData,
+      }),
+    );
 
     if (result.success) {
       revaliderApres("message-envoye");
@@ -90,30 +81,23 @@ export async function postMessage(
   }
 }
 
-type EnvoiDeMessage = Parameters<typeof DiscussionService.postMessage>[0];
-
-async function enregistrerMessage(envoi: EnvoiDeMessage) {
-  try {
-    const result = await DiscussionService.postMessage(envoi);
-
-    if (!result.success) {
-      await supprimerPieceJointe(envoi.fichierData);
-    }
-
-    return result;
-  } catch (serviceError) {
-    await supprimerPieceJointe(envoi.fichierData);
-
-    throw serviceError;
-  }
-}
-
-async function supprimerPieceJointe(
-  fichierData: EnvoiDeMessage["fichierData"],
+async function autoriserEnvoi(
+  justificationId: string,
+  contenu: string | undefined,
 ) {
-  if (fichierData) {
-    await StorageService.deleteFile(fichierData.cheminFichier);
+  const user = await getUser();
+
+  if (!user) {
+    return { success: false as const, error: "Non authentifié" };
   }
+
+  const parsed = postMessageSchema.safeParse({ justificationId, contenu });
+
+  if (!parsed.success) {
+    return { success: false as const, error: "Données invalides" };
+  }
+
+  return { success: true as const, user, saisie: parsed.data };
 }
 
 export async function validateRealisation(justificationId: string) {
@@ -121,10 +105,9 @@ export async function validateRealisation(justificationId: string) {
     justificationId,
     erreurJournalisee: "Erreur lors de la validation:",
     ecrire: (user, id) =>
-      DiscussionService.validateRealisation({
-        referentId: user.id,
+      validerJustification({
+        acteur: user,
         referentName: user.name,
-        referentRole: user.role,
         justificationId: id,
       }),
   });
@@ -135,11 +118,7 @@ export async function annulerValidationRealisation(justificationId: string) {
     justificationId,
     erreurJournalisee: "Erreur lors de l'annulation de la validation:",
     ecrire: (user, id) =>
-      DiscussionService.annulerValidation({
-        referentId: user.id,
-        referentRole: user.role,
-        justificationId: id,
-      }),
+      annulerValidation({ acteur: user, justificationId: id }),
   });
 }
 

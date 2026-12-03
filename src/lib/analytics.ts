@@ -58,6 +58,55 @@ export type ValidationEvent = {
   justificationId: string | null;
 };
 
+type ValidationLue = {
+  valideeAt: Date | null;
+  valideeParId: string | null;
+  valideePar: { name: string; role: UserRole } | null;
+  chefId: string;
+  chef: { name: string };
+  etapeId: string;
+  etape: { name: string; niveau: number };
+};
+
+export function construireJournal(validations: {
+  realisations: (ValidationLue & {
+    id: string;
+    objectif: { code: string; description: string };
+  })[];
+  statutsValides: (ValidationLue & { id: string })[];
+}): ValidationEvent[] {
+  return [
+    ...validations.realisations.map((realisation) => ({
+      ...toEvenement(realisation),
+      id: `r-${realisation.id}`,
+      type: "REALISATION" as const,
+      objet: `${realisation.objectif.code} - ${realisation.objectif.description}`,
+      justificationId: realisation.id,
+    })),
+    ...validations.statutsValides.map((statut) => ({
+      ...toEvenement(statut),
+      id: `e-${statut.id}`,
+      type: "ETAPE" as const,
+      objet: "Étape validée",
+      justificationId: null,
+    })),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime());
+}
+
+function toEvenement(validation: ValidationLue) {
+  return {
+    date: validation.valideeAt ?? new Date(0),
+    referentId: validation.valideeParId ?? "",
+    referentName: validation.valideePar?.name ?? "Inconnu",
+    referentRole: validation.valideePar?.role ?? "REFERENT",
+    chefId: validation.chefId,
+    chefName: validation.chef.name,
+    etapeId: validation.etapeId,
+    etapeName: validation.etape.name,
+    etapeNiveau: validation.etape.niveau,
+  };
+}
+
 export type StatComptee = {
   id: string;
   label: string;

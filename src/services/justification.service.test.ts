@@ -32,6 +32,11 @@ vi.mock("@/services/prevenir.service", () => ({
   supprimerPourEvaluateurs: vi.fn(),
 }));
 
+import { LIBELLE_TYPE_OBJECTIF } from "@/lib/justification";
+import {
+  MESSAGE_OBJECTIF_INTROUVABLE,
+  MESSAGE_SOUMISSION_VIDE,
+} from "@/services/justification.service";
 import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";
 import { prisma } from "@/lib/prisma";
 import { estValideePourChef } from "@/services/dossier.service";
@@ -105,7 +110,7 @@ describe("JustificationService - étape verrouillée", () => {
       fichierData: null,
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual(refus);
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 });
@@ -179,7 +184,10 @@ describe("JustificationService.submitCompetence", () => {
       contenu: "txt",
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_OBJECTIF_INTROUVABLE,
+    });
   });
 
   it("rejects an objectif that is not a COMPETENCE", async () => {
@@ -196,7 +204,10 @@ describe("JustificationService.submitCompetence", () => {
       contenu: "txt",
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({
+      success: false,
+      error: `Cet objectif n'est pas une ${LIBELLE_TYPE_OBJECTIF.COMPETENCE}`,
+    });
     expect(db.justification.create).not.toHaveBeenCalled();
   });
 
@@ -295,7 +306,10 @@ describe("JustificationService.submitRealisation", () => {
       fichierData: null,
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({
+      success: false,
+      error: `Cet objectif n'est pas une ${LIBELLE_TYPE_OBJECTIF.REALISATION}`,
+    });
     expect(db.message.create).not.toHaveBeenCalled();
   });
 
@@ -315,7 +329,7 @@ describe("JustificationService.submitRealisation", () => {
       fichierData: null,
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({ success: false, error: MESSAGE_SOUMISSION_VIDE });
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
@@ -384,97 +398,6 @@ describe("JustificationService.submitRealisation", () => {
   });
 });
 
-describe("JustificationService.annuler", () => {
-  const justification = (statut: string, type = "REALISATION") => ({
-    id: "j1",
-    chefId: "c1",
-    etapeId: "e1",
-    statut,
-    objectif: { type },
-  });
-
-  it("repasse une compétence auto-validée en brouillon sans message", async () => {
-    db.justification.findUnique.mockResolvedValue(
-      justification("AUTO_VALIDEE", "COMPETENCE") as never,
-    );
-
-    const result = await JustificationService.annuler({
-      chefId: "c1",
-      justificationId: "j1",
-    });
-
-    expect(result.success).toBe(true);
-    expect(db.justification.update).toHaveBeenCalledWith({
-      where: { id: "j1" },
-      data: { statut: "BROUILLON", soumiseAt: null, valideeAt: null },
-    });
-    expect(db.message.create).not.toHaveBeenCalled();
-    expect(supprimer).not.toHaveBeenCalled();
-  });
-
-  it("ADR-0006 ligne 18 : retire une réalisation en attente et supprime les notifications des évaluateurs", async () => {
-    db.justification.findUnique.mockResolvedValue(
-      justification("SOUMISE") as never,
-    );
-
-    const result = await JustificationService.annuler({
-      chefId: "c1",
-      justificationId: "j1",
-    });
-
-    expect(result.success).toBe(true);
-    expect(db.message.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ type: "SYSTEM" }),
-      }),
-    );
-    expect(supprimer).toHaveBeenCalledWith("j1", "c1");
-  });
-
-  it("refuse une réalisation déjà validée par l'évaluateur", async () => {
-    db.justification.findUnique.mockResolvedValue(
-      justification("VALIDEE") as never,
-    );
-
-    const result = await JustificationService.annuler({
-      chefId: "c1",
-      justificationId: "j1",
-    });
-
-    expect(result.success).toBe(false);
-    expect(db.justification.update).not.toHaveBeenCalled();
-  });
-
-  it("refuse quand l'étape est déjà validée", async () => {
-    db.justification.findUnique.mockResolvedValue(
-      justification("AUTO_VALIDEE", "COMPETENCE") as never,
-    );
-    lireValidee.mockResolvedValue(true);
-
-    const result = await JustificationService.annuler({
-      chefId: "c1",
-      justificationId: "j1",
-    });
-
-    expect(result.success).toBe(false);
-    expect(db.justification.update).not.toHaveBeenCalled();
-  });
-
-  it("refuse la justification d'un autre chef", async () => {
-    db.justification.findUnique.mockResolvedValue(
-      justification("SOUMISE") as never,
-    );
-
-    const result = await JustificationService.annuler({
-      chefId: "autre",
-      justificationId: "j1",
-    });
-
-    expect(result.success).toBe(false);
-    expect(db.justification.update).not.toHaveBeenCalled();
-  });
-});
-
 describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (avec la vraie interface de notification)", () => {
   const panne = new Error("panne de base");
 
@@ -517,31 +440,6 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
     expect(db.justification.create).toHaveBeenCalledTimes(1);
     expect(console.error).toHaveBeenCalledWith(
       expect.stringContaining("JUSTIFICATION_SOUMISE, justification j-new"),
-      panne,
-    );
-  });
-
-  it("ADR-0006 ligne 14 : la soumission retirée reste retirée, avec un succès, quand la suppression des notifications échoue", async () => {
-    db.justification.findUnique.mockResolvedValue({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e1",
-      statut: "SOUMISE",
-      objectif: { type: "REALISATION" },
-    } as never);
-
-    const result = await JustificationService.annuler({
-      chefId: "c1",
-      justificationId: "j1",
-    });
-
-    expect(result).toEqual({ success: true });
-    expect(db.justification.update).toHaveBeenCalledWith({
-      where: { id: "j1" },
-      data: { statut: "BROUILLON", soumiseAt: null, valideeAt: null },
-    });
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining("retirée, justification j1"),
       panne,
     );
   });

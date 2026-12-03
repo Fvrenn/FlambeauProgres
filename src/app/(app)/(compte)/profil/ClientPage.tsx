@@ -1,7 +1,7 @@
 "use client";
 
 import type { EtatAccueil } from "@/services/accueil.service";
-import type { EtatProgressionPlateforme } from "@/services/wp-progression.service";
+import type { EtatProgressionPlateforme } from "@/services/progression-plateforme.service";
 
 import { Spacer } from "@heroui/react";
 

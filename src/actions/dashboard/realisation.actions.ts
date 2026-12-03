@@ -1,18 +1,10 @@
 "use server";
 
-import { z } from "zod";
+import { autoriserSoumission } from "./soumission";
 
-import { getUser } from "@/lib/auth-server";
-import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
 import { revaliderApres } from "@/lib/revalidation";
-import { StorageService } from "@/services/storage.service";
 import { JustificationService } from "@/services/justification.service";
-import { DiscussionService } from "@/services/discussion.service";
-
-const submitRealisationSchema = z.object({
-  objectifId: z.string().min(1),
-  contenu: z.string().max(LONGUEUR_MAX_CONTENU),
-});
+import { avecPieceJointe } from "@/services/piece-jointe.service";
 
 export async function submitRealisation(
   objectifId: string,
@@ -20,39 +12,23 @@ export async function submitRealisation(
   file?: File,
 ) {
   try {
-    const user = await getUser();
+    const demande = await autoriserSoumission(objectifId, contenu);
 
-    if (!user) {
-      return { success: false, error: "Non authentifié" };
+    if (!demande.success) {
+      return demande;
     }
 
-    const parsed = submitRealisationSchema.safeParse({ objectifId, contenu });
-
-    if (!parsed.success) {
-      return { success: false, error: "Données invalides" };
-    }
-
-    const pieceJointe = await DiscussionService.stockerPieceJointe(file);
-
-    if (!pieceJointe.success) {
-      return pieceJointe;
-    }
-
-    const fichierData = pieceJointe.data;
-
-    const result = await JustificationService.submitRealisation({
-      chefId: user.id,
-      chefName: user.name,
-      objectifId: parsed.data.objectifId,
-      contenu: parsed.data.contenu,
-      fichierData,
-    });
+    const { user, saisie } = demande;
+    const result = await avecPieceJointe(file, (fichierData) =>
+      JustificationService.submitRealisation({
+        chefId: user.id,
+        chefName: user.name,
+        ...saisie,
+        fichierData,
+      }),
+    );
 
     if (!result.success) {
-      if (fichierData) {
-        await StorageService.deleteFile(fichierData.cheminFichier);
-      }
-
       return result;
     }
 

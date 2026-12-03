@@ -39,32 +39,16 @@ const ECUSSON_A_REMETTRE = {
   remiseId: null,
 } as const satisfies Prisma.ChefEtapeStatutWhereInput;
 
-const MESSAGE_ECUSSONS_PLUS_A_REMETTRE =
+export const MESSAGE_ECUSSONS_PLUS_A_REMETTRE =
   "Certains écussons ne sont plus à remettre : rechargez la page.";
 
 const MESSAGE_REMISE_INTROUVABLE = "Remise introuvable.";
 
 export class SuiviService {
   static async getEnAttente(perimetre: PerimetreSuivi) {
-    const etape = filtreEtapes(perimetre);
-    const [aEvaluer, enAttenteDuChef, etapes] = await Promise.all([
-      prisma.justification.findMany({
-        where: { statut: "SOUMISE", etape },
-        select: JUSTIFICATION_SUIVI_SELECT,
-        orderBy: { soumiseAt: "asc" },
-      }),
-      prisma.justification.findMany({
-        where: { statut: "DEMANDE_PRECISION", etape },
-        select: JUSTIFICATION_SUIVI_SELECT,
-        orderBy: { updatedAt: "asc" },
-      }),
-      prisma.etape.findMany({
-        where: etape,
-        select: ETAPE_SUIVI_SELECT,
-        orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
-      }),
-    ]);
-
+    const { aEvaluer, enAttenteDuChef, etapes } = await lireEnAttente(
+      filtreEtapes(perimetre),
+    );
     const dossiers = (
       await Promise.all(etapes.map(getDossiersAValider))
     ).flat();
@@ -135,41 +119,10 @@ export class SuiviService {
 
     try {
       return await prisma.$transaction(async (tx) => {
-        const cible =
-          "remiseId" in remise
-            ? await tx.remiseEcussons.findUnique({
-                where: { id: remise.remiseId },
-                select: { id: true },
-              })
-            : await tx.remiseEcussons.create({
-                data: {
-                  nom: remise.nom,
-                  date: remise.date,
-                  creeParId: auteurId,
-                },
-                select: { id: true },
-              });
+        const remiseId = await trouverOuCreerRemise(tx, remise, auteurId);
+        const nombre = await rattacherEcussons(tx, statutIds, remiseId);
 
-        if (!cible) {
-          throw new RefusRemise(MESSAGE_REMISE_INTROUVABLE);
-        }
-
-        const remiseId = cible.id;
-
-        const { count } = await tx.chefEtapeStatut.updateMany({
-          where: {
-            ...ECUSSON_A_REMETTRE,
-            id: { in: statutIds },
-            etape: FILTRE_ETAPES_A_OBTENIR,
-          },
-          data: { remiseId },
-        });
-
-        if (count !== statutIds.length) {
-          throw new RefusRemise(MESSAGE_ECUSSONS_PLUS_A_REMETTRE);
-        }
-
-        return { success: true as const, data: { remiseId, nombre: count } };
+        return { success: true as const, data: { remiseId, nombre } };
       });
     } catch (error) {
       if (error instanceof RefusRemise) {
@@ -206,6 +159,72 @@ export class SuiviService {
 }
 
 class RefusRemise extends Error {}
+
+async function lireEnAttente(etape: Prisma.EtapeWhereInput) {
+  const [aEvaluer, enAttenteDuChef, etapes] = await Promise.all([
+    prisma.justification.findMany({
+      where: { statut: "SOUMISE", etape },
+      select: JUSTIFICATION_SUIVI_SELECT,
+      orderBy: { soumiseAt: "asc" },
+    }),
+    prisma.justification.findMany({
+      where: { statut: "DEMANDE_PRECISION", etape },
+      select: JUSTIFICATION_SUIVI_SELECT,
+      orderBy: { updatedAt: "asc" },
+    }),
+    prisma.etape.findMany({
+      where: etape,
+      select: ETAPE_SUIVI_SELECT,
+      orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
+    }),
+  ]);
+
+  return { aEvaluer, enAttenteDuChef, etapes };
+}
+
+async function trouverOuCreerRemise(
+  tx: Prisma.TransactionClient,
+  remise: RemiseCible,
+  auteurId: string,
+): Promise<string> {
+  const cible =
+    "remiseId" in remise
+      ? await tx.remiseEcussons.findUnique({
+          where: { id: remise.remiseId },
+          select: { id: true },
+        })
+      : await tx.remiseEcussons.create({
+          data: { nom: remise.nom, date: remise.date, creeParId: auteurId },
+          select: { id: true },
+        });
+
+  if (!cible) {
+    throw new RefusRemise(MESSAGE_REMISE_INTROUVABLE);
+  }
+
+  return cible.id;
+}
+
+async function rattacherEcussons(
+  tx: Prisma.TransactionClient,
+  statutIds: string[],
+  remiseId: string,
+): Promise<number> {
+  const { count } = await tx.chefEtapeStatut.updateMany({
+    where: {
+      ...ECUSSON_A_REMETTRE,
+      id: { in: statutIds },
+      etape: FILTRE_ETAPES_A_OBTENIR,
+    },
+    data: { remiseId },
+  });
+
+  if (count !== statutIds.length) {
+    throw new RefusRemise(MESSAGE_ECUSSONS_PLUS_A_REMETTRE);
+  }
+
+  return count;
+}
 
 function filtreEtapes(perimetre: PerimetreSuivi): Prisma.EtapeWhereInput {
   return {

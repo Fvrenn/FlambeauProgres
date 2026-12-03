@@ -250,7 +250,7 @@ validation ». Dans l'app, pour une étape de niveau ≥ 3 :
    (`estEvaluateur` dans `DiscussionService.postMessage`, `peutEcrire` côté écran).
 3. **Le Coordinateur National est prévenu** (notification `DOSSIER_A_VALIDER` et email) dès que la
    commission valide la dernière pièce d'un dossier (évènement `DOSSIER_A_VALIDER` de `prevenir`, `services/prevenir.service.ts`).
-4. **Il ne peut valider qu'un dossier complet** : `EtapeService.validerEtape` refuse tant que
+4. **Il ne peut valider qu'un dossier complet** : `validerEtape3PourChef` (et `validerEtape2PourChef`, `services/validation-etape.service.ts`) refuse tant que
    toutes les compétences et réalisations ne sont pas validées (`getEtatDossier`, `services/dossier.service.ts`). La règle vaut
    aussi pour l'étape 2, où le référent validait jusqu'ici sans contrôle serveur.
 5. **Personne ne valide son propre travail** : une réalisation, une compétence ou une étape.
@@ -258,7 +258,7 @@ validation ». Dans l'app, pour une étape de niveau ≥ 3 :
 Ce qui « compte » comme validé dépend du niveau : `statutValidant` / `estJustificationValidante`
 (`src/lib/justification.ts`) — compétence d'étape 2 `AUTO_VALIDEE`, compétence d'étape 3 et toute
 réalisation `VALIDEE`. Le tableau de bord référent, la page de révision, la liste des dossiers à valider et
-`validerEtape2` / `validerEtape3` passent tous par `services/dossier.service.ts` : **un dossier est « à valider »
+`validerEtape2PourChef` / `validerEtape3PourChef` passent tous par `services/dossier.service.ts` : **un dossier est « à valider »
 s'il est complet et que l'étape n'est pas déjà validée**.
 
 **Pas d'assignation sur l'étape 3 ni sur les jalons** : `etapeSeGereParAssignation` et

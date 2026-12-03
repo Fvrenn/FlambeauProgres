@@ -35,6 +35,12 @@ const couleurSchema = z
   .regex(/^#[0-9a-fA-F]{6}$/, "Couleur hexadécimale invalide")
   .nullable();
 
+const ecussonEtapeSchema = z.object({
+  etapeId: idSchema,
+  icone: iconeEtapeSchema,
+  couleur: couleurSchema,
+});
+
 export async function createEtape(
   data: z.input<typeof createEtapeSchema>,
   icone?: File,
@@ -113,13 +119,7 @@ export async function updateEtapeEcusson(
     return { success: false, error: "Non autorisé" };
   }
 
-  const parsed = z
-    .object({
-      etapeId: idSchema,
-      icone: iconeEtapeSchema,
-      couleur: couleurSchema,
-    })
-    .safeParse({ etapeId, icone, couleur });
+  const parsed = ecussonEtapeSchema.safeParse({ etapeId, icone, couleur });
 
   if (!parsed.success) {
     return { success: false, error: "Données invalides" };

@@ -4,19 +4,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
 vi.mock("@/services/storage.service", () => ({
-  StorageService: { deleteFile: vi.fn() },
+  StorageService: { uploadFile: vi.fn(), deleteFile: vi.fn() },
 }));
 vi.mock("@/services/discussion.service", () => ({
-  DiscussionService: {
-    stockerPieceJointe: vi.fn(),
-    postMessage: vi.fn(),
-    validateRealisation: vi.fn(),
-    annulerValidation: vi.fn(),
-  },
+  DiscussionService: { postMessage: vi.fn() },
+}));
+vi.mock("@/services/fil-discussion.service", () => ({ getFil: vi.fn() }));
+vi.mock("@/services/validation-justification.service", () => ({
+  validerJustification: vi.fn(),
+  annulerValidation: vi.fn(),
 }));
 
 import {
   annulerValidationRealisation,
+  getThread,
   postMessage,
   validateRealisation,
 } from "./discussion.actions";
@@ -24,7 +25,16 @@ import {
 import { getUser } from "@/lib/auth-server";
 import { type Ecriture, revaliderApres } from "@/lib/revalidation";
 import { DiscussionService } from "@/services/discussion.service";
+import { getFil } from "@/services/fil-discussion.service";
 import { StorageService } from "@/services/storage.service";
+import {
+  annulerValidation,
+  validerJustification,
+} from "@/services/validation-justification.service";
+
+const CHEMIN_STOCKE = "justifications/piece.pdf";
+const pieceJointe = () =>
+  new File(["contenu"], "piece.pdf", { type: "application/pdf" });
 
 const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
 const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
@@ -60,9 +70,9 @@ describe("discussion.actions : les écrans revalidés après une écriture", () 
   beforeEach(() => {
     vi.clearAllMocks();
     session("REFERENT");
-    vi.mocked(DiscussionService.stockerPieceJointe).mockResolvedValue({
-      success: true,
-      data: null,
+    vi.mocked(StorageService.uploadFile).mockResolvedValue({
+      fileName: "piece.pdf",
+      storedPath: CHEMIN_STOCKE,
     });
   });
 
@@ -80,6 +90,23 @@ describe("discussion.actions : les écrans revalidés après une écriture", () 
     expect(revalides.length).toBeGreaterThan(0);
   });
 
+  it("passe l'auteur de la session au service comme acteur", async () => {
+    vi.mocked(DiscussionService.postMessage).mockResolvedValue({
+      success: true,
+      data: {} as never,
+    });
+
+    await postMessage("j1", "Bonjour");
+
+    expect(DiscussionService.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        acteur: expect.objectContaining({ id: "u1", role: "REFERENT" }),
+        authorName: "Alex",
+        justificationId: "j1",
+      }),
+    );
+  });
+
   it("ADR-0007 ligne 3 ou 4 : un message refusé ne revalide rien", async () => {
     vi.mocked(DiscussionService.postMessage).mockResolvedValue({
       success: false,
@@ -92,10 +119,6 @@ describe("discussion.actions : les écrans revalidés après une écriture", () 
   });
 
   it("une revalidation qui échoue ne supprime pas la pièce jointe d'un message enregistré", async () => {
-    vi.mocked(DiscussionService.stockerPieceJointe).mockResolvedValue({
-      success: true,
-      data: { cheminFichier: "j1/piece.pdf" } as never,
-    });
     vi.mocked(DiscussionService.postMessage).mockResolvedValue({
       success: true,
       data: {} as never,
@@ -104,42 +127,83 @@ describe("discussion.actions : les écrans revalidés après une écriture", () 
       throw new Error("revalidation impossible");
     });
 
-    await postMessage("j1", "Bonjour");
+    await postMessage("j1", "Bonjour", pieceJointe());
 
     expect(StorageService.deleteFile).not.toHaveBeenCalled();
   });
 
   it("un message refusé par le service supprime la pièce jointe qui venait d'être stockée", async () => {
-    vi.mocked(DiscussionService.stockerPieceJointe).mockResolvedValue({
-      success: true,
-      data: { cheminFichier: "j1/piece.pdf" } as never,
-    });
     vi.mocked(DiscussionService.postMessage).mockResolvedValue({
       success: false,
       error: "Accès refusé",
     });
 
-    await postMessage("j1", "Bonjour");
+    await postMessage("j1", "Bonjour", pieceJointe());
 
-    expect(StorageService.deleteFile).toHaveBeenCalledWith("j1/piece.pdf");
+    expect(StorageService.deleteFile).toHaveBeenCalledWith(CHEMIN_STOCKE);
+  });
+
+  it("un service qui lève supprime la pièce jointe qui venait d'être stockée", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(DiscussionService.postMessage).mockRejectedValue(
+      new Error("panne de base"),
+    );
+
+    expect(await postMessage("j1", "Bonjour", pieceJointe())).toEqual({
+      success: false,
+      error: "Erreur serveur",
+    });
+    expect(StorageService.deleteFile).toHaveBeenCalledWith(CHEMIN_STOCKE);
+  });
+});
+
+describe("getThread", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    session("CHEF");
+  });
+
+  it("passe l'auteur de la session au service comme acteur", async () => {
+    vi.mocked(getFil).mockResolvedValue({ success: false, error: "Refusé" });
+
+    await getThread("j1");
+
+    expect(getFil).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "u1", role: "CHEF" }),
+      "j1",
+    );
+  });
+
+  it("refuse une session absente ou un identifiant vide sans appeler le service", async () => {
+    vi.mocked(getUser).mockResolvedValue(null as never);
+
+    expect(await getThread("j1")).toEqual({
+      success: false,
+      error: "Non authentifié",
+    });
+
+    session("CHEF");
+
+    expect(await getThread("")).toEqual(REFUS_DE_DONNEES);
+    expect(getFil).not.toHaveBeenCalled();
   });
 });
 
 describe.each([
-  ["validateRealisation", validateRealisation, "validateRealisation"],
+  ["validateRealisation", validateRealisation, validerJustification],
   [
     "annulerValidationRealisation",
     annulerValidationRealisation,
-    "annulerValidation",
+    annulerValidation,
   ],
-] as const)("%s", (_nom, action, methodeDuService) => {
+] as const)("%s", (_nom, action, serviceDeLAction) => {
   beforeEach(() => {
     vi.clearAllMocks();
     session("REFERENT");
   });
 
   it("ADR-0007 ligne 5 : revalide les écrans d'une justification et /progression", async () => {
-    vi.mocked(DiscussionService[methodeDuService]).mockResolvedValue({
+    vi.mocked(serviceDeLAction).mockResolvedValue({
       success: true,
       data: {} as never,
     });
@@ -153,7 +217,7 @@ describe.each([
   });
 
   it("ADR-0007 ligne 5 : un refus du service ne revalide rien", async () => {
-    vi.mocked(DiscussionService[methodeDuService]).mockResolvedValue({
+    vi.mocked(serviceDeLAction).mockResolvedValue({
       success: false,
       error: "Refusé",
     });
@@ -163,17 +227,33 @@ describe.each([
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("passe l'auteur de la session au service comme acteur", async () => {
+    vi.mocked(serviceDeLAction).mockResolvedValue({
+      success: true,
+      data: {} as never,
+    });
+
+    await action("j1");
+
+    expect(serviceDeLAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        acteur: expect.objectContaining({ id: "u1", role: "REFERENT" }),
+        justificationId: "j1",
+      }),
+    );
+  });
+
   it("refuse un chef : ni service, ni revalidation", async () => {
     session("CHEF");
 
     expect(await action("j1")).toEqual(REFUS_DE_ROLE);
-    expect(DiscussionService[methodeDuService]).not.toHaveBeenCalled();
+    expect(serviceDeLAction).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("refuse un identifiant vide : ni service, ni revalidation", async () => {
     expect(await action("")).toEqual(REFUS_DE_DONNEES);
-    expect(DiscussionService[methodeDuService]).not.toHaveBeenCalled();
+    expect(serviceDeLAction).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

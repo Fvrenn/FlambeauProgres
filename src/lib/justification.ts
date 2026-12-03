@@ -15,6 +15,10 @@ import {
 
 export const LONGUEUR_MAX_CONTENU = 5000;
 
+export const MESSAGE_JUSTIFICATION_INTROUVABLE = "Justification introuvable";
+
+export const MESSAGE_ACCES_REFUSE = "Accès refusé";
+
 export const MESSAGE_DOSSIER_INCOMPLET =
   "Toutes les compétences et réalisations doivent être validées avant de valider l'étape";
 

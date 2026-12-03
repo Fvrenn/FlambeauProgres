@@ -36,6 +36,13 @@ async function ecrireProfilWp(corps: unknown): Promise<ServiceResult> {
     return { success: false, error: "Session WordPress introuvable." };
   }
 
+  return envoyerAuProfilWp(cookieHeader, corps);
+}
+
+async function envoyerAuProfilWp(
+  cookieHeader: string,
+  corps: unknown,
+): Promise<ServiceResult> {
   try {
     const res = await appelerProfilWp(cookieHeader, { corps });
 
@@ -49,7 +56,9 @@ async function ecrireProfilWp(corps: unknown): Promise<ServiceResult> {
     await oublierSessionWp();
 
     return { success: true };
-  } catch {
+  } catch (error) {
+    console.error("Écriture du profil sur la plateforme impossible:", error);
+
     return { success: false, error: "Plateforme injoignable." };
   }
 }

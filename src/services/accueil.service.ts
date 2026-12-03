@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ServiceResult } from "@/types";
-import type { EtapeProgressionPlateforme } from "@/services/wp-progression.service";
+import type { EtapeProgressionPlateforme } from "@/services/progression-plateforme.service";
 
 import { prisma } from "@/lib/prisma";
 import { fetchWpChoix } from "@/lib/wordpress-auth";
@@ -10,7 +10,10 @@ import {
   ecritureProgressionActive,
   pousserGroupeVersWp,
 } from "@/lib/wordpress-progression-client";
-import { WpProgressionService } from "@/services/wp-progression.service";
+import {
+  declarerSurPlateforme,
+  getEtatProgressionPlateforme,
+} from "@/services/progression-plateforme.service";
 
 type GroupePlateforme = { value: string; label: string };
 
@@ -46,7 +49,7 @@ export class AccueilService {
     }
 
     const [progression, groupes] = await Promise.all([
-      WpProgressionService.getEtat(userId),
+      getEtatProgressionPlateforme(userId),
       listerGroupes(),
     ]);
 
@@ -74,10 +77,7 @@ export class AccueilService {
     }
 
     if (etapeIds !== null) {
-      const envoiEtapes = await WpProgressionService.declarerSurPlateforme(
-        userId,
-        etapeIds,
-      );
+      const envoiEtapes = await declarerSurPlateforme(userId, etapeIds);
 
       if (!envoiEtapes.success) {
         return envoiEtapes;

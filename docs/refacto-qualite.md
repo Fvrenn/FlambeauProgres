@@ -2865,7 +2865,134 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       première version de `BUG_REPORT_EMAIL`, n'a jamais été écrite dans le guide (la variable a été retirée). *Refusée* : un
       test qui lit les sources et cherche `useEffect(() => { setX(…) })`, parce que ESLint ne voit pas les composants que le
       compilateur abandonne (un outil de plus) ; l'effet de `sidebar.tsx` est inscrit en 7c et au §1 du guide.
-- [ ] **7b** — Services
+- [ ] **7b** — Services — code fait le 03/12/2026, **passe manuelle à faire** (cases : `fonctionnalites.md` §6
+      « Zone 7b »)
+
+      ✅ Fait — **Quoi.** Les sept services de la sous-zone sont découpés selon la politique (B) : plus aucune fonction de
+      plus de 60 lignes dans `services/`, `actions/` et `lib/`, plus aucun fichier de service au-dessus de 250 lignes,
+      `DiscussionService` reçoit un `Acteur`, `ecrireProfilWp` journalise la cause de l'échec. Le comportement visible ne
+      change pas ; un seul défaut invisible est corrigé (pièce jointe orpheline, voir plus bas).
+
+      **Où / comment.**
+      - **`storage`.** `lib/stockage-fichier.ts` (nouveau, + test) : `nettoyerDossier` et `nomFichierStocke`, les deux
+        règles d'assainissement du chemin et du nom d'un fichier téléversé (un test prouve qu'un dossier `../..` ne
+        remonte pas). `StorageService.uploadFile` les appelle ; premier test de `uploadFile` lui-même (écriture dans un
+        dossier temporaire).
+      - **`analytics`.** `construireJournal` (+ `toEvenement`) passe dans `lib/analytics.ts` avec ses tests ;
+        `filtreValidation` est écrit une fois et sert au journal et au décompte par groupe (la même règle « validé par ce
+        référent, dans cette période, sur cette étape »).
+      - **`suivi`.** `marquerRemis` se lit en deux temps nommés (`trouverOuCreerRemise`, `rattacherEcussons`) ;
+        `lib/suivi.ts` : `lignesEnAttente` se découpe en `ligneDeJustification` et `ligneDossierAValider`.
+        `suivi.service.ts` fait exactement 250 lignes : à garder en tête.
+      - **`wp-progression`** (361 → 205 lignes). Le calcul de ce qu'il faut créer, promouvoir ou retirer est pur :
+        `planifierEtapesDeclarees` (`lib/wordpress-progression.ts`, + 6 tests) ; l'écriture du plan est dans
+        `services/chef-etape-statut.service.ts` (`ecrirePlanDeclaration`, + test). Ce que le profil et l'accueil lisent et
+        déclarent (`getEtatProgressionPlateforme`, `declarerSurPlateforme`) sort dans
+        `services/progression-plateforme.service.ts` (nouveau, + test, dont le cas de succès de `declarerSurPlateforme`
+        que rien ne couvrait). `WpProgressionService` ne garde que la synchronisation.
+      - **`etape`** (333 → 159). `EtapeService` ne lit plus que le parcours du chef (`getProgressForChef` a désormais ses
+        tests : objectifs faits et total, verrouillage, origine de la validation, statuts comptés). Les validations
+        (`validerEtape2PourChef`, `validerEtape3PourChef`, `autoValiderJalon`) sont dans
+        `services/validation-etape.service.ts` ; l'écriture « enregistrer si pas déjà validée »
+        (`enregistrerSiPasDejaValidee`) rejoint `chef-etape-statut.service.ts`. **Ce module écrit les validations
+        (`statut`, `origine`, `valideeAt`, `valideeParId`) et le plan de déclaration de la plateforme** ; il n'écrit pas
+        `remiseId`, que `suivi.service.ts` écrit (remise des écussons). Les noms `…PourChef` évitent la collision avec les
+        actions `validerEtape2` / `validerEtape3`.
+      - **`discussion`** (462 → 231) : `getFil` (`fil-discussion.service.ts`), `stockerPieceJointe` et `avecPieceJointe`
+        (`piece-jointe.service.ts`, qui porte aussi `FichierData`), `validerJustification` et `annulerValidation`
+        (`validation-justification.service.ts`) sortent de la classe, chacun avec son test (les 1284 lignes de
+        `discussion.service.test.ts` sont réparties entre quatre fichiers ; seuls les scénarios d'ADR qui traversent
+        plusieurs modules restent dans `discussion.service.test.ts`). **`Acteur`** : `getFil(acteur, …)`,
+        `postMessage({ acteur, … })`, `validerJustification({ acteur, referentName, … })`, `annulerValidation({ acteur, … })` ;
+        les actions passent `user` tel quel, trois tests vérifient que l'acteur de la session arrive au service.
+        **Un seul enregistrement « message + mise à jour de la justification »** (`ajouterMessageEtChangerStatut`, une
+        transaction, `miseAJour` restreint à `statut`, `soumiseAt`, `valideeAt`, `valideeParId`) sert à poster, à valider,
+        à annuler une validation et à retirer une soumission, à la place de quatre copies ; `postMessage` se lit en
+        `verifierEcriture` puis `ecrireMessageDuChef` ou `ecrireMessageDEvaluateur` (deux fonctions, pas un booléen de
+        sélection). `MESSAGE_JUSTIFICATION_INTROUVABLE` et `MESSAGE_ACCES_REFUSE` (`lib/justification.ts`) remplacent les
+        textes écrits cinq et trois fois, y compris dans `api/files/[id]/route.ts`.
+      - **`justification`** (284 → 244) : `annulerSoumission` (`annulation-justification.service.ts`, qui reprend les
+        tests de `annuler`, ADR-0006 ligne 14 compris) ; `ecrireJustification` (mettre à jour ou créer) est écrit une fois
+        pour la soumission et pour l'enregistrement sans évaluation.
+      - **Actions.** `submitCompetence` et `submitRealisation` partagent `autoriserSoumission` (`actions/dashboard/soumission.ts` :
+        session + schéma, écrits une fois au lieu de deux) ; `postMessage` a son `autoriserEnvoi`. `submitRealisation` et
+        `postMessage` passent par **`avecPieceJointe`** (stocker, écrire, supprimer le fichier si l'écriture est refusée ou
+        lève) au lieu de deux cycles de vie écrits à part. L'action `postMessage` n'a plus ses deux aides locales ;
+        `competence.actions.test.ts` et `realisation.actions.test.ts` sont nouveaux.
+      - **`ecrireProfilWp`** (`lib/wordpress-progression-client.ts`) : le `catch` ne se tait plus, il fait un
+        `console.error` avec la cause ; le message renvoyé à l'écran est identique. L'oubli de la session en cache reste
+        dans le `try` (comportement inchangé).
+      - **Libs.** `creerCacheMemoire` (56 → sous 30 : `lireEntree` et `faireDeLaPlace` sortent de la fermeture),
+        `agregerValidationsParGroupe` (35 → sous 30 : `entreeDeGroupe`), le comparateur de tri « sans groupe en dernier,
+        puis total décroissant, puis libellé » était écrit deux fois dans `lib/groupes.ts` : `comparerEffectifs`,
+        `resoudreProgressionWp` (`indexerEtapes`), le schéma Zod d'`updateEtapeEcusson` passe au niveau du module.
+      - `NouveauMessage` n'est plus exporté (`types/index.ts`) : Knip l'a signalé, seul son fichier le lit.
+
+      **Bug corrigé, invisible, hors de la liste de la zone, sur demande de la relecture (règle 2 respectée).**
+      `submitRealisation` (action) stockait le fichier puis ne le supprimait que si le service **répondait** par un refus ;
+      si le service **levait** (panne de base), le fichier restait sur le disque sans ligne en base (`postMessage`, lui,
+      nettoyait dans les deux cas). **Prouvé d'abord** : le test « est supprimée quand le service lève » de
+      `realisation.actions.test.ts` échouait ; il passe avec `avecPieceJointe`, dont `piece-jointe.service.test.ts` porte
+      les cinq cas. Aucune manipulation à la mise en ligne.
+
+      **Fonctions restées en avertissement (31 à 45 lignes), avec leur raison** (politique (B), « cas par cas »).
+      *Server Actions qui suivent l'ordre du guide §3.6* (`authorizeRole` → `safeParse` → service → `revaliderApres`, plus
+      l'échafaudage `try` / `catch` que le §3.5 impose, soit une dizaine de lignes) : `submitCompetence` (31),
+      `annulerJustification` (32), `submitRealisation` (38), `postMessage` (34), `tenterValidation` (34),
+      `terminerAccueil` (32), `marquerEcussonsRemis` (33), et dans `admin/_actions/etape.actions.ts` `createEtape` (34),
+      `updateEtape` (33), `updateEtapeEcusson` (34). *Libs* : `construireCsp` (45 : un tableau de directives, une ligne
+      par directive), `layout` de `email-templates.ts` (48 : un seul gabarit HTML). Aucune ne fait deux choses.
+
+      **Défauts repérés, non corrigés** (règle 1, hors de la liste de la zone).
+      (1) `ecrireProfilWp` : si l'oubli de la session en cache échoue **après** une écriture réussie, l'écran dit
+      « Plateforme injoignable » alors que le profil est déjà modifié ; comportement d'avant, désormais journalisé et figé
+      par un test nommé comme tel. (2) `StorageService.deleteFile` avale toute erreur, pas seulement « fichier absent ».
+      (3) `stockerPieceJointe` renvoie à l'écran le message brut d'une erreur de `fs` : il peut contenir un chemin du
+      serveur (les refus de type et de taille sont des phrases écrites, les autres erreurs non). (4) Dans les
+      `discussion.service.test.ts` et `justification.service.test.ts` d'origine, des titres de tests restent en anglais
+      (la règle « une langue par fichier » est tenue dans les fichiers nouveaux).
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, aucun comportement visible modifié (chaque fonction
+      déplacée a été comparée à `HEAD`) ; cinq MOYEN, tous traités.** (1) La note annonçait un module « seul écrivain » des
+      statuts d'étape, ce que `suivi.service.ts` contredit pour `remiseId` : le périmètre est précisé ci-dessus. (2) Une
+      quatrième copie du couple « message + statut » dans `annulation-justification.service.ts` : remplacée. (3)
+      `getProgressForChef`, réécrite sans aucun test : testée. (4) Les deux actions les plus longues portaient chacune un
+      cycle de vie de la pièce jointe, avec des garanties différentes : `avecPieceJointe`. (5) Une trentaine de tests de
+      refus ne vérifiaient pas le motif : ils comparent maintenant le message à une constante nommée (nouvelles :
+      `MESSAGE_JUSTIFICATION_INTROUVABLE`, `MESSAGE_ACCES_REFUSE`, `MESSAGE_CONTENU_VIDE`, `MESSAGE_OBJECTIF_INTROUVABLE`,
+      `MESSAGE_SOUMISSION_VIDE`, `MESSAGE_JALON_INTROUVABLE`, `MESSAGE_ECUSSONS_PLUS_A_REMETTRE`) ou à la phrase construite
+      avec `LIBELLE_TYPE_OBJECTIF`. MINEUR traités : docs vivantes (ADR-0001, 0002, 0005, 0006, `etape-3-profils.md`,
+      `sync-progression-plateforme.md`) qui citaient des symboles disparus ; deux `ETAPE_PROGRESSION_SELECT` de contenu
+      différent renommés (`ETAPE_PARCOURS_SELECT`, `ETAPE_PLATEFORME_SELECT`) ; `statut` de `ajouterMessageEtChangerStatut`
+      renommé `miseAJour` et restreint ; `fromChef` calculé une fois et renommé `estLeChef` ; tests rangés avec leur module
+      (le bloc « Commission assignée », ADR-0006 ligne 14) ; mocks morts retirés ; le test de `getFil` vérifie l'ordre des
+      messages et l'étape validée ; le titre d'un test de `planifierEtapesDeclarees` dit ce qu'il vérifie.
+      **Laissés, avec leur raison.** `enregistrerSansEvaluation` lit `statut` en plus de `id` (une colonne de plus, jamais
+      envoyée au navigateur ; la requête est la même que celle de la soumission). Les `import type` de services dans des
+      composants client (neuf fichiers) : question de règle, voir ci-dessous.
+
+      **Règles de guide proposées (non appliquées, à décider ; le §1 et les règles sont revus en 7e).**
+      (a) §5 « Tests » : un module issu d'un éclatement emporte tous ses tests dans son propre `.test.ts` ; seul un
+      scénario d'ADR qui traverse plusieurs modules reste dans le fichier du point d'entrée, et son `describe` le dit.
+      (b) §3.2 ou §3.5 : un message de refus partagé par plusieurs services est une constante exportée de `lib/`, et le
+      test de refus la compare. (c) §4 : « une écriture de `ChefEtapeStatut` de validation passe par
+      `chef-etape-statut.service.ts` », si le mainteneur veut la verrouiller par une règle `no-restricted-syntax` comme
+      pour `prisma.notification`. (d) §3.4 : dire si un `import type` depuis `@/services/...` est permis dans un composant
+      client (pratiqué dans neuf fichiers, alors que la case du §3.8 dit « aucun composant client n'importe un service »).
+
+      **Chiffres.** ESLint **0 erreur et 38 avertissements** (73 au départ : `max-lines-per-function` 58 → 27 et
+      `max-lines` 13 → 9 ; il ne reste dans `services/` aucun avertissement, les neuf `max-lines` restants sont des
+      composants de 7c, 7d et de la branche `feature/chemise-3d`) ; Knip **0** ; Vitest **1240 verts**, 5 ignorés (les tests d'intégration, MySQL
+      étant arrêté au dernier passage ; ils avaient tourné et passé lors de la relecture, et rien de la zone ne touche le
+      schéma) ; 1183 verts au départ ; `next build` OK. Le code de production grossit de quelques centaines de
+      lignes net (huit modules de plus, avec leurs imports et leurs signatures) ; chaque fonction y est plus courte.
+
+      **Décisions qui s'appliquent à la suite.** Un nouveau service de cette sphère est un module de fonctions par cas
+      d'usage (lire le fil, joindre un fichier, valider, annuler) ; **toute écriture de validation d'un `ChefEtapeStatut`
+      passe par `chef-etape-statut.service.ts`** ; une pièce jointe se stocke par `avecPieceJointe`, jamais par un cycle
+      de vie écrit à la main ; un refus partagé entre services est une constante de `lib/justification.ts`. Le §1 du guide
+      (fichiers de référence) et les noms (`referentName`, `validateRealisation` côté action) restent à la sous-zone 7e.
+      Les journaux `docs/nettoyage-code.md` et `docs/retours-utilisateurs.md` gardent les anciens noms (phases terminées).
 - [ ] **7c** — Barre latérale et enveloppe
 - [ ] **7d** — Grosses modales et tableaux
 - [ ] **7e** — Renommages et clôture

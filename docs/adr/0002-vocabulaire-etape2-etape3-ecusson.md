@@ -68,7 +68,8 @@ Renommages principaux : `RemiseBadges` → `RemiseEcussons`, `marquerBadgesRemis
 `EtapeService.validateBadge` valide aujourd'hui les deux types d'étape : elle lit le niveau de l'étape
 et en déduit qui valide (le référent assigné pour l'Étape 2, le Coordinateur National pour
 l'Étape 3) et qui est prévenu. Nous la séparons en **deux fonctions publiques**, `validerEtape2` et
-`validerEtape3`.
+`validerEtape3` (devenues, au service, `validerEtape2PourChef` et `validerEtape3PourChef` dans
+`services/validation-etape.service.ts` ; les actions gardent `validerEtape2` et `validerEtape3`).
 
 **Pourquoi.** Ce sont deux processus métier distincts : les acteurs diffèrent, et ils sont appelés à
 évoluer séparément. Qu'ils soient identiques aujourd'hui est une ressemblance du moment, pas une

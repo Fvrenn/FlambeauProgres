@@ -151,35 +151,54 @@ export function lignesEnAttente(
   espace: EspaceSuivi,
   maintenant: Date,
 ): LigneAttente[] {
-  const espaceQuiOuvre = (etape: EtapeSuivie): EspaceSuivi =>
-    estEtape3(etape.type) ? espace : "referent";
-  const jours = (depuis: Date | null) =>
-    depuis ? joursDepuis(depuis, maintenant) : null;
-  const justification =
-    (type: TypeAttente, depuis: (j: JustificationEnAttente) => Date | null) =>
-    (j: JustificationEnAttente): LigneAttente => ({
-      id: `${type}-${j.id}`,
-      type,
-      chef: j.chef,
-      etape: j.etape,
-      objet: `${j.objectif.code} - ${j.objectif.description}`,
-      jours: jours(depuis(j)),
-      lien: lienDiscussion(espaceQuiOuvre(j.etape), j.etape.id, j.id),
-    });
+  const contexte = { espace, maintenant };
 
   return [
-    ...enAttente.aEvaluer.map(justification("a-evaluer", (j) => j.soumiseAt)),
-    ...enAttente.enAttenteDuChef.map(
-      justification("attente-chef", (j) => j.updatedAt),
+    ...enAttente.aEvaluer.map((j) =>
+      ligneDeJustification(j, "a-evaluer", contexte),
     ),
-    ...enAttente.aValider.map(({ chef, etape }) => ({
-      id: `a-valider-${etape.id}-${chef.id}`,
-      type: "a-valider" as const,
-      chef,
-      etape,
-      objet: "Dossier complet",
-      jours: null,
-      lien: lienDossier(espaceQuiOuvre(etape), chef.id, etape.id),
-    })),
+    ...enAttente.enAttenteDuChef.map((j) =>
+      ligneDeJustification(j, "attente-chef", contexte),
+    ),
+    ...enAttente.aValider.map((dossier) =>
+      ligneDossierAValider(dossier, espace),
+    ),
   ];
+}
+
+function ligneDeJustification(
+  j: JustificationEnAttente,
+  type: "a-evaluer" | "attente-chef",
+  { espace, maintenant }: { espace: EspaceSuivi; maintenant: Date },
+): LigneAttente {
+  const depuis = type === "a-evaluer" ? j.soumiseAt : j.updatedAt;
+
+  return {
+    id: `${type}-${j.id}`,
+    type,
+    chef: j.chef,
+    etape: j.etape,
+    objet: `${j.objectif.code} - ${j.objectif.description}`,
+    jours: depuis ? joursDepuis(depuis, maintenant) : null,
+    lien: lienDiscussion(espaceQuiOuvre(j.etape, espace), j.etape.id, j.id),
+  };
+}
+
+function espaceQuiOuvre(etape: EtapeSuivie, espace: EspaceSuivi): EspaceSuivi {
+  return estEtape3(etape.type) ? espace : "referent";
+}
+
+function ligneDossierAValider(
+  { chef, etape }: { chef: ChefSuivi; etape: EtapeSuivie },
+  espace: EspaceSuivi,
+): LigneAttente {
+  return {
+    id: `a-valider-${etape.id}-${chef.id}`,
+    type: "a-valider",
+    chef,
+    etape,
+    objet: "Dossier complet",
+    jours: null,
+    lien: lienDossier(espaceQuiOuvre(etape, espace), chef.id, etape.id),
+  };
 }

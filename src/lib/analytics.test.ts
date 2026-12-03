@@ -6,6 +6,7 @@ import {
   agregerParEtape,
   agregerParReferent,
   calculerKpis,
+  construireJournal,
   debutPeriode,
   parsePeriode,
   versCsv,
@@ -45,6 +46,90 @@ describe("parsePeriode / debutPeriode", () => {
     const debut = debutPeriode("30j", new Date("2026-08-01T00:00:00Z"));
 
     expect(debut?.toISOString()).toBe("2026-07-02T00:00:00.000Z");
+  });
+});
+
+describe("construireJournal", () => {
+  const lundi = new Date("2026-09-28T10:00:00Z");
+  const mardi = new Date("2026-09-29T10:00:00Z");
+  const validation = {
+    valideeAt: lundi,
+    valideeParId: "r1",
+    valideePar: { name: "Référent", role: "REFERENT" as const },
+    chefId: "c1",
+    chef: { name: "Chef" },
+    etapeId: "e1",
+    etape: { name: "Cuisine", niveau: 2 },
+  };
+
+  it("range les réalisations et les étapes du plus récent au plus ancien", () => {
+    const journal = construireJournal({
+      realisations: [
+        {
+          ...validation,
+          id: "j1",
+          objectif: { code: "R1", description: "Un repas" },
+        },
+      ],
+      statutsValides: [{ ...validation, id: "s1", valideeAt: mardi }],
+    });
+
+    expect(journal.map(({ id }) => id)).toEqual(["e-s1", "r-j1"]);
+  });
+
+  it("nomme l'objet d'une réalisation par son code et sa description, et rattache la justification", () => {
+    const [realisation] = construireJournal({
+      realisations: [
+        {
+          ...validation,
+          id: "j1",
+          objectif: { code: "R1", description: "Un repas" },
+        },
+      ],
+      statutsValides: [],
+    });
+
+    expect(realisation).toMatchObject({
+      type: "REALISATION",
+      objet: "R1 - Un repas",
+      justificationId: "j1",
+      etapeNiveau: 2,
+    });
+  });
+
+  it("n'attache aucune justification à une étape validée", () => {
+    const [etape] = construireJournal({
+      realisations: [],
+      statutsValides: [{ ...validation, id: "s1" }],
+    });
+
+    expect(etape).toMatchObject({
+      type: "ETAPE",
+      objet: "Étape validée",
+      justificationId: null,
+    });
+  });
+
+  it("garde une validation dont le valideur est inconnu, avec une date neutre", () => {
+    const [inconnue] = construireJournal({
+      realisations: [],
+      statutsValides: [
+        {
+          ...validation,
+          id: "s1",
+          valideeAt: null,
+          valideeParId: null,
+          valideePar: null,
+        },
+      ],
+    });
+
+    expect(inconnue).toMatchObject({
+      date: new Date(0),
+      referentId: "",
+      referentName: "Inconnu",
+      referentRole: "REFERENT",
+    });
   });
 });
 

@@ -141,7 +141,7 @@ export type JustificationAnnoncee = {
   chef: { name: string; email: string };
 };
 
-export type NouveauMessage = { auteur: string; texte: string | null };
+type NouveauMessage = { auteur: string; texte: string | null };
 
 export type Evenement =
   | {

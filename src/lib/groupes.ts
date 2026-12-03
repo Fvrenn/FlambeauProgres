@@ -12,6 +12,13 @@ function libelleGroupe(cle: string): string {
   return cle === SANS_GROUPE ? LIBELLE_SANS_GROUPE : cle;
 }
 
+function comparerEffectifs(a: EffectifGroupe, b: EffectifGroupe): number {
+  if (a.cle === SANS_GROUPE) return 1;
+  if (b.cle === SANS_GROUPE) return -1;
+
+  return b.total - a.total || a.libelle.localeCompare(b.libelle);
+}
+
 export function compterParGroupe(
   membres: { groupe: string | null }[],
 ): EffectifGroupe[] {
@@ -25,12 +32,7 @@ export function compterParGroupe(
 
   return [...totaux.entries()]
     .map(([cle, total]) => ({ cle, libelle: libelleGroupe(cle), total }))
-    .sort((a, b) => {
-      if (a.cle === SANS_GROUPE) return 1;
-      if (b.cle === SANS_GROUPE) return -1;
-
-      return b.total - a.total || a.libelle.localeCompare(b.libelle);
-    });
+    .sort(comparerEffectifs);
 }
 
 export type OrigineGroupe = "TOUTES" | "APP" | "PLATEFORME";
@@ -48,25 +50,12 @@ export function agregerValidationsParGroupe(
 ): ValidationsGroupe[] {
   const parGroupe = new Map<string, ValidationsGroupe>();
 
-  const obtenir = (groupe: string | null) => {
-    const cle = cleGroupe(groupe);
-    const existant = parGroupe.get(cle);
-
-    if (existant) return existant;
-
-    const cree = { cle, libelle: libelleGroupe(cle), app: 0, plateforme: 0 };
-
-    parGroupe.set(cle, cree);
-
-    return cree;
-  };
-
   for (const groupe of groupesConnus) {
-    obtenir(groupe);
+    entreeDeGroupe(parGroupe, groupe);
   }
 
   for (const validation of validations) {
-    const stat = obtenir(validation.groupe);
+    const stat = entreeDeGroupe(parGroupe, validation.groupe);
 
     if (validation.origine === "APP") {
       stat.app += 1;
@@ -76,6 +65,22 @@ export function agregerValidationsParGroupe(
   }
 
   return [...parGroupe.values()];
+}
+
+function entreeDeGroupe(
+  parGroupe: Map<string, ValidationsGroupe>,
+  groupe: string | null,
+): ValidationsGroupe {
+  const cle = cleGroupe(groupe);
+  const existant = parGroupe.get(cle);
+
+  if (existant) return existant;
+
+  const cree = { cle, libelle: libelleGroupe(cle), app: 0, plateforme: 0 };
+
+  parGroupe.set(cle, cree);
+
+  return cree;
 }
 
 export function classerGroupes(
@@ -93,10 +98,5 @@ export function classerGroupes(
             ? groupe.plateforme
             : groupe.app + groupe.plateforme,
     }))
-    .sort((a, b) => {
-      if (a.cle === SANS_GROUPE) return 1;
-      if (b.cle === SANS_GROUPE) return -1;
-
-      return b.total - a.total || a.libelle.localeCompare(b.libelle);
-    });
+    .sort(comparerEffectifs);
 }

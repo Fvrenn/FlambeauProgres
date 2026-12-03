@@ -164,8 +164,8 @@ par « ADR-0005 ligne N : » (l'ADR-0001 a lui aussi des lignes numérotées).
 
 Les lignes 25 et 26 sont des tests de `lib/vue.test.ts` ; les lignes 27 à 34 et 38 sont dans
 `admin/droits.pages.test.ts`, la ligne 35 dans `admin/_actions/droits.actions.test.ts`, les lignes 39 à 41 et 43
-dans `services/assignation.service.test.ts`, la ligne 44 dans `services/discussion.service.test.ts` et
-`services/etape.service.test.ts` et la ligne 42 dans `lib/contraintes-schema.integration.test.ts`.
+dans `services/assignation.service.test.ts`, la ligne 44 dans `services/validation-justification.service.test.ts` et
+`services/validation-etape.service.test.ts` et la ligne 42 dans `lib/contraintes-schema.integration.test.ts`.
 
 ## Ce que cet ADR ne tranche pas
 

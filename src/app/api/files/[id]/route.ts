@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getUser } from "@/lib/auth-server";
+import { MESSAGE_ACCES_REFUSE } from "@/lib/justification";
 import { peutOuvrirJustification } from "@/services/acces.service";
 import { FichierService } from "@/services/fichier.service";
 import { StorageService } from "@/services/storage.service";
@@ -34,7 +35,10 @@ export async function GET(
     );
 
     if (!allowed) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+      return NextResponse.json(
+        { error: MESSAGE_ACCES_REFUSE },
+        { status: 403 },
+      );
     }
 
     let data: Buffer;
