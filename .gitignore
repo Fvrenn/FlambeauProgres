@@ -18,6 +18,10 @@ bun.lockb
 .claude/settings.local.json
 .scratch/
 
+# Tests dans le navigateur (docs/tests-navigateur.md) : connexions capturées et captures d'écran
+/.auth/
+/.playwright-mcp/
+
 .vscode/
 .idea/
 .gemini/

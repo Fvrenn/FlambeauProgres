@@ -1,0 +1,55 @@
+{
+  "mcpServers": {
+    "playwright-admin": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--browser",
+        "chrome",
+        "--isolated",
+        "--storage-state",
+        ".auth/admin.json",
+        "--ignore-https-errors",
+        "--output-dir",
+        ".playwright-mcp/admin"
+      ]
+    },
+    "playwright-chef": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--browser",
+        "chrome",
+        "--isolated",
+        "--storage-state",
+        ".auth/chef.json",
+        "--ignore-https-errors",
+        "--output-dir",
+        ".playwright-mcp/chef"
+      ]
+    },
+    "playwright-encadrant": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--browser",
+        "chrome",
+        "--isolated",
+        "--storage-state",
+        ".auth/encadrant.json",
+        "--ignore-https-errors",
+        "--output-dir",
+        ".playwright-mcp/encadrant"
+      ]
+    }
+  }
+}

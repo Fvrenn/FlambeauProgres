@@ -86,12 +86,18 @@ On traite la zone <N> de docs/refacto-qualite.md.
    - toute migration Prisma suit les précautions de CLAUDE.md (jamais le seed sur une base qui contient des données).
 5. Boucle sur `npm run check` jusqu'à ce qu'il passe. Si une erreur restante relève d'une zone pas encore traitée et demande un vrai refacto, note-la dans la section de cette zone au lieu de la masquer (pas de `any`, de `as` ni de directive sans raison).
 6. Lance le sous-agent `relecteur-qualite` sur la zone <N>. Corrige tous les points GRAVE et MOYEN ; pour les MINEUR, corrige ou explique pourquoi tu ne le fais pas.
-7. Mets à jour docs/refacto-qualite.md : `[x]` et note « ✅ Fait — quoi / où (fichiers) / comment ». Ajoute les décisions qui s'appliquent aux zones suivantes. Si le refacto a fait apparaître une règle ou un meilleur fichier de référence, propose la mise à jour de GUIDE-CODE-PROPRE.md.
-8. Commite : `refacto(qualite): zone <N> — <résumé>`.
+7. Rejoue toi-même les cases de la sous-zone dans le navigateur, avec les instances de Playwright MCP par rôle (`playwright-admin`, `playwright-chef`, `playwright-encadrant`, voir `docs/tests-navigateur.md`) :
+   - avant de commencer, vérifie que `DATABASE_URL` désigne `localhost` ou `127.0.0.1`, que l'app tourne en dev et que les trois instances répondent. Si une instance manque ou si une connexion a expiré, arrête-toi et dis-moi laquelle : c'est moi qui recapture les connexions, et tu ne lis ni n'affiches jamais le contenu de `.auth/` ;
+   - rejoue chaque case que le navigateur permet de constater (menus, textes, redirections, droits par rôle, états, largeurs avec `browser_resize`), avec le compte du rôle concerné. Pour le compte encadrant : change son rôle depuis `playwright-admin`, recharge entièrement la page dans `playwright-encadrant`, et remets son rôle d'origine à la fin, même si un test a échoué, en vérifiant que ses assignations sont intactes (ne passe jamais par `CHEF`) ;
+   - ne coche aucune case de docs/fonctionnalites.md : le jugement visuel final est le mien ;
+   - donne un compte rendu en trois parties : les cases **conformes** ; les **écarts** (la case, le résultat attendu, le résultat constaté, et une capture enregistrée avec un nom explicite dans `.playwright-mcp/<instance>/`) ; les cases **non rejouables** par toi, avec la raison (état impossible à produire à la main, animation, rendu visuel, courriel…).
+   Si les instances ne sont pas disponibles, saute cette étape, dis-le, et laisse toutes les cases à ma passe manuelle.
+8. Mets à jour docs/refacto-qualite.md : `[x]` et note « ✅ Fait — quoi / où (fichiers) / comment ». Ajoute les décisions qui s'appliquent aux zones suivantes. Si le refacto a fait apparaître une règle ou un meilleur fichier de référence, propose la mise à jour de GUIDE-CODE-PROPRE.md.
+9. Commite : `refacto(qualite): zone <N> — <résumé>`.
 
 Termine par :
 - les lignes avant/après de la zone (`git diff --stat` du commit) ;
-- les fonctionnalités de docs/fonctionnalites.md que je dois tester à la main pour cette zone ;
+- le compte rendu du rejeu de l'étape 7, puis les cases de docs/fonctionnalites.md que je dois juger moi-même : les écarts, ce que tu n'as pas pu rejouer, et le rendu visuel ;
 - les 5 choix les plus importants que tu as faits, expliqués comme à un développeur junior : le problème, ce que tu as fait, pourquoi c'est mieux, et le § du guide concerné.
 ```
 

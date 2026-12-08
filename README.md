@@ -93,6 +93,7 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | `docs/adr/` | Décisions d'architecture, une par fichier numéroté |
 | `docs/audit-qualite.md` | Refacto qualité : outillage, indicateurs et écarts au guide au départ |
 | `docs/fonctionnalites.md` | Toutes les fonctionnalités par rôle, en cases à cocher (tests manuels) |
+| `docs/tests-navigateur.md` | Tests dans le navigateur avec Playwright MCP : trois comptes, capture et renouvellement des connexions, règles d'usage |
 | `docs/refacto-qualite.md` | Refacto qualité : plan des zones, avancement et revue d'architecture |
 | `docs/prompts-refacto.md` | Prompts du refacto qualité, phase par phase |
 | `docs/etape-3-profils.md` | Étape 3 « Servir » : profils, accès, rôles et circuit d'évaluation |
