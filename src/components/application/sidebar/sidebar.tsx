@@ -108,7 +108,10 @@ function renderEntree(
     >
       {isCompact ? (
         <Tooltip content={item.title} placement="right">
-          <div className="flex w-full items-center justify-center">{icone}</div>
+          <div className="flex w-full items-center justify-center">
+            {icone}
+            <span className="sr-only">{item.title}</span>
+          </div>
         </Tooltip>
       ) : null}
     </ListboxItem>
