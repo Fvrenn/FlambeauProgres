@@ -2600,7 +2600,7 @@ zone 0 : un renommage mêlé à un autre changement donne un diff illisible).
 | **7b — Services** | `discussion`, `justification`, `wp-progression`, `etape`, `suivi`, `analytics`, `storage` ; les actions et libs longues (cas par cas, voir la politique) ; `Acteur` dans `DiscussionService` ; `ecrireProfilWp` (le `catch` muet) | Légère (le filet de tests existe) |
 | **7c — Barre latérale et enveloppe** | `ContextSwitcher` et `sidebar.tsx` (dont le `set-state-in-effect` de la l. 84, invisible pour ESLint, `delete item.href` et `forwardRef`) ; `lib/vue.ts` : des booléens calculés côté serveur, plus de rôle lu dans le navigateur (§3.4) ; restes de la zone 2 : deux `<main>`, écran plein répété trois fois, états vides, boutons « Nouveau », `<h1>` du dashboard référent | Liste de cases à écrire en ouvrant la sous-zone |
 | **7d — Grosses modales et tableaux** | `EtapeModal`, `JustificationModal`, `AccueilModal`, `EnAttente`, `GrilleEcussons`, `ARemettre`, `JournalTable`, `AdminDataTable`, les pages admin (`etapes`, `etapes/[id]`, `users`), `RevisionClient` | Liste de cases à écrire en ouvrant la sous-zone |
-| **7e — Renommages et clôture** | `getUser`, `etapesReferent`, `JalonBadge`, `BADGE_HALF_WIDTH`, `referentName`, libellé « Admins » ; guide §1, §3.2, §6 ; **trois règles de guide reportées de 7b** : (a) §5 « Tests » : un module issu d'un éclatement emporte tous ses tests dans son propre `.test.ts`, seul un scénario d'ADR qui traverse plusieurs modules reste dans le fichier du point d'entrée ; (b) §3.2 ou §3.5 : un message de refus partagé par plusieurs services est une constante exportée de `lib/`, que le test de refus compare ; (c) §4 et §6 : toute écriture de validation d'un `ChefEtapeStatut` passe par `chef-etape-statut.service.ts`, verrouillée par une règle ESLint `no-restricted-syntax` (décidée le 03/12/2026) ; `docs/outils-de-test-ecran.md` (évaluation) et `docs/proposition-ci.md` (YAML et note pour la personne qui déploie) ; **passe de regroupement du guide** : le raccourcir sans perdre une règle, parce qu'il est chargé dans chaque session (décision du 02/12/2026) | Aucune (`tsc` suffit pour un renommage) |
+| **7e — Renommages et clôture** | `getUser`, `etapesReferent`, `JalonBadge`, `BADGE_HALF_WIDTH`, `referentName`, libellé « Admins » ; guide §1, §3.2, §6 ; **trois règles de guide reportées de 7b** : (a) §5 « Tests » : un module issu d'un éclatement emporte tous ses tests dans son propre `.test.ts`, seul un scénario d'ADR qui traverse plusieurs modules reste dans le fichier du point d'entrée ; (b) §3.2 ou §3.5 : un message de refus partagé par plusieurs services est une constante exportée de `lib/`, que le test de refus compare ; (c) §4 et §6 : toute écriture de validation d'un `ChefEtapeStatut` passe par `chef-etape-statut.service.ts`, verrouillée par une règle ESLint `no-restricted-syntax` (décidée le 07/12/2026, pour que toute écriture de validation passe par `enregistrerSiPasDejaValidee`, la correction de la double validation de la zone 4) ; `docs/outils-de-test-ecran.md` (évaluation) et `docs/proposition-ci.md` (YAML et note pour la personne qui déploie) ; **passe de regroupement du guide** : le raccourcir sans perdre une règle, parce qu'il est chargé dans chaque session (décision du 02/12/2026) | Aucune (`tsc` suffit pour un renommage) |
 
 #### Décisions du mainteneur, 02/12/2026
 
@@ -2987,7 +2987,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       scénario d'ADR qui traverse plusieurs modules reste dans le fichier du point d'entrée, et son `describe` le dit.
       (b) §3.2 ou §3.5 : un message de refus partagé par plusieurs services est une constante exportée de `lib/`, et le
       test de refus la compare. (c) §4 : « une écriture de `ChefEtapeStatut` de validation passe par
-      `chef-etape-statut.service.ts` », verrouillée par une règle `no-restricted-syntax` (décidé par le mainteneur le 03/12/2026, à écrire en 7e) comme
+      `chef-etape-statut.service.ts` », verrouillée par une règle `no-restricted-syntax` (décidé par le mainteneur le 07/12/2026, à écrire en 7e) comme
       pour `prisma.notification`.
 
       **Chiffres.** ESLint **0 erreur et 38 avertissements** (73 au départ : `max-lines-per-function` 58 → 27 et
@@ -3014,10 +3014,18 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             point d'entrée, et son `describe` le dit.
       - [ ] Règle de guide (b), reportée de 7b : §3.2 ou §3.5, un message de refus partagé par plusieurs services est
             une constante exportée de `lib/`, et le test de refus la compare.
-      - [ ] Règle de guide (c), reportée de 7b, **verrouillage décidé par le mainteneur le 03/12/2026** : §4, toute
-            écriture de validation d'un `ChefEtapeStatut` passe par `chef-etape-statut.service.ts`. Écrire la règle
-            ESLint `no-restricted-syntax` (modèle : celle de `prisma.notification`, exemptions : ce service et les
-            `.test.ts`), son test, la ligne du tableau du §6 et l'exception déclarée, dans la même modification.
+      - [ ] Règle de guide (c), reportée de 7b, **verrouillage décidé par le mainteneur le 07/12/2026** : §4, toute
+            écriture de validation d'un `ChefEtapeStatut` passe par `chef-etape-statut.service.ts`. **Pourquoi** : c'est
+            là que vit `enregistrerSiPasDejaValidee` (`updateMany` sur les lignes pas encore `VALIDE`, puis `create`, la
+            P2002 étant lue comme « déjà validée »), la correction du bug 1 de la zone 4 : deux encadrants ou un
+            double-clic validaient deux fois, le valideur était écrasé et le chef recevait deux « Félicitations »
+            (ADR-0001, lignes 36 et 37). Toute écriture de validation qui contourne ce chemin rouvre ce bug ; la règle
+            ESLint empêche qu'elle s'écrive ailleurs.
+            Écrire la règle `no-restricted-syntax` (modèle : celle de `prisma.notification`), son test, la ligne du
+            tableau du §6 et l'exception déclarée, dans la même modification. **Elle vise les écritures de validation**
+            (`statut`, `origine`, `valideeAt`, `valideeParId`), pas tout le modèle : `suivi.service.ts` écrit
+            `chefEtapeStatut.updateMany` pour `remiseId` seul (remise des écussons, `retirerDeRemise` et
+            `rattacherEcussons`) et doit rester libre. Exemptions : `chef-etape-statut.service.ts` et les `.test.ts`.
 - [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)
 
 ---
