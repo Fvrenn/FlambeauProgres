@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const db = vi.hoisted(() => ({
@@ -76,9 +77,9 @@ function elementsDuTableauDeBord(noeud: ReactNode): PropsDuTableauDeBord[] {
   return [];
 }
 
-async function ouvrir() {
+async function ouvrir(parametres: { etapeId?: string } = { etapeId: "e2" }) {
   const page = await ReferentDashboardPage({
-    searchParams: Promise.resolve({ etapeId: "e2" }),
+    searchParams: Promise.resolve(parametres),
   });
 
   return page as ReactNode;
@@ -91,6 +92,47 @@ beforeEach(() => {
     justificationsAValider: [justification("j1", "c1")],
     justificationsEnAttente: [],
   } as never);
+});
+
+describe("/referent/dashboard — un message au lieu du tableau de bord", () => {
+  function pageEn(noeud: ReactNode) {
+    return renderToStaticMarkup(noeud as never);
+  }
+
+  it("sans étape choisie : un seul <h1> « Dashboard Référent », masqué sur téléphone, et l'invitation à choisir une étape", async () => {
+    connecterEn("REFERENT");
+
+    const html = pageEn(await ouvrir({}));
+
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html).toContain("Dashboard Référent</h1>");
+    expect(html).toContain("sr-only md:not-sr-only");
+    expect(html).toContain(
+      "Veuillez sélectionner une étape dans le menu de gauche pour commencer.",
+    );
+    expect(dashboard).not.toHaveBeenCalled();
+  });
+
+  it("pour une étape qu'il ne suit pas : le même <h1>, et « Vous ne suivez pas cette étape. »", async () => {
+    connecterEn("REFERENT");
+    etapeAssignee(false);
+
+    const html = pageEn(await ouvrir());
+
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(html).toContain("Dashboard Référent</h1>");
+    expect(html).toContain("Vous ne suivez pas cette étape.");
+  });
+
+  it("pour une étape qu'il suit : pas de message, c'est le tableau de bord qui porte le titre", async () => {
+    connecterEn("REFERENT");
+    etapeAssignee(true);
+
+    const page = await ouvrir();
+
+    expect(elementsDuTableauDeBord(page)).toHaveLength(1);
+    expect(pageEn(page)).not.toContain("Vous ne suivez pas cette étape.");
+  });
 });
 
 describe("/referent/dashboard — une Étape 2 ouverte en lecture seule (ADR-0001, lignes 38 à 45)", () => {

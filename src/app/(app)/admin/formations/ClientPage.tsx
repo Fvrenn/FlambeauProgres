@@ -33,8 +33,7 @@ export default function FormationsClientPage({
       <PageEntete
         action={
           <Button
-            className="!bg-nav-active hover:!bg-nav-hover !text-white cursor-pointer"
-            color="success"
+            color="accent"
             endIcon="solar:add-circle-linear"
             onClick={modale.creer}
           >

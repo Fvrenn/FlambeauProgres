@@ -18,6 +18,7 @@ import {
   Card,
   CardBody,
   Button,
+  EtatVide,
   PageEntete,
   PageEnveloppe,
 } from "@/components/ui";
@@ -145,6 +146,12 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
       </div>
 
       <div className="flex flex-col gap-3 sm:hidden">
+        {usersAffiches.length === 0 && (
+          <EtatVide
+            message="Aucun utilisateur pour le moment."
+            variante="cadre"
+          />
+        )}
         {usersAffiches.map((user) => (
           <Card
             key={user.id}

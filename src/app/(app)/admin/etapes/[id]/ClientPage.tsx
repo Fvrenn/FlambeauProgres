@@ -14,6 +14,7 @@ import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
 import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import {
+  Button,
   ConfirmPopover,
   FileDropzone,
   Input,
@@ -196,20 +197,13 @@ export default function EtapeDetailClientPage({
             <h2 className="text-xl font-bold">
               Objectifs ({etape.objectifs.length})
             </h2>
-            <button
-              className="flex items-center gap-1.5 rounded-[12px] px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
-              style={{ backgroundColor: "#2f4a35" }}
+            <Button
+              color="accent"
+              endIcon="solar:add-circle-linear"
               onClick={modale.creer}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.backgroundColor = "#4d634f")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.backgroundColor = "#2f4a35")
-              }
             >
-              <Icon icon="solar:add-circle-linear" width={16} />
               Ajouter un objectif
-            </button>
+            </Button>
           </div>
 
           <AdminDataTable

@@ -1,11 +1,3 @@
 li[role="option"]:has([data-open="true"]) {
   background-color: #E8E7DE;
 }
-
-a[role="option"] .icon {
-  opacity: 0;
-}
-
-a[role="option"]:hover .icon {
-  opacity: 1;
-}

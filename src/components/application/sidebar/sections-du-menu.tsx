@@ -1,0 +1,107 @@
+import type { EtapeReferent } from "@/types";
+import type { EspaceAccessible } from "@/lib/navigation-par-role";
+
+import { DropdownItem, DropdownSection } from "@heroui/react";
+import Link from "next/link";
+import Image from "next/image";
+
+import { DashboardIcon } from "./IconesContexte";
+
+import { Icon } from "@/lib/icons";
+import { ROUTE_DECONNEXION } from "@/config/navigation";
+
+const CLASSES_ICONE = "text-xl text-default-500 pointer-events-none shrink-0";
+
+export function sectionsDuMenu(
+  espaces: EspaceAccessible[],
+  etapes: EtapeReferent[],
+) {
+  return [
+    ...(espaces.length > 0
+      ? [
+          <DropdownSection key="views" showDivider title="Changer de vue">
+            {espaces.map(itemEspace)}
+          </DropdownSection>,
+        ]
+      : []),
+    ...(etapes.length > 0
+      ? [
+          <DropdownSection key="etapes" showDivider title="Étapes suivies">
+            {etapes.map(itemEtape)}
+          </DropdownSection>,
+        ]
+      : []),
+    sectionCompte(),
+  ];
+}
+
+function sectionCompte() {
+  return (
+    <DropdownSection key="account" title="Compte">
+      <DropdownItem
+        key="profil"
+        href="/profil"
+        startContent={
+          <Icon className={CLASSES_ICONE} icon="solar:user-linear" />
+        }
+      >
+        Profil
+      </DropdownItem>
+      <DropdownItem
+        key="logout"
+        className="text-danger"
+        color="danger"
+        startContent={
+          <Icon
+            className={`${CLASSES_ICONE} text-danger`}
+            icon="solar:logout-2-linear"
+          />
+        }
+        onPress={() => {
+          window.location.href = ROUTE_DECONNEXION;
+        }}
+      >
+        Déconnexion
+      </DropdownItem>
+    </DropdownSection>
+  );
+}
+
+function itemEspace({ vue, titre, description, href }: EspaceAccessible) {
+  return (
+    <DropdownItem
+      key={vue}
+      as={Link}
+      description={description}
+      href={href}
+      startContent={<DashboardIcon className={CLASSES_ICONE} />}
+    >
+      {titre}
+    </DropdownItem>
+  );
+}
+
+function itemEtape(etape: EtapeReferent) {
+  return (
+    <DropdownItem
+      key={`referent-${etape.id}`}
+      as={Link}
+      href={`/referent/dashboard?etapeId=${etape.id}`}
+      startContent={
+        etape.image_src ? (
+          <Image
+            alt={`Écusson ${etape.name}`}
+            className="shrink-0 object-contain"
+            height={24}
+            src={etape.image_src}
+            width={24}
+          />
+        ) : (
+          <DashboardIcon className={CLASSES_ICONE} />
+        )
+      }
+    >
+      {etape.name}
+    </DropdownItem>
+  );
+}

@@ -2,21 +2,23 @@ import type { SessionUser } from "@/types";
 
 import { describe, it, expect } from "vitest";
 
-import { adminSidebarItems, chefSidebarItems } from "@/config/navigation";
+import { chefSidebarItems, referentSidebarItems } from "@/config/navigation";
 import {
+  cleDeLEntreeActive,
+  estEspaceCourant,
+  libelleContexte,
   lireVue,
-  sidebarItemsPourVue,
-  sidebarsParVue,
+  sansEspaceCourant,
+  sansEtapeCourante,
   vueDepuisChemin,
 } from "@/lib/vue";
 
-const utilisateur = (role: SessionUser["role"]): SessionUser => ({
+const utilisateur: SessionUser = {
   id: "u1",
   name: "Test",
   email: "t@t.fr",
-  role,
-  etapesReferent: [],
-});
+  role: "REFERENT",
+};
 
 describe("vueDepuisChemin", () => {
   it("reconnaît les cinq vues", () => {
@@ -50,121 +52,129 @@ describe("lireVue", () => {
   });
 });
 
-describe("sidebarItemsPourVue", () => {
-  it("affiche la navigation de la vue retenue quand le rôle le permet", () => {
-    expect(sidebarItemsPourVue("admin", utilisateur("ADMIN"))).toBe(
-      adminSidebarItems,
+describe("libelleContexte", () => {
+  it("nomme l'espace de la page", () => {
+    expect(libelleContexte("/admin/users")).toBe("Interface Admin");
+    expect(libelleContexte("/commission/suivi")).toBe("Commission Formation");
+    expect(libelleContexte("/coordination/validations")).toBe(
+      "Coordination nationale",
+    );
+    expect(libelleContexte("/referent/suivi")).toBe("Interface Référent");
+  });
+
+  it("nomme l'étape suivie sur une page du référent", () => {
+    expect(libelleContexte("/referent/dashboard", { name: "Étape 2" })).toBe(
+      "Référent : Étape 2",
     );
   });
 
-  it("ADR-0005 ligne 25 : montre toute la navigation admin à la commission", () => {
-    expect(
-      sidebarItemsPourVue("admin", utilisateur("COMMISSION_FORMATION")),
-    ).toBe(adminSidebarItems);
-  });
-
-  it("ADR-0005 ligne 26 : ne montre au coordinateur que le tableau de bord admin", () => {
-    expect(
-      sidebarItemsPourVue("admin", utilisateur("COORDINATEUR_NATIONAL")).map(
-        (item) => item.key,
-      ),
-    ).toEqual(["admin-dashboard"]);
-  });
-
-  it("ne montre jamais la navigation admin à un chef", () => {
-    expect(sidebarItemsPourVue("admin", utilisateur("CHEF"))).toBe(
-      chefSidebarItems,
+  it("ignore l'étape courante hors de l'espace du référent", () => {
+    expect(libelleContexte("/progression", { name: "Étape 2" })).toBe(
+      "Mon Progrès (Chef)",
     );
   });
 
-  it("donne la navigation référent à un référent", () => {
-    const items = sidebarItemsPourVue("referent", utilisateur("REFERENT"));
+  it("retombe sur « Mon Progrès » pour une page sans espace (profil, bug)", () => {
+    expect(libelleContexte("/")).toBe("Mon Progrès (Chef)");
+    expect(libelleContexte("/profil")).toBe("Mon Progrès (Chef)");
+    expect(libelleContexte("/signaler-un-bug")).toBe("Mon Progrès (Chef)");
+  });
+});
 
-    expect(items.map((item) => item.key)).toEqual([
-      "referent",
+describe("estEspaceCourant", () => {
+  it("reconnaît l'espace Admin, Commission et Coordination sur toutes leurs pages", () => {
+    expect(estEspaceCourant("admin", "/admin/users")).toBe(true);
+    expect(estEspaceCourant("commission", "/commission/dossier")).toBe(true);
+    expect(estEspaceCourant("coordination", "/coordination/suivi")).toBe(true);
+  });
+
+  it("ne confond pas un espace avec un autre", () => {
+    expect(estEspaceCourant("admin", "/commission/suivi")).toBe(false);
+    expect(estEspaceCourant("commission", "/admin/dashboard")).toBe(false);
+    expect(estEspaceCourant("coordination", "/")).toBe(false);
+  });
+
+  it("ne tient l'espace Chef pour courant que sur l'accueil : « Mon Progrès » reste proposé sur /progression", () => {
+    expect(estEspaceCourant("chef", "/")).toBe(true);
+    expect(estEspaceCourant("chef", "/progression")).toBe(false);
+    expect(estEspaceCourant("chef", "/formation")).toBe(false);
+    expect(estEspaceCourant("chef", "/profil")).toBe(false);
+  });
+});
+
+describe("sansEspaceCourant", () => {
+  const espaces = [
+    { vue: "chef" },
+    { vue: "commission" },
+    { vue: "admin" },
+  ] as {
+    vue: "chef" | "commission" | "admin";
+  }[];
+
+  it("retire l'espace où l'on se trouve", () => {
+    expect(sansEspaceCourant(espaces, "/commission/suivi")).toEqual([
+      { vue: "chef" },
+      { vue: "admin" },
+    ]);
+  });
+
+  it("garde tous les espaces sur une page qui n'en est aucun", () => {
+    expect(sansEspaceCourant(espaces, "/profil")).toHaveLength(3);
+  });
+
+  it("ne retire l'espace Chef que sur l'accueil", () => {
+    expect(sansEspaceCourant(espaces, "/")).toEqual([
+      { vue: "commission" },
+      { vue: "admin" },
+    ]);
+    expect(sansEspaceCourant(espaces, "/progression")).toHaveLength(3);
+  });
+});
+
+describe("sansEtapeCourante", () => {
+  const etapes = [{ id: "e1" }, { id: "e2" }];
+
+  it("retire l'étape ouverte : elle n'est jamais proposée", () => {
+    expect(sansEtapeCourante(etapes, "e1")).toEqual([{ id: "e2" }]);
+  });
+
+  it("les garde toutes quand aucune étape n'est ouverte ou qu'elle n'est pas suivie", () => {
+    expect(sansEtapeCourante(etapes, null)).toEqual(etapes);
+    expect(sansEtapeCourante(etapes, "e9")).toEqual(etapes);
+  });
+});
+
+describe("cleDeLEntreeActive", () => {
+  const referent = referentSidebarItems({
+    ...utilisateur,
+    etapesReferent: [{ id: "e1", name: "Étape 1", image_src: null }],
+  });
+
+  it("choisit l'entrée dont l'adresse est celle de la page, ou en est la racine", () => {
+    expect(cleDeLEntreeActive(chefSidebarItems, "/")).toBe("dashboard");
+    expect(cleDeLEntreeActive(chefSidebarItems, "/progression")).toBe(
+      "progression",
+    );
+    expect(cleDeLEntreeActive(referent, "/referent/suivi/detail")).toBe(
       "referent-suivi",
-    ]);
-  });
-});
-
-describe("sidebarItemsPourVue — vue Référent", () => {
-  it("n'ajoute plus l'Étape 3 à la commission ni au Coordinateur", () => {
-    for (const role of [
-      "COMMISSION_FORMATION",
-      "COORDINATEUR_NATIONAL",
-    ] as const) {
-      const items = sidebarItemsPourVue("referent", utilisateur(role));
-
-      expect(items.map((item) => item.key)).toEqual([
-        "referent",
-        "referent-suivi",
-      ]);
-    }
-  });
-});
-
-describe("sidebarsParVue", () => {
-  it("prépare la navigation de chaque vue, bornée au rôle", () => {
-    const sidebars = sidebarsParVue(utilisateur("CHEF"));
-
-    for (const items of Object.values(sidebars)) {
-      expect(items).toBe(chefSidebarItems);
-    }
+    );
   });
 
-  it("transmet chaque compteur à son espace", () => {
-    const sidebars = sidebarsParVue(utilisateur("ADMIN"), {
-      evaluations: 4,
-      validations: 2,
-    });
-
-    expect(sidebars.commission[0]).toMatchObject({
-      key: "commission-evaluations",
-      compteur: 4,
-    });
-    expect(sidebars.coordination[0]).toMatchObject({
-      key: "coordination-validations",
-      compteur: 2,
-    });
-  });
-});
-
-describe("espaces Commission et Coordination", () => {
-  it("réserve chaque espace à son rôle, et ouvre les deux à l'admin", () => {
-    const keys = (
-      vue: "commission" | "coordination",
-      role: SessionUser["role"],
-    ) => sidebarItemsPourVue(vue, utilisateur(role)).map((item) => item.key);
-
-    expect(keys("commission", "COMMISSION_FORMATION")).toEqual([
-      "commission-evaluations",
-      "commission-suivi",
-    ]);
-    expect(keys("coordination", "COORDINATEUR_NATIONAL")).toEqual([
-      "coordination-validations",
-      "coordination-suivi",
-    ]);
-    expect(keys("commission", "ADMIN")).toContain("commission-evaluations");
-    expect(keys("coordination", "ADMIN")).toContain("coordination-validations");
+  it("ne prend pas l'accueil pour la racine de toutes les pages", () => {
+    expect(cleDeLEntreeActive(chefSidebarItems, "/progression")).not.toBe(
+      "dashboard",
+    );
   });
 
-  it("ferme l'espace de l'autre rôle", () => {
-    expect(
-      sidebarItemsPourVue("commission", utilisateur("COORDINATEUR_NATIONAL")),
-    ).toBe(chefSidebarItems);
-    expect(
-      sidebarItemsPourVue("coordination", utilisateur("COMMISSION_FORMATION")),
-    ).toBe(chefSidebarItems);
+  it("retombe sur le premier segment de l'adresse : l'entrée « referent » porte une adresse avec ?etapeId, qu'aucune page ne reproduit", () => {
+    expect(cleDeLEntreeActive(referent, "/referent/dashboard")).toBe(
+      "referent",
+    );
+    expect(cleDeLEntreeActive(referent, "/referent/revision")).toBe("referent");
   });
 
-  it("n'ouvre aucun des deux aux référents et aux chefs", () => {
-    for (const role of ["REFERENT", "CHEF"] as const) {
-      expect(sidebarItemsPourVue("commission", utilisateur(role))).toBe(
-        chefSidebarItems,
-      );
-      expect(sidebarItemsPourVue("coordination", utilisateur(role))).toBe(
-        chefSidebarItems,
-      );
-    }
+  it("retombe sur un segment qu'aucune entrée ne porte : rien n'est sélectionné", () => {
+    expect(cleDeLEntreeActive(chefSidebarItems, "/profil")).toBe("profil");
+    expect(cleDeLEntreeActive([], "/")).toBe("");
   });
 });

@@ -9,5 +9,5 @@ export default function Error({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  return <ErreurPage className="h-full min-h-64" error={error} retry={retry} />;
+  return <ErreurPage error={error} retry={retry} />;
 }

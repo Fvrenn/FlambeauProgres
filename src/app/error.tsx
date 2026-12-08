@@ -9,7 +9,5 @@ export default function Error({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  return (
-    <ErreurPage className="bg-dashboard h-screen" error={error} retry={retry} />
-  );
+  return <ErreurPage error={error} gabarit="ecran" retry={retry} />;
 }

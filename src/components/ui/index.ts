@@ -16,4 +16,5 @@ export {
   CLASSES_TITRE_PAGE,
 } from "./page-entete";
 export { EtatVide } from "./etat-vide";
+export { EcranMessage } from "./ecran-message";
 export { ErreurPage } from "./erreur-page";

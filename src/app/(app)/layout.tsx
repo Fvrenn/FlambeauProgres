@@ -6,8 +6,13 @@ import AppClientLayout from "./AppClientLayout";
 import { getUser } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { appShellClassNames } from "@/config/navigation";
+import {
+  espacesAccessibles,
+  etapesSuiviesVisibles,
+  sidebarsParVue,
+} from "@/lib/navigation-par-role";
 import { peutEvaluerEtape3, peutValiderEtape3 } from "@/lib/roles";
-import { COOKIE_DERNIERE_VUE, lireVue, sidebarsParVue } from "@/lib/vue";
+import { COOKIE_DERNIERE_VUE, lireVue } from "@/lib/vue";
 import { SuiviEtape3Service } from "@/services/suivi-etape3.service";
 
 export default async function AppLayout({
@@ -30,8 +35,10 @@ export default async function AppLayout({
   return (
     <AppClientLayout
       {...appShellClassNames}
+      compte={{ name: user.name, image: user.image }}
+      espaces={espacesAccessibles(user.role)}
+      etapesSuivies={etapesSuiviesVisibles(user)}
       sidebars={sidebarsParVue(user, { evaluations, validations })}
-      user={user}
       vueMemorisee={lireVue(cookieStore.get(COOKIE_DERNIERE_VUE)?.value)}
     >
       {children}

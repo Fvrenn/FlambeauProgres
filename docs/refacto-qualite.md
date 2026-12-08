@@ -2598,7 +2598,7 @@ zone 0 : un renommage mêlé à un autre changement donne un diff illisible).
 | --- | --- | --- |
 | **7a — `check` au vert** | Les 6 erreurs ESLint (3 `set-state-in-effect`, `MessageList.tsx:75`, les 2 directives de `sidebar.tsx`) ; code mort Knip ; bug 1 (P2002), test d'abord ; bouton « signaler un bug » construit au clic ; reliquat des `select` Prisma et passe finale de vérification (dont ce que `AppClientLayout` envoie au navigateur) | Légère : première connexion, signaler un bug, journal, dashboard référent, fil |
 | **7b — Services** | `discussion`, `justification`, `wp-progression`, `etape`, `suivi`, `analytics`, `storage` ; les actions et libs longues (cas par cas, voir la politique) ; `Acteur` dans `DiscussionService` ; `ecrireProfilWp` (le `catch` muet) | Légère (le filet de tests existe) |
-| **7c — Barre latérale et enveloppe** | `ContextSwitcher` et `sidebar.tsx` (dont le `set-state-in-effect` de la l. 84, invisible pour ESLint, `delete item.href` et `forwardRef`) ; `lib/vue.ts` : des booléens calculés côté serveur, plus de rôle lu dans le navigateur (§3.4) ; restes de la zone 2 : deux `<main>`, écran plein répété trois fois, états vides, boutons « Nouveau », `<h1>` du dashboard référent | Liste de cases à écrire en ouvrant la sous-zone |
+| **7c — Barre latérale et enveloppe** | `ContextSwitcher` et `sidebar.tsx` (dont le `set-state-in-effect` de la l. 84, invisible pour ESLint, `delete item.href` et `forwardRef`) ; `lib/vue.ts` : des booléens calculés côté serveur, plus de rôle lu dans le navigateur (§3.4) ; restes de la zone 2 : deux `<main>`, écran plein répété trois fois, états vides, boutons « Nouveau », `<h1>` du dashboard référent | `fonctionnalites.md` §6 « Zone 7c » (écrite en ouvrant la sous-zone, d'après l'écran d'avant) |
 | **7d — Grosses modales et tableaux** | `EtapeModal`, `JustificationModal`, `AccueilModal`, `EnAttente`, `GrilleEcussons`, `ARemettre`, `JournalTable`, `AdminDataTable`, les pages admin (`etapes`, `etapes/[id]`, `users`), `RevisionClient` | Liste de cases à écrire en ouvrant la sous-zone |
 | **7e — Renommages et clôture** | `getUser`, `etapesReferent`, `JalonBadge`, `BADGE_HALF_WIDTH`, `referentName`, libellé « Admins » ; guide §1, §3.2, §6 ; **trois règles de guide reportées de 7b** : (a) §5 « Tests » : un module issu d'un éclatement emporte tous ses tests dans son propre `.test.ts`, seul un scénario d'ADR qui traverse plusieurs modules reste dans le fichier du point d'entrée ; (b) §3.2 ou §3.5 : un message de refus partagé par plusieurs services est une constante exportée de `lib/`, que le test de refus compare ; (c) §4 et §6 : toute écriture de validation d'un `ChefEtapeStatut` passe par `chef-etape-statut.service.ts`, verrouillée par une règle ESLint `no-restricted-syntax` (décidée le 07/12/2026, pour que toute écriture de validation passe par `enregistrerSiPasDejaValidee`, la correction de la double validation de la zone 4) ; `docs/outils-de-test-ecran.md` (évaluation) et `docs/proposition-ci.md` (YAML et note pour la personne qui déploie) ; **passe de regroupement du guide** : le raccourcir sans perdre une règle, parce qu'il est chargé dans chaque session (décision du 02/12/2026) | Aucune (`tsc` suffit pour un renommage) |
 
@@ -3009,7 +3009,97 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       de vie écrit à la main ; un refus partagé entre services est une constante de `lib/justification.ts`. Le §1 du guide
       (fichiers de référence) et les noms (`referentName`, `validateRealisation` côté action) restent à la sous-zone 7e.
       Les journaux `docs/nettoyage-code.md` et `docs/retours-utilisateurs.md` gardent les anciens noms (phases terminées).
-- [ ] **7c** — Barre latérale et enveloppe
+- [ ] **7c** — Barre latérale et enveloppe — code fait le 08/12/2026, **passe manuelle à faire** (cases :
+      `fonctionnalites.md` §6 « Zone 7c », écrites **avant** le code, d'après l'écran d'avant la zone)
+
+      ✅ Fait — **Quoi.** Plus aucun rôle n'est lu dans le navigateur pour choisir les espaces proposés (§3.4) ; la barre
+      latérale perd le code d'imbrication que personne n'alimentait, son `forwardRef`, son `delete item.href` et son effet ;
+      une page n'a plus qu'une balise `<main>` ; 404, non-membre et erreur passent par un seul composant ; les trois
+      boutons « Nouveau » ont un seul style ; les trois listes d'admin ont un état vide ; le tableau de bord du référent a
+      son `<h1>` quand il n'affiche qu'un message. Le comportement visible ne change pas, sauf ces quatre derniers points
+      (liste « Ce qui change à l'écran » de `fonctionnalites.md`).
+
+      **Où / comment.**
+      - **`lib/vue.ts` ne lit plus de rôle.** Il ne garde que ce que le navigateur lit (`Vue`, `VUES`,
+        `COOKIE_DERNIERE_VUE`, `LIBELLES_VUES`, `vueDepuisChemin`, `lireVue`) plus cinq fonctions pures nouvelles, avec
+        leurs tests : `libelleContexte` (le texte sous le nom), `estEspaceCourant`, `sansEspaceCourant` et
+        `sansEtapeCourante` (les deux filtres que `ContextSwitcher` écrivait dans son JSX), `cleDeLEntreeActive` (ce que
+        `AppClientLayout` calculait dans un `useMemo` récursif). `lib/navigation-par-role.ts` (nouveau) reçoit ce qui lit
+        le rôle : `sidebarItemsPourVue`, `sidebarsParVue` (déplacés, leurs tests avec eux, règle (a) du plan),
+        `espacesAccessibles(role)` et `etapesSuiviesVisibles(user)`. `(app)/layout.tsx` les appelle et passe à
+        `AppClientLayout` un `compte` (nom et image), la liste des espaces et celle des étapes : **le navigateur ne reçoit
+        plus ni l'e-mail, ni le rôle, ni le profil de la plateforme pour la barre latérale**.
+      - **`ContextSwitcher`** (370 → 176 lignes) : plus d'import de `lib/roles`. Le décor sort de lui :
+        `IconesContexte.tsx` (les deux SVG) et `sections-du-menu.tsx` (espaces, étapes, compte ; des fonctions et non des
+        composants, parce que le menu HeroUI lit des `DropdownItem` directs ; + test sur les clés des sections). L'espace Chef n'est masqué que sur `/`,
+        comme avant : `estEspaceCourant("chef", "/progression")` vaut `false`, un test l'écrit.
+      - **`sidebar.tsx`** (331 → 116 lignes). Aucune entrée de `navigation.ts` n'a jamais porté `items` ni `type: "nest"` :
+        les branches Accordion, `ListboxSection`, `renderNestItem`, `renderNestListItem`, `delete item.href`, `forwardRef`
+        (aucun appelant ne passe de `ref`) et les props jamais données (`classNames`, `itemClasses`, `sectionClasses`,
+        `hideEndContent`, `iconClassName`, `...props`) sont supprimés, pas réécrits. `SidebarItem` n'a plus que `key`,
+        `title`, `icon`, `href` et `compteur`. **L'effet qui recopiait `defaultSelectedKey` dans un état disparaît** : la
+        sélection se recale **pendant le rendu** quand la clé suivie change (comme `derniereVue` d'`AppClientLayout`), ce qui
+        garde la surbrillance immédiate au clic sans `key` ni effet. Les handlers du `Listbox` sont les mêmes qu'avant. La prop
+        `defaultSelectedKey` devient `cleActive` (ce n'est plus une valeur initiale mais la clé courante) ; les deux règles
+        CSS de `sidebar.css` qui visaient la flèche des sous-menus sont retirées, celle de l'info-bulle ouverte reste.
+      - **Une seule balise `<main>`.** Le layout racine n'en pose plus ; `AppClientLayout` garde celle de l'app.
+        `components/ui/ecran-message.tsx` (`EcranMessage`, `gabarit` `page` ou `ecran`, + test) remplace les classes
+        d'écran plein répétées trois fois : `ErreurPage` le prolonge (son `className` devient un `gabarit`), `not-found.tsx`
+        et `non-membre/page.tsx` l'utilisent. En gabarit `ecran` il est lui-même le `<main>`. `/unauthorized`, qu'aucun code
+        n'atteint, est devenue un `<main>` (sans quoi le retrait du `<main>` racine lui aurait enlevé son repère).
+        **Verrou** : `app/balise-main.test.ts` lit les sources et échoue si une balise `<main>` apparaît ailleurs que dans
+        `AppClientLayout`, `EcranMessage` et `/unauthorized` (vérifié par mutation : un `<main>` remis dans le layout racine le
+        fait échouer) ; `erreur-page.test.ts` couvre `ErreurPage`.
+      - **Boutons « Nouveau ».** Le `Button` partagé gagne une couleur `accent` (tokens `nav-active` et `nav-hover`, les
+        mêmes `#2f4a35` et `#4d634f` que le bouton écrit à la main, avec son test) ; `admin/formations`, `admin/etapes` et
+        `admin/etapes/[id]` l'utilisent. **Choix visible** : le vert foncé déjà porté par deux des trois boutons l'emporte
+        sur le jaune de « Nouvelle Étape » ; « Ajouter un objectif » perd ses bords peu arrondis et son survol écrit en
+        JavaScript. Les autres boutons à couleur en dur de ces pages (« Enregistrer l'écusson », « Gérer les assignations »)
+        restent : zone 7d.
+      - **États vides.** `EtatVide` (variante `cadre`, comme `admin/formations`) dans les cartes mobiles d'`admin/users` et
+        d'`admin/etapes` et dans la grille d'`admin/assignations`. Aucun écran ne permet de les produire à la main : un test
+        de rendu par page (liste vide, puis liste non vide sans le message ; vérifiés par mutation).
+      - **`<h1>` du dashboard référent.** `messageDuDashboard` (`referent/dashboard/page.tsx`) rend le titre masqué sur
+        téléphone et le message dans un cadre, pour « aucune étape choisie » et « vous ne suivez pas cette étape ». Trois
+        tests de page (vérifiés par mutation).
+
+      **Défauts repérés, non corrigés** (règle 1). (1) Sur `/progression`, `/formation` et `/profil`, « Mon Progrès (Chef) »
+      reste proposé dans « Changer de vue » : l'entrée n'est masquée que sur `/` (comportement d'avant, gardé et nommé par
+      un test ; `fonctionnalites.md` §0 dit « jamais l'espace où l'on se trouve déjà »). (2) `/unauthorized` n'est
+      référencée nulle part (page jamais atteinte, §3.4 « pas de code mort ») : **à décider avec le mainteneur**, elle est
+      dans la liste des cases de `fonctionnalites.md` §0. (3) Cliquer l'entrée déjà sélectionnée du menu fait vraisemblablement
+      disparaître sa surbrillance (le `Listbox` HeroUI laisse la sélection se vider et le code ne l'interdit pas) : non vérifié
+      sans navigateur connecté, comportement identique avant et après la zone.
+
+      **Fonctions et fichiers restés en avertissement.** `EtapesClientPage` (173), `EtapeDetailClientPage` (189) et
+      `UsersClientPage` (163) : pages d'admin de la sous-zone 7d, qui reçoit aussi leurs tableaux.
+
+      **`npm run check`.** `tsc` OK ; ESLint **0 erreur et 34 avertissements** (38 au départ : les quatre de `ContextSwitcher`
+      et de `sidebar.tsx` ont disparu, aucun nouveau) ; Knip **0** ; Vitest **1291 verts**, dont les 5 tests d'intégration
+      (1246 au départ) ; `next build` OK.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, comportement de `ContextSwitcher` et de la sélection
+      équivalent à `HEAD` (comparé fichier par fichier) ; deux MOYEN, traités.** (1) L'invariant « une seule balise `<main>` »
+      n'était verrouillé par rien : `app/balise-main.test.ts`. (2) `sectionsDuMenu` n'avait pas de test et les deux filtres
+      (espace courant, étape courante) étaient écrits dans le JSX : `sansEspaceCourant` et `sansEtapeCourante` dans
+      `lib/vue.ts`, `sections-du-menu.test.ts`. MINEUR **corrigés** : `cleDeLEntreeActive` perd son repli `"dashboard"`
+      (jamais atteint avec les vraies vues) et son test du repli « referent » tourne sur les vraies entrées de
+      `referentSidebarItems` (une fixture à la main n'aurait pas cassé au renommage de la clé) ; `defaultSelectedKey` →
+      `cleActive` et noms d'état alignés ; règles CSS mortes retirées ; `CompteursEncadrement` n'est plus exporté ;
+      `ErreurPage` testé ; le test du bouton de `/admin/etapes` ne prétend plus verrouiller les trois pages ;
+      `sectionsDuMenu.tsx` renommé en `sections-du-menu.tsx` (kebab-case, §5) ; quatre inexactitudes de
+      `fonctionnalites.md` (cases « (après) » distinguées des cases « avant », « Ce qui change » complété par la forme,
+      l'icône et le texte du bouton « Ajouter un objectif » et le cadre du message du dashboard référent, clic sur l'entrée
+      déjà sélectionnée, §0 nuancé). **Laissés, avec leur raison.** Les `href` de `ESPACES` (`navigation-par-role.ts`)
+      répètent ceux de `config/navigation.ts` : héritage de `HEAD` (le même texte vivait dans `ContextSwitcher`), des
+      constantes `ROUTE_…` partagées sont à décider avec la passe du guide en 7e. `IconesContexte.tsx` garde deux icônes sous
+      un nom qui ne les distingue pas (déplacées telles quelles). Le test « bouton de création » ne couvre que
+      `/admin/etapes` : le style commun des trois boutons tient à `color="accent"` et à la case manuelle.
+      `/unauthorized` : décision au mainteneur (la supprimer avec sa case de §0, ou la passer par `EcranMessage`).
+      **Règles de guide proposées pour la passe de regroupement (7e).** (a) §3.2 : une prop `default…` est une valeur
+      initiale, une valeur resynchronisée à chaque changement s'appelle `cle…` ou `courant…`. (b) §4 : les adresses de
+      destination d'un menu sont des constantes de `config/navigation.ts`, pas des chaînes retapées dans `lib/`.
+      *Appliquée* : §5 « Pages », une seule balise `<main>`, verrouillée par un test.
 - [ ] **7d** — Grosses modales et tableaux
 - [ ] **7e** — Renommages et clôture
       - [ ] Règle de guide (a), reportée de 7b : §5 « Tests », un module issu d'un éclatement emporte tous ses tests

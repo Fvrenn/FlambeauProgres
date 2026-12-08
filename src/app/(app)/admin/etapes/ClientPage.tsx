@@ -16,6 +16,7 @@ import {
   Button,
   Card,
   CardBody,
+  EtatVide,
   PageEntete,
   PageEnveloppe,
 } from "@/components/ui";
@@ -109,7 +110,7 @@ export default function EtapesClientPage({ etapes }: EtapesClientPageProps) {
       <PageEntete
         action={
           <Button
-            color="primary"
+            color="accent"
             endIcon="solar:add-circle-linear"
             onClick={modale.creer}
           >
@@ -129,6 +130,9 @@ export default function EtapesClientPage({ etapes }: EtapesClientPageProps) {
       </div>
 
       <div className="flex flex-col gap-3 sm:hidden">
+        {etapes.length === 0 && (
+          <EtatVide message="Aucune étape pour le moment." variante="cadre" />
+        )}
         {etapes.map((etape) => (
           <Card
             key={etape.id}

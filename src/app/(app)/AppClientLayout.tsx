@@ -1,6 +1,5 @@
 "use client";
 
-import type { SessionUser } from "@/types";
 import type { Vue } from "@/lib/vue";
 
 import React from "react";
@@ -15,7 +14,11 @@ import { SidebarContent } from "@/components/application/sidebar/SidebarContent"
 import { RafraichirALaNavigation } from "@/components/application/rafraichissement/RafraichirALaNavigation";
 import { SidebarDrawer } from "@/components/application/sidebar/SidebarDrawer";
 import { MobileNavbar } from "@/components/application/sidebar/MobileNavbar";
-import { COOKIE_DERNIERE_VUE, vueDepuisChemin } from "@/lib/vue";
+import {
+  COOKIE_DERNIERE_VUE,
+  cleDeLEntreeActive,
+  vueDepuisChemin,
+} from "@/lib/vue";
 
 const UN_AN_EN_SECONDES = 60 * 60 * 24 * 365;
 
@@ -28,20 +31,24 @@ const SIDEBARS_FIXES = [
   { key: "complete", className: "lg:flex w-60 xl:w-72", isCompact: false },
 ];
 
-type AppClientLayoutProps = {
+type AppClientLayoutProps = Pick<
+  React.ComponentProps<typeof SidebarContent>,
+  "compte" | "espaces" | "etapesSuivies"
+> & {
   children: React.ReactNode;
-  user: SessionUser;
   sidebars: Record<Vue, SidebarItem[]>;
   vueMemorisee: Vue;
   mainClassName?: string;
   sidebarClassName?: string;
-  navItemClassNames?: SidebarNavItemClassNames;
+  navItemClassNames: SidebarNavItemClassNames;
   contextSwitcherClassName?: string;
 };
 
 export default function AppClientLayout({
   children,
-  user,
+  compte,
+  espaces,
+  etapesSuivies,
   sidebars,
   vueMemorisee,
   mainClassName,
@@ -61,39 +68,16 @@ export default function AppClientLayout({
   const sidebarSurfaceClasses =
     sidebarClassName ?? "bg-background border-r-small border-divider";
 
-  const activeItem = React.useMemo(() => {
-    const findMatch = (items: SidebarItem[]): string | undefined => {
-      for (const item of items) {
-        if (
-          item.href &&
-          (pathname === item.href || pathname.startsWith(`${item.href}/`))
-        ) {
-          return item.key;
-        }
-        if (item.items) {
-          const nestedMatch = findMatch(item.items);
-
-          if (nestedMatch) return nestedMatch;
-        }
-      }
-
-      return undefined;
-    };
-
-    return findMatch(sidebarItems);
-  }, [pathname, sidebarItems]);
-
-  const defaultSelectedKey =
-    activeItem || pathname.split("/")[1] || "dashboard";
-
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
 
   const contenuSidebar = {
+    compte,
     contextSwitcherClassName,
-    defaultSelectedKey,
+    cleActive: cleDeLEntreeActive(sidebarItems, pathname),
+    espaces,
+    etapesSuivies,
     navItemClassNames,
     sidebarItems,
-    user,
   };
 
   React.useEffect(() => {

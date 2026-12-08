@@ -9,7 +9,7 @@ import AssignationModal from "./_components/AssignationModal";
 
 import { Icon } from "@/lib/icons";
 import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
-import { Avatar, PageEntete, PageEnveloppe } from "@/components/ui";
+import { Avatar, EtatVide, PageEntete, PageEnveloppe } from "@/components/ui";
 
 type AssignationsClientPageProps = {
   etapes: AdminEtapeWithReferents[];
@@ -43,6 +43,13 @@ export default function AssignationsClientPage({
           s&apos;attribuent dans la page Utilisateurs.
         </p>
       </div>
+
+      {etapes.length === 0 && (
+        <EtatVide
+          message="Aucune étape à assigner pour le moment."
+          variante="cadre"
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {etapes.map((etape) => (

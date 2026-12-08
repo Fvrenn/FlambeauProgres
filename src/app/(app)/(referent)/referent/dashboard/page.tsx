@@ -1,12 +1,19 @@
 import type { JustificationSuivie } from "@/types";
 
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
-import { EtatVide } from "@/components/ui";
+import {
+  CLASSES_MASQUE_SUR_MOBILE,
+  EtatVide,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 import { exigerRole } from "@/lib/auth-guards";
 import { buildJustificationAvecDroits } from "@/lib/justification";
 import { ROLES_ENCADRANT } from "@/lib/roles";
 import { droitsSurEtapeDeType } from "@/services/acces.service";
 import { ReferentService } from "@/services/referent.service";
+
+const TITRE_DASHBOARD = "Dashboard Référent";
 
 type ReferentDashboardPageProps = {
   searchParams: Promise<{
@@ -24,15 +31,15 @@ export default async function ReferentDashboardPage({
   const targetJustificationId = params.justification;
 
   if (!etapeId) {
-    return (
-      <EtatVide message="Veuillez sélectionner une étape dans le menu de gauche pour commencer." />
+    return messageDuDashboard(
+      "Veuillez sélectionner une étape dans le menu de gauche pour commencer.",
     );
   }
 
   const droits = await droitsSurEtapeDeType(user, etapeId, "ETAPE2");
 
   if (!droits.peutOuvrir) {
-    return <EtatVide message="Vous ne suivez pas cette étape." />;
+    return messageDuDashboard("Vous ne suivez pas cette étape.");
   }
 
   const avecDroits = (justificationSuivie: JustificationSuivie) =>
@@ -65,8 +72,20 @@ export default async function ReferentDashboardPage({
       }
       justificationsAValider={justificationsAValider.map(avecDroits)}
       justificationsEnAttente={justificationsEnAttente.map(avecDroits)}
-      titre="Dashboard Référent"
+      titre={TITRE_DASHBOARD}
       viewer={{ id: user.id, name: user.name, image: user.image ?? null }}
     />
+  );
+}
+
+function messageDuDashboard(message: string) {
+  return (
+    <PageEnveloppe>
+      <PageEntete
+        className={CLASSES_MASQUE_SUR_MOBILE}
+        titre={TITRE_DASHBOARD}
+      />
+      <EtatVide message={message} variante="cadre" />
+    </PageEnveloppe>
   );
 }

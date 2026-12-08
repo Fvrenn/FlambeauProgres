@@ -1,4 +1,4 @@
-import type { SessionUser } from "@/types";
+import type { ComponentProps } from "react";
 
 import { ScrollShadow, Spacer, cn } from "@heroui/react";
 import Image from "next/image";
@@ -10,20 +10,24 @@ import { BugReportNavLink } from "./BugReportNavLink";
 import { siteConfig } from "@/config/site";
 import { BUG_REPORT_NAV_ITEM } from "@/config/navigation";
 
-type SidebarContentProps = {
-  user: SessionUser;
+type SidebarContentProps = Pick<
+  ComponentProps<typeof ContextSwitcher>,
+  "compte" | "espaces" | "etapesSuivies"
+> & {
   sidebarItems: SidebarItem[];
-  defaultSelectedKey: string;
+  cleActive: string;
   isCompact?: boolean;
   onItemSelect?: (key: string) => void;
-  navItemClassNames?: SidebarNavItemClassNames;
+  navItemClassNames: SidebarNavItemClassNames;
   contextSwitcherClassName?: string;
 };
 
 export const SidebarContent = ({
-  user,
+  compte,
+  espaces,
+  etapesSuivies,
   sidebarItems,
-  defaultSelectedKey,
+  cleActive,
   isCompact,
   onItemSelect,
   navItemClassNames,
@@ -55,16 +59,18 @@ export const SidebarContent = ({
       <Spacer y={8} />
 
       <ContextSwitcher
+        compte={compte}
+        espaces={espaces}
+        etapesSuivies={etapesSuivies}
         isCompact={isCompact}
         triggerClassName={contextSwitcherClassName}
-        user={user}
       />
 
       <ScrollShadow
         className={`-mr-6 h-full max-h-full py-6 pr-6 ${isCompact ? "w-full" : ""}`}
       >
         <Sidebar
-          defaultSelectedKey={defaultSelectedKey}
+          cleActive={cleActive}
           isCompact={isCompact}
           items={sidebarItems}
           navItemClassNames={navItemClassNames}

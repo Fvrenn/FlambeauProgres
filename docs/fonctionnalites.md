@@ -32,7 +32,8 @@ Il n'y a pas de compte propre à l'app : la session vient du WordPress de la pla
       (`config/navigation.ts`).
 - [ ] Sur mobile, le menu s'ouvre et se ferme (`MobileNavbar`, `SidebarDrawer`).
 - [ ] « Changer de vue » (`ContextSwitcher`) ne propose que les espaces auxquels le rôle a droit, et
-      jamais l'espace où l'on se trouve déjà.
+      jamais l'espace où l'on se trouve déjà (exception connue : « Mon Progrès (Chef) » n'est masqué que sur `/`, il
+      reste proposé sur `/progression`, `/formation` et `/profil`, voir la zone 7c, §6).
 - [ ] Le lien « Remonter un bug » est présent dans le menu.
 - [ ] La version de l'app affichée correspond à celle du `package.json`.
 - [ ] **Compte reconnu à la connexion** (zone 6, ADR-0008) : changer son prénom, son nom ou son groupe sur la
@@ -500,6 +501,157 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ## 6. Transverse — à vérifier sur au moins deux rôles
 
+- [ ] **Zone 7c (08/12/2026)** — barre latérale et enveloppe. **Les cases décrivent l'écran d'AVANT la zone, que le
+      refacto doit reproduire à l'identique**, sauf celles marquées **(après)**, qui décrivent l'écran voulu pour les
+      quatre changements du bloc « Ce qui change » en fin de liste (une balise `<main>` unique, les trois boutons
+      « Nouveau », le titre du tableau de bord référent, les états vides). Toute autre différence est une régression à
+      signaler.
+
+  **Comptes à prévoir** : **A** `CHEF` ; **B** `REFERENT` assigné à au moins deux Étapes 2 (dont une avec écusson, une
+  sans) ; **C** `REFERENT` sans aucune assignation ; **D** `COMMISSION_FORMATION` ; **E** `COORDINATEUR_NATIONAL` ;
+  **F** `ADMIN`. **Largeurs** (outils de développement, mode appareil) : **mobile** < 768 px (barre du haut et tiroir),
+  **compacte** 768 à 1023 px (colonne d'icônes), **complète** ≥ 1024 px.
+
+  - [ ] **Menu latéral, entrées par rôle** (largeur complète ; après chaque ligne, cliquer chaque entrée : elle ouvre sa
+        page et devient l'entrée sélectionnée)
+    - [ ] **A**, sur `/` : « Tableau de bord » (sélectionnée), « Progression », « Formation ». Aucun compteur.
+    - [ ] **B**, après avoir choisi une étape dans « Étapes suivies » : « Justifications à valider » (son lien porte
+          `?etapeId=` de la **première** étape suivie) et « Suivi ». Rien d'autre.
+    - [ ] **C**, sur `/referent/dashboard` tapé à la main : les mêmes deux entrées, le lien de « Justifications à
+          valider » n'a pas d'`etapeId`.
+    - [ ] **D**, sur `/commission/evaluations` : « Évaluations » avec une pastille orange portant le nombre d'évaluations
+          à faire (pas de pastille quand il vaut 0) et « Suivi ».
+    - [ ] **E**, sur `/coordination/validations` : « Validations » avec sa pastille (même règle) et « Suivi ».
+    - [ ] **F**, sur `/commission/evaluations` puis `/coordination/validations` : les mêmes entrées et les mêmes
+          pastilles que D et E (les deux espaces s'ouvrent à l'admin).
+    - [ ] **F** et **D**, sur `/admin/dashboard` : cinq entrées, « Tableau de bord », « Utilisateurs », « Etapes »,
+          « Assignations », « Formation ». **E**, sur `/admin/dashboard` : **une seule** entrée, « Tableau de bord »
+          (ADR-0005 ligne 26).
+    - [ ] **A**, **B**, **C** : taper `/admin/users` renvoie vers `/` ; le menu admin ne s'affiche jamais.
+  - [ ] **Menu latéral, entrée sélectionnée selon la page**
+    - [ ] **B**, `/referent/dashboard?etapeId=<la deuxième étape>` : « Justifications à valider » est sélectionnée (le
+          lien porte l'`etapeId` de la première étape, la sélection ne tient qu'au premier segment de l'adresse).
+    - [ ] **B**, `/referent/suivi` : « Suivi » est sélectionnée.
+    - [ ] **B**, `/referent/revision?…` (ouverte depuis « Voir son étape ») : « Justifications à valider » reste
+          sélectionnée.
+    - [ ] **D**, `/commission/dossier?…` et **E**, `/coordination/dossier?…` : **aucune** entrée n'est sélectionnée.
+    - [ ] **F**, `/admin/etapes/<id>` : « Etapes » est sélectionnée.
+    - [ ] **A**, `/profil` : aucune entrée du menu n'est sélectionnée (le menu affiché est celui de la dernière vue,
+          voir plus bas) ; `/signaler-un-bug` : aucune entrée non plus, le bouton orange « Remonter un bug » est plein.
+    - [ ] **Clic** : une entrée **autre que la sélectionnée** se met en surbrillance **tout de suite**, avant la fin du
+          chargement de la page, puis y reste. (Cliquer l'entrée déjà sélectionnée : sa surbrillance disparaît
+          vraisemblablement, comme avant la zone ; non vérifié sans navigateur connecté, ne pas le compter comme une
+          régression.)
+  - [ ] **Sélecteur d'espace (bouton nom + espace, en haut du menu) : le texte sous le nom, par page** — **A** sur `/`,
+        `/progression`, `/formation`, `/profil`, `/signaler-un-bug` : « Mon Progrès (Chef) » ; **F** sur `/admin/*` :
+        « Interface Admin » ; sur `/commission/*` : « Commission Formation » ; sur `/coordination/*` : « Coordination
+        nationale » ; **B** sur `/referent/dashboard?etapeId=<étape suivie>` : « Référent : <nom de l'étape> » et, si
+        l'étape a un écusson, l'écusson remplace l'avatar dans le bouton ; **B** sur `/referent/suivi` ou
+        `/referent/dashboard` sans `etapeId` : « Interface Référent » avec l'avatar. **F** sur `/profil` après être passé
+        par `/admin/users` : « Mon Progrès (Chef) » (le texte suit la page, le menu latéral suit la dernière vue).
+  - [ ] **Sélecteur d'espace, section « Changer de vue », par rôle et par page** (ouvrir le menu, lire les entrées dans
+        cet ordre : Mon Progrès, Commission, Coordination, Admin)
+    - [ ] **A** sur `/` : **pas de section « Changer de vue »** ; il ne reste que « Compte » (Profil, Déconnexion).
+    - [ ] **A** sur `/progression` ou `/formation` ou `/profil` : « Mon Progrès (Chef) » (« Accéder à votre
+          progression ») est proposé et mène à `/`. *Comportement actuel conservé : l'entrée n'est masquée que sur `/`
+          exactement ; sur `/progression` on est pourtant dans l'espace Chef (défaut repéré, non corrigé en 7c).*
+    - [ ] **B** et **C** sur `/progression` : « Mon Progrès (Chef) » seul. Jamais « Commission », « Coordination »,
+          « Admin ».
+    - [ ] **D** sur `/progression` : Mon Progrès, **Commission Formation** (« Évaluer l'Étape 3 », mène à
+          `/commission/evaluations`), **Interface Admin** (« Administrer la plateforme », mène à `/admin/dashboard`).
+          Pas de « Coordination nationale ».
+    - [ ] **E** sur `/progression` : Mon Progrès, **Coordination nationale** (« Valider l'Étape 3 », mène à
+          `/coordination/validations`), Interface Admin. Pas de « Commission Formation ».
+    - [ ] **F** sur `/progression` : les quatre entrées. Sur `/commission/*` l'entrée « Commission Formation » disparaît,
+          sur `/coordination/*` « Coordination nationale » disparaît, sur `/admin/*` « Interface Admin » disparaît ; les
+          trois autres restent.
+    - [ ] **D** sur `/commission/*` : Mon Progrès et Interface Admin seulement ; **E** sur `/coordination/*` : Mon
+          Progrès et Interface Admin seulement.
+  - [ ] **Sélecteur d'espace, section « Étapes suivies »**
+    - [ ] **A** : jamais de section « Étapes suivies ».
+    - [ ] **B** sur `/` : la section liste ses étapes (écusson 24 px, ou une icône de repli sans écusson) ; un clic ouvre
+          `/referent/dashboard?etapeId=<id>` et le menu latéral passe à « Justifications à valider » / « Suivi ».
+    - [ ] **B** sur `/referent/dashboard?etapeId=<A>` : la section liste ses étapes **sauf A** (l'étape courante n'est
+          jamais proposée) ; la section disparaît s'il ne suit que cette étape.
+    - [ ] **C** : jamais de section « Étapes suivies ».
+    - [ ] **D** ou **E** assigné à une Étape 2 (ADR-0005) : la section liste cette étape et elle seule.
+    - [ ] **F** : la section liste **toutes** les Étapes 2, dans l'ordre des étapes, jamais une Étape 3 ni un Jalon
+          (ADR-0001).
+  - [ ] **Sélecteur d'espace, section « Compte » (tous les rôles)** : « Profil » ouvre `/profil` ; « Déconnexion »
+        (en rouge) termine la session et renvoie vers la connexion WordPress.
+  - [ ] **Sélecteur d'espace, ouverture et fermeture** : le menu s'ouvre au clic, se ferme au clic ailleurs et à Échap
+        **avec son animation de sortie** (il ne disparaît pas d'un coup) ; l'ouvrir de nouveau juste après la fermeture
+        fonctionne ; passer d'une entrée à l'autre au clavier (flèches, Entrée) fonctionne.
+  - [ ] **Largeurs**
+    - [ ] **Complète** (≥ 1024 px, **F**) : logo et « Flambeaux Progrès », sélecteur (avatar, nom, texte d'espace, double
+          flèche), entrées avec icône et titre, pastilles, bouton orange « Remonter un bug » avec son texte, pied de
+          page « Développé par … - v<version> » (version du `package.json`).
+    - [ ] **Compacte** (768 à 1023 px, **F**) : colonne étroite, logo seul, sélecteur réduit à l'avatar rond (l'écusson
+          de l'étape sur `/referent/dashboard?etapeId=…`), entrées réduites à leur icône avec une **info-bulle à droite**
+          qui donne le titre, **aucune pastille**, bouton « Remonter un bug » réduit à l'icône avec info-bulle, pied de
+          page « v<version> ». Le menu du sélecteur s'ouvre **à droite** du bouton.
+    - [ ] **Mobile** (< 768 px, **F**) : barre du haut (bouton menu, logo, nom) ; le bouton ouvre le tiroir (même contenu
+          que la largeur complète, avec les pastilles) qui glisse depuis la gauche. Il se ferme par la croix, par un clic
+          sur le fond assombri, en choisissant une entrée du menu et en cliquant « Remonter un bug ». Choisir un espace
+          ou une étape dans le sélecteur **laisse le tiroir ouvert** (comportement actuel, inchangé).
+    - [ ] Passer de la largeur complète à compacte puis à mobile en redimensionnant la fenêtre ne perd ni la sélection
+          ni l'entrée mise en surbrillance.
+  - [ ] **Vue mémorisée** (`derniere-vue`, **F**)
+    - [ ] Ouvrir `/admin/users`, puis « Profil » dans le sélecteur : sur `/profil` le menu latéral reste le menu admin
+          (cinq entrées) ; recharger (F5) : il l'est toujours.
+    - [ ] Ouvrir `/` puis `/profil` : le menu est celui du chef. Même chose pour `/commission/evaluations` puis
+          `/profil` (menu de la commission) et `/signaler-un-bug`.
+    - [ ] Un compte sans cookie `derniere-vue` (navigation privée) sur `/profil` : menu du chef.
+    - [ ] **A** : dans les outils de développement, forcer le cookie `derniere-vue=admin`, recharger `/profil` : le menu
+          reste celui du chef (trois entrées), jamais celui de l'admin.
+  - [ ] **Écrans pleins et enveloppe**
+    - [ ] **(après)** **Une seule balise `<main>`** par page : dans la console, `document.querySelectorAll("main").length` renvoie
+          **1** sur une page de l'app (`/`, `/progression`, `/admin/users`, `/referent/suivi`), sur « Page
+          introuvable » et sur `/non-membre` (avant la zone : 2 sur une page de l'app).
+    - [ ] **Page introuvable** (`/une-page-qui-nexiste-pas`, connecté) : écran plein sur fond du tableau de bord, « 404 »
+          en gris, titre « Page introuvable », phrase d'explication, bouton arrondi « Retour au tableau de bord » vers
+          `/`. Mêmes position, tailles et couleurs qu'avant.
+    - [ ] **Non-membre** (`/non-membre`) : même écran plein, titre « Accès réservé aux membres de la plateforme »,
+          explication, bouton « Se déconnecter ». Mêmes position, tailles et couleurs qu'avant.
+    - [ ] **Erreur en plein écran** (arrêter la base, recharger une page : l'erreur vient du layout, §6 « Page en
+          erreur ») : « Une erreur est survenue », « Réessayer », sur fond du tableau de bord, **sans** barre latérale ;
+          une fois la base relancée, « Réessayer » recharge la page.
+    - [ ] **Erreur dans une page** (ajouter `throw new Error("test")` au début de `progression/page.tsx`) : le message
+          s'affiche **dans la zone de contenu**, barre latérale conservée ; « Réessayer » recharge ; retirer la ligne.
+    - [ ] La barre latérale et la zone de contenu gardent leurs dimensions : pas de double barre de défilement, la zone
+          de contenu défile seule, le menu reste fixe, à toutes les largeurs.
+  - [ ] **(après)** **Boutons « Nouveau » (admin)** — **F**, puis **D** pour les trois pages
+    - [ ] `/admin/formations` : « Nouvelle formation » (icône « + » à droite), `/admin/etapes` : « Nouvelle Étape »,
+          `/admin/etapes/<id>` : « Ajouter un objectif » (au-dessus de la liste d'objectifs). **Les trois boutons ont le
+          même aspect** : même forme arrondie, même hauteur, même vert foncé, même vert plus clair au survol, texte blanc.
+    - [ ] Chaque bouton ouvre toujours son formulaire **vide** (§6 « Modales d'admin ») ; au clavier, Tab le met au point
+          et un anneau de focus s'affiche.
+    - [ ] « Enregistrer l'écusson » (`/admin/etapes/<id>`) et « Gérer les assignations » (`/admin/assignations`) ne
+          changent pas (zone 7d).
+  - [ ] **États vides des pages d'admin** — aucun écran ne permet de les produire à la main (l'admin est toujours dans la
+        liste des utilisateurs, aucune Étape ne se supprime, la grille d'assignations ne contient que des Étapes 2) :
+        **prouvés par des tests de rendu** (`npm test`), pas par une manipulation. À la main, vérifier seulement que les
+        listes **non vides** s'affichent comme avant : cartes de `/admin/users` et de `/admin/etapes` à moins de 640 px
+        (un clic sur une carte ouvre la fenêtre de modification, « Gérer » ouvre la fiche), grille de
+        `/admin/assignations` (« Référents assignés », « Aucun référent assigné » sur une étape sans référent).
+  - [ ] **(après)** **Titre du tableau de bord référent quand il n'affiche qu'un message** (zone 2, `<h1>`)
+    - [ ] **C** clique « Justifications à valider » (adresse `/referent/dashboard` sans `etapeId`) : le titre « Dashboard
+          Référent » s'affiche, avec le message « Veuillez sélectionner une étape dans le menu de gauche pour commencer. »
+          dans un cadre en pointillés dessous (avant la zone : le message seul, centré, sans titre).
+    - [ ] **B** ouvre `/referent/dashboard?etapeId=<une étape qu'il ne suit pas>` : le titre s'affiche avec « Vous ne suivez
+          pas cette étape. ». Même résultat avec un `etapeId` inventé.
+    - [ ] Sur ces deux écrans, **un seul `<h1>`** dans la page ; il est le même que celui du tableau de bord complet. Sous
+          768 px il est masqué à l'écran (un lecteur d'écran le lit), à partir de 768 px il est visible.
+    - [ ] **B** sur `/referent/dashboard?etapeId=<étape suivie>` (tableau de bord complet) : titre, description, tuiles,
+          onglets et listes identiques à avant.
+  - [ ] **Ce qui change à l'écran dans cette zone (tout le reste doit être identique)** : (1) le titre « Dashboard
+        Référent » apparaît quand la page n'affiche qu'un message, et ce message passe dans un cadre en pointillés sous le
+        titre (il était centré dans la page, sans titre) ; (2) les trois boutons « Nouveau » ont le même style
+        (« Nouvelle Étape » passe du jaune au vert foncé ; « Ajouter un objectif » passe d'un rectangle à bords peu
+        arrondis, icône à gauche, texte de 13 px en gras, à la forme arrondie des deux autres, icône à droite, texte de
+        14 px, un peu plus haut) ; (3) les trois listes d'admin ont un état vide (invisible à la
+        main) ; (4) une page n'a plus qu'une balise `<main>` (invisible).
+
 - [ ] **Zone 7b (03/12/2026)** — services découpés, aucune règle ne change : une passe légère, le filet de tests couvre
       le détail.
   - [ ] **Fil de discussion** (chef puis référent, ou chef puis Commission pour une Étape 3) : le chef envoie un message
@@ -538,8 +690,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         fenêtre de la justification ; si elle est « en attente du chef », l'onglet « En attente du chef » est
         sélectionné ; fermer la fenêtre ne la rouvre pas. Idem sur `/commission/evaluations?justification=…` et
         `/coordination/validations?justification=…` : les trois pages montent le même composant.
-  - [ ] **Barre latérale** (chaque rôle) : les entrées s'affichent, la sélection suit la page, les entrées
-        imbriquées (menu des étapes suivies) se déplient, le mode compact (icônes seules) fonctionne.
+  - [ ] **Barre latérale** (chaque rôle) : les entrées s'affichent, la sélection suit la page, le mode compact (icônes
+        seules) fonctionne ; la section « Étapes suivies » du sélecteur d'espace s'ouvre (détail : zone 7c).
   - [ ] **Formation** : `/formation` (chef) et `/admin/formations` affichent les mêmes cartes qu'avant ; créer, modifier
         et supprimer une carte fonctionne toujours.
   - [ ] **Première connexion** d'un compte neuf : la ligne est créée et la page s'affiche (le chemin normal ; la
