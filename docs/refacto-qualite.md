@@ -2865,8 +2865,11 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       première version de `BUG_REPORT_EMAIL`, n'a jamais été écrite dans le guide (la variable a été retirée). *Refusée* : un
       test qui lit les sources et cherche `useEffect(() => { setX(…) })`, parce que ESLint ne voit pas les composants que le
       compilateur abandonne (un outil de plus) ; l'effet de `sidebar.tsx` est inscrit en 7c et au §1 du guide.
-- [ ] **7b** — Services — code fait le 03/12/2026, **passe manuelle à faire** (cases : `fonctionnalites.md` §6
-      « Zone 7b »)
+- [x] **7b** — Services — code fait le 03/12/2026 ; **passe manuelle faite le 08/12/2026, tout est conforme** (cases :
+      `fonctionnalites.md` §6 « Zone 7b »). Conformes (mainteneur, 08/12/2026) : la pièce jointe, soumettre et retirer,
+      valider puis « Revenir sur la validation » juste après, l'étape validée, la progression plateforme, le suivi et les
+      écussons, l'analyse, l'icône d'étape. Aucune régression. Deux gênes d'ergonomie relevées pendant la passe, **non
+      faites** (comportements identiques à ceux d'avant la 7b) : `docs/ameliorations-ergonomie.md`.
 
       ✅ Fait — **Quoi.** Les sept services de la sous-zone sont découpés selon la politique (B) : plus aucune fonction de
       plus de 60 lignes dans `services/`, `actions/` et `lib/`, plus aucun fichier de service au-dessus de 250 lignes,

@@ -105,5 +105,6 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | `docs/chemise.md` | Chemise 3D : export Blender, optimisation du modèle, génération des aperçus |
 | `docs/evolution-referentiel.md` | Évolution du référentiel avant avril : modifier étapes et objectifs sans perdre le travail des chefs (à décider avec la Commission) |
 | `docs/retours-utilisateurs.md` | Retours utilisateurs d'octobre 2026 : retours en arrière, notifications, chat mobile |
+| `docs/ameliorations-ergonomie.md` | Améliorations d'ergonomie relevées en passe manuelle, à envisager après le refacto (rien n'est décidé) |
 | `docs/rgpd-comptes.md` | Effacement et anonymisation des comptes, risque de cascade (travail futur, rien n'est décidé) |
 | `docs/conflit-email-compte.md` | Procédure de l'administrateur quand l'email d'une personne ne peut pas être mis à jour |
