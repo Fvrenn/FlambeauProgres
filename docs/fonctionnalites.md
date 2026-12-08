@@ -25,7 +25,6 @@ Il n'y a pas de compte propre à l'app : la session vient du WordPress de la pla
 - [ ] Un utilisateur connecté à WordPress mais qui n'est pas membre arrive sur `/non-membre`.
 - [ ] Un utilisateur qui demande une page interdite à son rôle est renvoyé vers `/` (il ne voit
       jamais le contenu).
-- [ ] `/unauthorized` s'affiche correctement.
 - [ ] « Se déconnecter » (`/deconnexion`) termine la session et renvoie vers WordPress.
 - [ ] Une URL inexistante affiche la page « Page introuvable » (`not-found.tsx`).
 - [ ] Le menu latéral n'affiche que les entrées autorisées pour le rôle connecté

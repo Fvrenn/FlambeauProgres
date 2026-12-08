@@ -8,7 +8,6 @@ const BALISE_MAIN = /<main[\s>]|"main"/;
 
 const FICHIERS_QUI_POSENT_UN_MAIN = [
   "app/(app)/AppClientLayout.tsx",
-  "app/unauthorized/page.tsx",
   "components/ui/ecran-message.tsx",
 ];
 
@@ -23,7 +22,7 @@ function fichiersAvecUnMain(): string[] {
 }
 
 describe("une page n'a qu'une balise <main>", () => {
-  it("seuls l'enveloppe de l'app, les écrans pleins et /unauthorized en posent une ; le layout racine n'en pose pas", () => {
+  it("seuls l'enveloppe de l'app et les écrans pleins en posent une ; le layout racine n'en pose pas", () => {
     expect(fichiersAvecUnMain()).toEqual(FICHIERS_QUI_POSENT_UN_MAIN);
   });
 });

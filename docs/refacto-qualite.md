@@ -3045,11 +3045,12 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       - **Une seule balise `<main>`.** Le layout racine n'en pose plus ; `AppClientLayout` garde celle de l'app.
         `components/ui/ecran-message.tsx` (`EcranMessage`, `gabarit` `page` ou `ecran`, + test) remplace les classes
         d'écran plein répétées trois fois : `ErreurPage` le prolonge (son `className` devient un `gabarit`), `not-found.tsx`
-        et `non-membre/page.tsx` l'utilisent. En gabarit `ecran` il est lui-même le `<main>`. `/unauthorized`, qu'aucun code
-        n'atteint, est devenue un `<main>` (sans quoi le retrait du `<main>` racine lui aurait enlevé son repère).
+        et `non-membre/page.tsx` l'utilisent. En gabarit `ecran` il est lui-même le `<main>`. **`/unauthorized` est supprimée**
+        (décision du mainteneur, 08/12/2026) : aucun code ne l'atteignait (`exigerRole` renvoie vers `/`), c'était une page
+        morte (§3.4) ; sa case de `fonctionnalites.md` §0 part avec elle.
         **Verrou** : `app/balise-main.test.ts` lit les sources et échoue si une balise `<main>` apparaît ailleurs que dans
-        `AppClientLayout`, `EcranMessage` et `/unauthorized` (vérifié par mutation : un `<main>` remis dans le layout racine le
-        fait échouer) ; `erreur-page.test.ts` couvre `ErreurPage`.
+        `AppClientLayout` et `EcranMessage` (vérifié par mutation : un `<main>` remis dans le layout racine le fait
+        échouer) ; `erreur-page.test.ts` couvre `ErreurPage`.
       - **Boutons « Nouveau ».** Le `Button` partagé gagne une couleur `accent` (tokens `nav-active` et `nav-hover`, les
         mêmes `#2f4a35` et `#4d634f` que le bouton écrit à la main, avec son test) ; `admin/formations`, `admin/etapes` et
         `admin/etapes/[id]` l'utilisent. **Choix visible** : le vert foncé déjà porté par deux des trois boutons l'emporte
@@ -3065,9 +3066,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
       **Défauts repérés, non corrigés** (règle 1). (1) Sur `/progression`, `/formation` et `/profil`, « Mon Progrès (Chef) »
       reste proposé dans « Changer de vue » : l'entrée n'est masquée que sur `/` (comportement d'avant, gardé et nommé par
-      un test ; `fonctionnalites.md` §0 dit « jamais l'espace où l'on se trouve déjà »). (2) `/unauthorized` n'est
-      référencée nulle part (page jamais atteinte, §3.4 « pas de code mort ») : **à décider avec le mainteneur**, elle est
-      dans la liste des cases de `fonctionnalites.md` §0. (3) Cliquer l'entrée déjà sélectionnée du menu fait vraisemblablement
+      un test ; `fonctionnalites.md` §0 dit « jamais l'espace où l'on se trouve déjà »). (2) `/unauthorized` n'était
+      référencée nulle part (page jamais atteinte, §3.4) : **supprimée** sur décision du mainteneur, avec sa case. (3) Cliquer l'entrée déjà sélectionnée du menu fait vraisemblablement
       disparaître sa surbrillance (le `Listbox` HeroUI laisse la sélection se vider et le code ne l'interdit pas) : non vérifié
       sans navigateur connecté, comportement identique avant et après la zone.
 
@@ -3095,7 +3095,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       constantes `ROUTE_…` partagées sont à décider avec la passe du guide en 7e. `IconesContexte.tsx` garde deux icônes sous
       un nom qui ne les distingue pas (déplacées telles quelles). Le test « bouton de création » ne couvre que
       `/admin/etapes` : le style commun des trois boutons tient à `color="accent"` et à la case manuelle.
-      `/unauthorized` : décision au mainteneur (la supprimer avec sa case de §0, ou la passer par `EcranMessage`).
+      **Décisions du mainteneur, 08/12/2026** : `/unauthorized` supprimée avec sa case de §0 ; le vert des boutons
+      « Nouveau » est validé.
       **Règles de guide proposées pour la passe de regroupement (7e).** (a) §3.2 : une prop `default…` est une valeur
       initiale, une valeur resynchronisée à chaque changement s'appelle `cle…` ou `courant…`. (b) §4 : les adresses de
       destination d'un menu sont des constantes de `config/navigation.ts`, pas des chaînes retapées dans `lib/`.
