@@ -144,6 +144,12 @@ pendant une série de tests.
   validations, messages, suppressions, changements de rôle.
 - **Jamais le compte réel d'un membre.** Les trois comptes sont des comptes de test, créés pour cet usage. Un fichier
   capturé avec un vrai compte donnerait à tout outil qui le lit la session de cette personne.
+- **Écart connu (08/12/2026) : `playwright-admin` utilise le compte réel du mainteneur**, administrateur dans l'app.
+  Accepté provisoirement par le mainteneur, en connaissance de cause. Conséquences : `.auth/admin.json` donne la session
+  de cette personne à qui le lit, et les captures et les relevés montrent ses données (ses propres justifications dans
+  les files de la Commission, par exemple). **Solution prévue** : demander à l'administrateur de la plateforme un compte
+  de test, le passer `ADMIN` dans l'app (`/admin/users`), puis recapturer `.auth/admin.json` (§3, la commande de ce
+  compte seulement) et relancer l'instance (§5). Cet écart se retire de cette liste à ce moment-là.
 - **Les fichiers de `.auth/` sont des secrets** : jamais commités (vérifier avec `git check-ignore`), jamais collés dans un
   message ou une issue, jamais lus ni affichés par Claude. Les captures d'écran de `.playwright-mcp/` peuvent montrer des
   noms et des messages de la base de dev : ignorées par git aussi.

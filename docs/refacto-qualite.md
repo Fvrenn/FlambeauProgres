@@ -3009,8 +3009,10 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       de vie écrit à la main ; un refus partagé entre services est une constante de `lib/justification.ts`. Le §1 du guide
       (fichiers de référence) et les noms (`referentName`, `validateRealisation` côté action) restent à la sous-zone 7e.
       Les journaux `docs/nettoyage-code.md` et `docs/retours-utilisateurs.md` gardent les anciens noms (phases terminées).
-- [ ] **7c** — Barre latérale et enveloppe — code fait le 08/12/2026, **passe manuelle à faire** (cases :
-      `fonctionnalites.md` §6 « Zone 7c », écrites **avant** le code, d'après l'écran d'avant la zone)
+- [x] **7c** — Barre latérale et enveloppe — code fait le 08/12/2026 ; **passe manuelle faite le 08/12/2026, validée par
+      le mainteneur, aucune régression** (cases : `fonctionnalites.md` §6 « Zone 7c », écrites **avant** le code,
+      d'après l'écran d'avant la zone ; un énoncé corrigé et un ajout à « Ce qui change » après la passe). Cas non
+      vérifiés : §4 « Zone 7c ».
 
       ✅ Fait — **Quoi.** Plus aucun rôle n'est lu dans le navigateur pour choisir les espaces proposés (§3.4) ; la barre
       latérale perd le code d'imbrication que personne n'alimentait, son `forwardRef`, son `delete item.href` et son effet ;
@@ -3039,7 +3041,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
         `hideEndContent`, `iconClassName`, `...props`) sont supprimés, pas réécrits. `SidebarItem` n'a plus que `key`,
         `title`, `icon`, `href` et `compteur`. **L'effet qui recopiait `defaultSelectedKey` dans un état disparaît** : la
         sélection se recale **pendant le rendu** quand la clé suivie change (comme `derniereVue` d'`AppClientLayout`), ce qui
-        garde la surbrillance immédiate au clic sans `key` ni effet. Les handlers du `Listbox` sont les mêmes qu'avant. La prop
+        garde le comportement d'avant au clic (la sélection ne change qu'à l'arrivée de la page, mesuré avant et après à la
+        passe manuelle) sans `key` ni effet. Les handlers du `Listbox` sont les mêmes qu'avant. La prop
         `defaultSelectedKey` devient `cleActive` (ce n'est plus une valeur initiale mais la clé courante) ; les deux règles
         CSS de `sidebar.css` qui visaient la flèche des sous-menus sont retirées, celle de l'info-bulle ouverte reste.
       - **Une seule balise `<main>`.** Le layout racine n'en pose plus ; `AppClientLayout` garde celle de l'app.
@@ -3055,7 +3058,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
         mêmes `#2f4a35` et `#4d634f` que le bouton écrit à la main, avec son test) ; `admin/formations`, `admin/etapes` et
         `admin/etapes/[id]` l'utilisent. **Choix visible** : le vert foncé déjà porté par deux des trois boutons l'emporte
         sur le jaune de « Nouvelle Étape » ; « Ajouter un objectif » perd ses bords peu arrondis et son survol écrit en
-        JavaScript. Les autres boutons à couleur en dur de ces pages (« Enregistrer l'écusson », « Gérer les assignations »)
+        JavaScript ; l'anneau de focus de « Nouvelle formation » passe du vert succès au vert foncé commun (constaté à la
+        passe manuelle, accepté par le mainteneur le 08/12/2026). Les autres boutons à couleur en dur de ces pages (« Enregistrer l'écusson », « Gérer les assignations »)
         restent : zone 7d.
       - **États vides.** `EtatVide` (variante `cadre`, comme `admin/formations`) dans les cartes mobiles d'`admin/users` et
         d'`admin/etapes` et dans la grille d'`admin/assignations`. Aucun écran ne permet de les produire à la main : un test
@@ -3097,6 +3101,19 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       `/admin/etapes` : le style commun des trois boutons tient à `color="accent"` et à la case manuelle.
       **Décisions du mainteneur, 08/12/2026** : `/unauthorized` supprimée avec sa case de §0 ; le vert des boutons
       « Nouveau » est validé.
+      **Passe manuelle faite le 08/12/2026 (trois instances Playwright MCP, `docs/tests-navigateur.md`) : aucune
+      régression, validée par le mainteneur.** Comptes : A (chef) ; B, D et E (l'encadrant, rôles dans l'ordre
+      `REFERENT`, `COMMISSION_FORMATION`, `COORDINATEUR_NATIONAL`, puis rôle d'origine remis ; ses assignations sont
+      identiques au relevé de départ) ; F (admin, aux trois largeurs). Le code d'avant la zone (`bdf23e0`, second serveur
+      de dev) a servi de comparaison pour le clic sur une entrée, le survol et le focus des boutons « Nouveau » et le
+      titre du dashboard référent. **Trouvé et corrigé** : en colonne d'icônes, les entrées du menu n'avaient aucun nom
+      accessible, ni avant ni après la zone (`6233c50` : titre en texte masqué dans `sidebar.tsx`, avec
+      `sidebar.test.ts`). **Trouvé, non corrigé**, même rendu avant la zone (guide §1, « Écarts connus ») : trois autres
+      contrôles icône sans nom (sélecteur d'espace, lien « Remonter un bug », croix du tiroir mobile). **Écrit
+      autrement qu'à l'écran** : la case « Clic » (la sélection suit l'arrivée de la page, pas le clic, avant comme
+      après) et la liste « Ce qui change » (anneau de focus de « Nouvelle formation »), corrigées dans
+      `fonctionnalites.md`. Le titre du dashboard référent est bien masqué sous 768 px et visible à partir de 768 px.
+      **Non vérifié** : §4, « Zone 7c ».
       **Règles de guide proposées pour la passe de regroupement (7e).** (a) §3.2 : une prop `default…` est une valeur
       initiale, une valeur resynchronisée à chaque changement s'appelle `cle…` ou `courant…`. (b) §4 : les adresses de
       destination d'un menu sont des constantes de `config/navigation.ts`, pas des chaînes retapées dans `lib/`.
@@ -3280,3 +3297,24 @@ un compte de chaque rôle, sur la version en ligne quand c'est précisé.
       coordinateur voit les noms, jamais les adresses ni le lien. Non citées par la passe manuelle.
 - [ ] **Zone 6 — migrations en ligne** : `npx prisma migrate deploy` applique les deux migrations dans l'ordre, `migrate
       diff` répond « empty migration », et `users` ne porte que la colonne `emailPlateformeEnConflit` de plus.
+- [ ] **Zone 7c — référent sans aucune assignation** (case **C**) : avec un `REFERENT` qui n'a aucune assignation, le
+      lien « Justifications à valider » n'a pas d'`etapeId`, et il ouvre « Dashboard Référent » avec « Veuillez
+      sélectionner une étape dans le menu de gauche pour commencer. ». Non testé : il aurait fallu retirer les
+      assignations du compte d'encadrement.
+- [ ] **Zone 7c — étape sans écusson** : dans « Étapes suivies » une icône de repli remplace l'écusson, et sur
+      `/referent/dashboard?etapeId=<l'étape>` le bouton du sélecteur garde l'avatar. Non testé : les 12 étapes de la
+      base de développement ont un écusson.
+- [ ] **Zone 7c — `/referent/revision?…`** : « Justifications à valider » reste sélectionnée quand on ouvre un dossier
+      d'Étape 2 depuis « Voir son étape ». Non testé : aucun dossier d'Étape 2 en attente dans la base de développement
+      (l'adresse sans paramètres renvoie vers le dashboard).
+- [ ] **Zone 7c — erreur en plein écran** : arrêter la base, recharger une page : « Une erreur est survenue » et
+      « Réessayer » sur fond du tableau de bord, sans barre latérale ; une fois la base relancée, « Réessayer »
+      recharge la page. Non testé : il faut arrêter MySQL.
+- [ ] **Zone 7c — « Déconnexion »** : le clic termine la session et renvoie vers la connexion WordPress. Non cliqué :
+      se déconnecter peut invalider la connexion capturée (`docs/tests-navigateur.md` §5) ; à faire avec un compte dont on
+      accepte de recapturer la connexion, ou à la main.
+- [ ] **Zone 7c — petits restes de la passe** : cliquer l'entrée déjà sélectionnée du menu (sa surbrillance disparaît-elle ?,
+      identique avant et après la zone d'après le code, jamais vu à l'écran) ; la couleur orange des pastilles ; « Page introuvable » et « Non-membre » : mêmes
+      position, tailles et couleurs qu'avant (textes et fond relevés, pas comparés à l'ancien code, jugement visuel du
+      mainteneur) ; un clic sur « Profil » du sélecteur, juste après l'ouverture du menu, s'est perdu une fois
+      (non reproduit en quatre essais ensuite).

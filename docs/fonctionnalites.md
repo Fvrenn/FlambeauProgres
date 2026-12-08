@@ -537,10 +537,11 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
     - [ ] **F**, `/admin/etapes/<id>` : « Etapes » est sélectionnée.
     - [ ] **A**, `/profil` : aucune entrée du menu n'est sélectionnée (le menu affiché est celui de la dernière vue,
           voir plus bas) ; `/signaler-un-bug` : aucune entrée non plus, le bouton orange « Remonter un bug » est plein.
-    - [ ] **Clic** : une entrée **autre que la sélectionnée** se met en surbrillance **tout de suite**, avant la fin du
-          chargement de la page, puis y reste. (Cliquer l'entrée déjà sélectionnée : sa surbrillance disparaît
-          vraisemblablement, comme avant la zone ; non vérifié sans navigateur connecté, ne pas le compter comme une
-          régression.)
+    - [ ] **Clic** : l'entrée cliquée devient **l'entrée sélectionnée à l'arrivée de la page**, pas avant : pendant le
+          chargement, la sélection reste sur l'ancienne entrée et seules les marques de survol et de focus distinguent
+          l'entrée cliquée (mesuré le 08/12/2026, navigation ralentie, sur le code d'avant la zone et sur le code actuel :
+          même résultat). (Cliquer l'entrée déjà sélectionnée : sa surbrillance disparaît vraisemblablement, comme avant
+          la zone ; non vérifié, ne pas le compter comme une régression.)
   - [ ] **Sélecteur d'espace (bouton nom + espace, en haut du menu) : le texte sous le nom, par page** — **A** sur `/`,
         `/progression`, `/formation`, `/profil`, `/signaler-un-bug` : « Mon Progrès (Chef) » ; **F** sur `/admin/*` :
         « Interface Admin » ; sur `/commission/*` : « Commission Formation » ; sur `/coordination/*` : « Coordination
@@ -648,8 +649,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         titre (il était centré dans la page, sans titre) ; (2) les trois boutons « Nouveau » ont le même style
         (« Nouvelle Étape » passe du jaune au vert foncé ; « Ajouter un objectif » passe d'un rectangle à bords peu
         arrondis, icône à gauche, texte de 13 px en gras, à la forme arrondie des deux autres, icône à droite, texte de
-        14 px, un peu plus haut) ; (3) les trois listes d'admin ont un état vide (invisible à la
-        main) ; (4) une page n'a plus qu'une balise `<main>` (invisible).
+        14 px, un peu plus haut ; l'anneau de focus de « Nouvelle formation » passe du vert succès `rgb(27,196,125)` au
+        vert foncé `rgb(47,74,53)` des deux autres, conséquence de l'uniformisation, accepté par le mainteneur le
+        08/12/2026) ; (3) les trois listes d'admin ont un état vide (invisible à la main) ; (4) une page n'a plus qu'une
+        balise `<main>` (invisible).
 
 - [ ] **Zone 7b (03/12/2026)** — services découpés, aucune règle ne change : une passe légère, le filet de tests couvre
       le détail.
