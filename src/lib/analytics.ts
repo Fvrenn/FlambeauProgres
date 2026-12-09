@@ -1,4 +1,5 @@
 import type { UserRole } from "@prisma/client";
+import type { SensDeTri } from "@/lib/tableau";
 
 import { tableauCsv } from "@/lib/csv";
 
@@ -194,4 +195,50 @@ export function versCsv(evenements: ValidationEvent[]): string {
       evenement.objet,
     ]),
   );
+}
+
+export type FiltreTypeJournal = "TOUT" | TypeValidation;
+
+export type ColonneJournal = "date" | "referentName" | "chefName" | "etapeName";
+
+export function filtrerJournal(
+  evenements: ValidationEvent[],
+  { recherche, type }: { recherche: string; type: FiltreTypeJournal },
+): ValidationEvent[] {
+  const terme = recherche.trim().toLowerCase();
+
+  return evenements.filter((evenement) => {
+    if (type !== "TOUT" && evenement.type !== type) {
+      return false;
+    }
+
+    if (!terme) {
+      return true;
+    }
+
+    return [
+      evenement.referentName,
+      evenement.chefName,
+      evenement.etapeName,
+      evenement.objet,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(terme);
+  });
+}
+
+export function trierJournal(
+  evenements: ValidationEvent[],
+  colonne: ColonneJournal,
+  sens: SensDeTri,
+): ValidationEvent[] {
+  return [...evenements].sort((a, b) => {
+    const comparaison =
+      colonne === "date"
+        ? a.date.getTime() - b.date.getTime()
+        : a[colonne].localeCompare(b[colonne]);
+
+    return sens === "descending" ? -comparaison : comparaison;
+  });
 }

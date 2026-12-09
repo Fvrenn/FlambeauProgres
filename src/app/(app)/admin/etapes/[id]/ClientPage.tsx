@@ -7,8 +7,8 @@ import React from "react";
 import { Chip, Tooltip, Breadcrumbs, BreadcrumbItem } from "@heroui/react";
 
 import ObjectifModal from "../_components/ObjectifModal";
+import { PanneauEcusson } from "../_components/PanneauEcusson";
 
-import { updateEtapeEcusson } from "@/app/(app)/admin/_actions/etape.actions";
 import { deleteObjectif } from "@/app/(app)/admin/_actions/objectif.actions";
 import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
@@ -16,13 +16,9 @@ import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import {
   Button,
   ConfirmPopover,
-  FileDropzone,
-  Input,
   PageEntete,
   PageEnveloppe,
 } from "@/components/ui";
-import { REGLES_ICONE_ETAPE } from "@/lib/fichiers";
-import { DEFAULT_ETAPE_COLOR } from "@/lib/color";
 
 type EtapeDetailClientPageProps = {
   etape: AdminEtapeWithObjectifs;
@@ -41,34 +37,6 @@ export default function EtapeDetailClientPage({
   etape,
 }: EtapeDetailClientPageProps) {
   const modale = useOuvertureModal<Objectif>();
-  const [icone, setIcone] = React.useState<File | null>(null);
-  const [couleur, setCouleur] = React.useState(
-    etape.couleur || DEFAULT_ETAPE_COLOR,
-  );
-  const [isSavingEcusson, setIsSavingEcusson] = React.useState(false);
-  const [erreurEcusson, setErreurEcusson] = React.useState<string | null>(null);
-
-  const handleSaveEcusson = async () => {
-    setIsSavingEcusson(true);
-    setErreurEcusson(null);
-
-    const result = await updateEtapeEcusson(
-      etape.id,
-      couleur,
-      icone ?? undefined,
-    );
-
-    setIsSavingEcusson(false);
-
-    if (!result.success) {
-      setErreurEcusson(result.error ?? "Une erreur est survenue");
-
-      return;
-    }
-
-    setIcone(null);
-  };
-
   const renderCell = (objectif: Objectif, columnKey: React.Key) => {
     switch (columnKey) {
       case "code":
@@ -146,51 +114,7 @@ export default function EtapeDetailClientPage({
       <PageEntete titre={etape.name} />
 
       <div className="flex flex-col md:flex-row gap-6 items-start">
-        <div className="w-full md:w-1/3 flex flex-col gap-4 p-6 rounded-[22px] bg-[#FAF6EB]">
-          <h2 className="text-[15px] font-bold">Écusson de l'étape</h2>
-          <FileDropzone
-            aide="PNG uniquement, 1 Mo maximum"
-            apercuActuel={etape.image_src}
-            fichier={icone}
-            label="Icône"
-            regles={REGLES_ICONE_ETAPE}
-            onChange={setIcone}
-          />
-          <div className="flex items-end gap-2">
-            <input
-              aria-label="Couleur de l'étape"
-              className="h-10 w-12 shrink-0 cursor-pointer rounded-medium border border-dashboard-border bg-transparent p-1"
-              type="color"
-              value={couleur}
-              onChange={(e) => setCouleur(e.target.value)}
-            />
-            <Input
-              description="Couleur du curseur des onglets côté chef"
-              label="Couleur des onglets"
-              placeholder={DEFAULT_ETAPE_COLOR}
-              size="sm"
-              value={couleur}
-              onValueChange={setCouleur}
-            />
-          </div>
-          <button
-            className="w-full rounded-[12px] py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
-            disabled={isSavingEcusson}
-            style={{ backgroundColor: isSavingEcusson ? "#4d634f" : "#2f4a35" }}
-            onClick={handleSaveEcusson}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = "#4d634f")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.backgroundColor = "#2f4a35")
-            }
-          >
-            {isSavingEcusson ? "Enregistrement..." : "Enregistrer l'écusson"}
-          </button>
-          {erreurEcusson && (
-            <p className="text-sm text-danger">{erreurEcusson}</p>
-          )}
-        </div>
+        <PanneauEcusson etape={etape} />
 
         <div className="w-full md:w-2/3 flex flex-col gap-4">
           <div className="flex justify-between items-center">
@@ -209,8 +133,8 @@ export default function EtapeDetailClientPage({
           <AdminDataTable
             columns={columns}
             data={etape.objectifs}
-            initialRowsPerPage={5}
             renderCell={renderCell}
+            rowsPerPage={5}
             searchPlaceholder="Rechercher un objectif..."
           />
         </div>

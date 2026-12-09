@@ -7,7 +7,7 @@ export { FileDropzone } from "./file-dropzone";
 export { ConfirmPopover } from "./confirm-popover";
 export { StatCard } from "./stat-card";
 export { StatusChip } from "./status-chip";
-export { CLASSES_TABLEAU } from "./table-classes";
+export { CLASSES_PAGINATION, CLASSES_TABLEAU } from "./table-classes";
 export { FiltreSegmente } from "./filtre-segmente";
 export { PageEnveloppe } from "./page-enveloppe";
 export {

@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { TypeObjectif, type Objectif } from "@prisma/client";
 
+import { OBJECTIF_VIDE } from "./etape-formulaire";
+
 import {
   createObjectif,
   updateObjectif,
@@ -23,14 +25,6 @@ const objectifSchema = z.object({
 });
 
 type ObjectifFormData = z.infer<typeof objectifSchema>;
-
-const VALEURS_PAR_DEFAUT: ObjectifFormData = {
-  code: "",
-  description: "",
-  type: TypeObjectif.COMPETENCE,
-  fichiersRequis: false,
-  texteRequis: true,
-};
 
 type ObjectifModalProps = {
   isOpen: boolean;
@@ -63,7 +57,7 @@ export default function ObjectifModal({
           fichiersRequis: objectif.fichiersRequis,
           texteRequis: objectif.texteRequis,
         }
-      : VALEURS_PAR_DEFAUT,
+      : OBJECTIF_VIDE,
   });
 
   const onSubmit = (data: ObjectifFormData) => {

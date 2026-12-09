@@ -3118,7 +3118,113 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       initiale, une valeur resynchronisée à chaque changement s'appelle `cle…` ou `courant…`. (b) §4 : les adresses de
       destination d'un menu sont des constantes de `config/navigation.ts`, pas des chaînes retapées dans `lib/`.
       *Appliquée* : §5 « Pages », une seule balise `<main>`, verrouillée par un test.
-- [ ] **7d** — Grosses modales et tableaux
+- [ ] **7d** — Grosses modales et tableaux — code fait le 09/12/2026 ; **passe manuelle à faire** (cases :
+      `fonctionnalites.md` §6 « Zone 7d », écrites **avant** le code d'après l'écran d'avant, commit `f369e40`). Rejouée
+      par Claude le 09/12/2026 avec les trois instances Playwright MCP : aucun écart, compte rendu plus bas ; le jugement
+      visuel reste celui du mainteneur. **La case se coche et la note devient « ✅ Fait » après cette passe**, comme en 7c.
+
+      **Compte rendu de la zone.** **Quoi.** Les douze fichiers de la sous-zone passent sous les seuils du guide : ESLint **0 erreur et 17
+      avertissements** (34 au départ ; il ne reste que ce que les décisions de la zone justifient, voir plus bas) ; Knip **0** ;
+      Vitest **1354 verts** dont les 5 tests d'intégration (1291 au départ) ; `next build` OK. Le comportement visible ne
+      change pas, sauf les deux boutons à couleur écrite en dur que la 7c avait renvoyés ici (liste « Ce qui change » de
+      `fonctionnalites.md`). Le filtre, le tri et la pagination des tableaux, la logique de la fenêtre de saisie du chef
+      et celle du formulaire d'une étape sont des fonctions pures de `lib/`, avec leurs tests.
+
+      **Où / comment.**
+      - **Fonctions pures nouvelles (`lib/`, tests à côté).** `suivi-filtres.ts` : `filtrerEnAttente`, `filtrerARemettre`,
+        `listerGroupes` (le calcul de la liste des groupes était écrit à l'identique dans `EnAttente` et `ARemettre`),
+        `TOUS`. `tableau.ts` : `filtrerParTexte`, `trierParColonne` (celles d'`AdminDataTable`, ordre des opérations
+        gardé : filtre, découpe, tri). `pagination.ts` : `extrairePage` (page demandée, ramenée à la dernière si la liste
+        a rétréci, une page vide minimum), partagée par `EnAttente` et `JournalTable`. `analytics.ts` : `filtrerJournal`,
+        `trierJournal`. `saisie-justification.ts` : `etatSaisieJustification`, ce que la fenêtre d'un objectif montre
+        (destinataire, texte obligatoire, « Annuler la validation », fil de discussion), calculé à six endroits du JSX
+        et d'une fonction de 300 lignes avant.
+      - **`JustificationModal`** (354 → 189 lignes, la fonction de 306 lignes passe sous 150) : l'état et les gestionnaires restent dans la
+        coque (leur durée de vie dépend de la `key` de la fenêtre) ; `SaisieJustification` (en-tête, consigne, champ,
+        zone de fichier, erreur) et `PiedJustification` (boutons) sont de simples affichages ; `envoyerSoumission` choisit
+        l'action. Les deux `router.refresh()` restent (décision 6).
+      - **`EtapeModal`** (367 → 157) : `etape-formulaire.ts` (schéma Zod, types, valeurs initiales, `ongletEnErreur`,
+        `infosEnErreur`, + test), `OngletInfosEtape`, `OngletObjectifsEtape` ; `useFieldArray` reste dans la fenêtre
+        (le titre de l'onglet compte les objectifs).
+      - **`AccueilModal`** (353 → 166) : `ChoixEtapes` (tuiles), `ChoixGroupe`, `PiedAccueil`. Le `useMemo` des étapes
+        déjà déclarées disparaît (calcul d'une ligne).
+      - **`EnAttente`** (311 → 121) : `SyntheseParEtape` (tableau « Par étape » et ses compteurs), `TableauEnAttente`
+        (le détail), `SelectGroupe` (le sélecteur « Tous les groupes », aussi utilisé par `ARemettre`).
+      - **`ARemettre`** (232 → 195), **`JournalTable`** (250 → 232 : `CelluleJournal`, `ObjetJournal`), **`AdminDataTable`**
+        (212 → 169 : plus de `useMemo` ni de `useCallback`, plus de `hasSearch`, jamais faux ; la prop `initialRowsPerPage`
+        devient `rowsPerPage`, un seul appelant). `CLASSES_PAGINATION` (`components/ui/table-classes.ts`) remplace les
+        cinq classes de la pagination écrites à l'identique dans `AdminDataTable` et `JournalTable`.
+      - **`GrilleEcussons`** (282 → 197) : `EcussonEtape` (écusson et pastilles d'état) sort dans son fichier.
+      - **`RevisionClient`** (212 → 146) : `CarteObjectifRevise` (une carte d'objectif, + test) et `BarreValidationEtape`
+        (la barre du bas : elle affiche le refus que le serveur a calculé, + test).
+      - **Pages d'admin.** `etapes` : `CarteEtape` ; `etapes/[id]` : `PanneauEcusson` (qui porte l'état de l'écusson) ;
+        `users` : `CarteUtilisateur`, `FiltreGroupes`, et les deux `useMemo` retirés. « Enregistrer l'écusson » et « Gérer
+        les assignations » passent au `Button color="accent"` (plus de couleur ni de survol écrits en JavaScript).
+
+      **Défauts repérés, non corrigés** (règle 1 : gardés tels quels, chacun a sa case « défaut repéré » dans
+      `fonctionnalites.md`). (1) `AdminDataTable` **ne trie que la page affichée** (la page est découpée avant le tri :
+      sur `/admin/etapes`, trier « NOM » reclasse les 10 mêmes lignes) ; sa recherche **lit aussi les champs que l'écran
+      n'affiche pas** (un identifiant interne ramène des lignes) ; « Total N items » **ne suit pas la recherche** ; trier
+      « UTILISATEUR » ou « OBJECTIFS » **ne trie rien** (aucun champ de la ligne ne porte ce nom). (2) `AccueilModal` :
+      « Annuler » **ne remet pas la sélection à zéro** (la fenêtre revient au pas 1/2, les tuiles cochées restent). (3) La
+      pagination d'`EnAttente` garde l'aspect par défaut de HeroUI, celle d'`AdminDataTable` et du journal a les classes
+      vertes : deux aspects pour la même chose, décision visible, à prendre. (4) Charger `?onglet=a-remettre` avec un compte
+      qui gère les remises écrit une erreur d'hydratation (clé aléatoire de la colonne des cases de HeroUI) : constaté
+      **aussi sur `HEAD`** (version d'`ARemettre` d'avant remise en place le temps d'un essai). (5) `GrilleEcussons`,
+      `useLignesSelonHauteur` appelle `setLignes` depuis l'effet (par `sync()`) : ESLint ne le voit pas, `useSyncExternalStore`
+      est l'idiome ; non touché, un composant de plus à tester à l'écran. (6) `RevisionClient` écrit son `<h1>` à la main
+      (`CLASSES_TITRE_PAGE`) au lieu de `PageEntete`, et ses titres de section en `<h5>` : la page est un écran de hauteur
+      fixe avec sa barre du bas, pas une page d'`PageEnveloppe`. (7) `#FAF6EB` écrit en dur dans `PanneauEcusson` et dans
+      la grille des assignations (aucun jeton du thème n'a été relevé à cette valeur). (8) Les boutons verts d'`AccueilModal`
+      et de `PiedJustification` gardent leurs classes écrites à la main : `color="accent"` changerait la couleur de
+      l'anneau de focus au clavier.
+
+      **Passe rejouée par Claude (09/12/2026, instances `playwright-admin`, `playwright-chef`, `playwright-encadrant`,
+      `docs/tests-navigateur.md`).** Méthode : avant de toucher au code, le HTML de `main` et des fenêtres ouvertes de
+      chaque écran a été relevé (normalisé : sans identifiants générés, commentaires d'hydratation, ordre des attributs,
+      styles d'animation) ; après le refacto, les mêmes états ont été rouverts et comparés. **Identiques** : `/admin/users`
+      (liste, filtre « COLMAR »), les fenêtres « Créer une Étape » (deux onglets, formulaire invalide), la fiche d'une
+      étape **hors** le bouton « Enregistrer l'écusson », `/admin/assignations` hors les 12 boutons, « En attente »
+      (étape « Formateur », page 2), le tableau cliquable du dashboard référent, les trois dossiers (`RevisionClient`),
+      le tableau de bord du chef à 900, 800 et 700 px de haut, les fenêtres d'un objectif (compétence, réalisation,
+      fil), la fenêtre d'accueil (pas 1 et 2). **Constatés à l'écran, comme avant** : le tri qui ne porte que sur la page,
+      la recherche par identifiant interne, « Total 26 items » qui ne bouge pas, la page vide (« Aucune donnée trouvée »,
+      pagination « 1 »), « Annuler » de l'accueil qui garde « Santé » cochée, la remise à la page 1 du carrousel quand la
+      fenêtre change de hauteur, la saisie lente qui garde le focus, « Enregistrement… » (désactivé, icône qui tourne)
+      puis retour du bouton. **Écart** : aucun, hors les deux boutons annoncés (238 × 36 px, coins de 12 px, 13 px gras →
+      238 × 40 px, pilule, 14 px). **Non rejouable ou non rejoué** : « Valider l'étape » (aucun dossier complet à valider
+      dans la base de développement) ; la première connexion (aucun compte neuf) ; l'envoi d'une justification, « Marquer
+      comme remis » et « Enregistrer » de l'accueil (écrivent en base, par courriel ou sur la plateforme réelle) ; les cases
+      **B** et **E** (REFERENT, COORDINATEUR_NATIONAL) : le rôle de l'encadrant n'a pas été changé, `peutGerer` est couvert
+      par **D** (Commission : sans cases) et **F** (administrateur : avec) ; le jugement visuel des deux boutons. Le compte
+      de l'instance `playwright-admin` est celui du mainteneur (écart connu, `tests-navigateur.md` §6).
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, aucun écart de comportement avec `HEAD` (chaque
+      bloc déplacé comparé) ; quatre MOYEN, traités.** (1) `ObjectifModal` écrivait une seconde fois l'objectif neuf :
+      il importe `OBJECTIF_VIDE`. (2) Le bouton « Soumettre » (actif ou non, libellé) n'avait aucun test : `peutSoumettre`
+      et `libelleSoumission` rejoignent `lib/saisie-justification.ts`. (3) Le test de `CarteObjectifRevise` n'essayait
+      qu'un espace : il essaie aussi la Commission. (4) Le test du schéma d'une étape ne vérifiait pas le motif : il
+      compare le chemin et le message. MINEUR **corrigés** : casts `as UserRole` inutiles, `PanneauEcusson` ne reçoit que
+      `id`, `couleur` et `image_src` (`isPending`, `handleEnregistrer`), `isPending` pour `PiedJustification`,
+      `afficheLeFil` → `aUnFil`, « Ce qui change » complété (graisse, effet d'appui, opacité désactivée). **Laissés, avec
+      leur raison.** `CLASSES_TABLEAU_ADMIN` reste dans `AdminDataTable` (deux jeux de marges différents, les fusionner
+      dépend de `tailwind-merge`, donc d'un changement de rendu possible) ; le type `{ success, error? }` est écrit à
+      cinq endroits, un type partagé est du ressort de la 7e ; les libellés de statut de « En attente » sont dans trois
+      tableaux déjà à `HEAD` ; `lib/analytics.ts` fait 244 lignes (un `lib/journal.ts` si une fonction s'y ajoute) ;
+      fixtures castées dans deux tests ; la règle « annulable » de `etatSaisieJustification` recopie celle du service
+      (déjà ainsi à `HEAD`, le serveur a le dernier mot, §3.4 en 7e).
+      **Règles de guide proposées pour la passe de regroupement (7e).** (a) §4 ou §5 : une logique pure propre à un seul
+      écran vit à côté de lui en `kebab-case` (modèle : `etape-formulaire.ts`), dans `lib/` si deux écrans la lisent.
+      (b) §5 « Tests » : un test de composant qui affiche une valeur reçue en prop (`espace`, `refusValidation`) en essaie
+      au moins deux, sinon une valeur écrite en dur le fait passer. (c) §5 : le filtre, le tri et la pagination d'une
+      liste sont des fonctions pures de `lib/` (`extrairePage`, `filtrerEnAttente`, `filtrerParTexte`…), pas un `useMemo`
+      dans le composant.
+
+      **Fonctions et fichiers restés en avertissement** (17, tous hors de la sous-zone) : les 10 Server Actions de 31 à 38
+      lignes (politique (B), 7b) ; `chemiseModel.tsx` et `contentChemise.tsx` (branche `feature/chemise-3d`, décision 8) ;
+      les deux `incompatible-library` (`ObjectifModal`, `FormationModal`, React Compiler) ; `construireCsp` et `layout` de
+      `email-templates.ts` (un tableau de directives, un gabarit HTML).
+
 - [ ] **7e** — Renommages et clôture
       - [ ] Règle de guide (a), reportée de 7b : §5 « Tests », un module issu d'un éclatement emporte tous ses tests
             dans son propre `.test.ts` ; seul un scénario d'ADR qui traverse plusieurs modules reste dans le fichier du

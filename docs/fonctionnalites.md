@@ -526,6 +526,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
     - [ ] **Défaut repéré (gardé) — la recherche lit aussi des champs que l'écran n'affiche pas** : sur `/admin/etapes`,
           taper `etape_3a` (début d'un identifiant interne) ramène les étapes « Expert … ».
     - [ ] **Défaut repéré (gardé) — « Total N items » ne suit pas la recherche** : `zzzz` laisse « Total 26 items ».
+    - [ ] **Défaut repéré (gardé) — certaines colonnes triables ne trient rien** : « UTILISATEUR » (`/admin/users`) et
+          « OBJECTIFS » (`/admin/etapes`) n'ont pas de champ du même nom dans la ligne ; le clic affiche la flèche mais
+          remet les lignes dans l'ordre d'origine du serveur (relevé pour « UTILISATEUR » : la liste est alors à l'envers
+          de l'ordre par défaut, qui est celui de l'identifiant).
     - [ ] Tableau cliquable (dashboard référent, dossiers à valider) : un clic sur une ligne ouvre le dossier ou la
           fenêtre de la justification ; le pointeur est une main sur la ligne.
     - [ ] Sous 640 px les tableaux de `/admin/users` et `/admin/etapes` sont remplacés par des cartes ; un clic sur une
@@ -572,12 +576,17 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
     - [ ] 15 lignes par page ; avec 16 lignes, la pagination apparaît (celle de HeroUI sans les classes des tableaux
           d'admin : **autre aspect** que dans `/admin/*` et le journal) et la page 2 montre la seizième.
     - [ ] Le bouton de fin de ligne (flèche) ouvre le dossier ou la discussion de la ligne.
-  - [ ] **Suivi — « À remettre » (`ARemettre`)** — **F** (peut gérer), puis **D** ; **E** et **B** lisent sans gérer
+  - [ ] **Suivi — « À remettre » (`ARemettre`)** — **F** et **E** peuvent gérer les remises ; **D** et **B** lisent sans gérer
+        (`ROLES_GESTION_REMISES`)
     - [ ] Texte d'introduction, sélecteur de groupe, recherche (chef, écusson), « Export CSV » (désactivé sans ligne),
-          tableau trié par groupe puis par nom, avec une case par ligne **seulement** pour qui peut gérer.
+          tableau trié par groupe puis par nom, avec une case par ligne **seulement** pour qui peut gérer (**D** : aucune case,
+          ni « Marquer comme remis », seul « Export CSV » reste).
     - [ ] Cocher une ligne active « Marquer comme remis (1) » ; changer de groupe **vide la sélection** ; la recherche, elle,
           **ne vide pas** la sélection. « Marquer comme remis » ouvre « Remise d'écussons » (boutons « Annuler » et
           « Marquer 1 écusson comme remis »). **Ne pas confirmer** : la remise écrit en base (7b l'a vérifié).
+    - [ ] **Avertissement connu (gardé)** : charger directement `/commission/suivi?onglet=a-remettre` avec **F** ou **E**
+          (tableau à cases) écrit une erreur d'hydratation dans la console (`data-key` aléatoire de la colonne des cases de
+          HeroUI) ; constaté avant et après la zone, absent pour **D** (pas de cases).
   - [ ] **Suivi — journal des validations (`JournalTable`)** — **F** sur `/commission/suivi?onglet=historique` et
         `/coordination/suivi?onglet=historique`
     - [ ] Tableau « Historique des validations » (date, validé par, chef, étape, objet), tri par date décroissant par
@@ -596,7 +605,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
           « Cette étape est déjà validée pour ce chef » à la place du bouton.
     - [ ] Dossier incomplet (chef « Timothé Chef », « Cuisine » ; ou `/commission/dossier` du chef `test3plateforme`,
           « Formateur ») : « Progression du chef », pas de pastille, « Toutes les compétences et réalisations doivent être
-          validées avant de valider l'étape ».
+          validées avant de valider l'étape » (**F**) ; avec **D** sur ce même dossier d'Étape 3 : « Seuls le Coordinateur
+          National et un administrateur valident l'étape 3 » (le texte vient du serveur, la page ne le réécrit pas).
     - [ ] Dans tous les cas : « Retour » (vers le tableau de bord de l'espace), nom et adresse du chef, sections
           « Compétences (N) » et « Réalisations (N) » avec une carte par objectif (code, texte, statut, contenu ou
           « Aucun contenu textuel. »), « Ouvrir la discussion » seulement pour une justification qui n'est pas
@@ -644,7 +654,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         couleur écrite en dur, annoncés par la 7c, passent par le bouton partagé `color="accent"`. (1) **« Enregistrer
         l'écusson »** (`/admin/etapes/<id>`, 238 × 36 px, coins de 12 px, 13 px gras, relevé avant) devient pleine largeur,
         40 px de haut, **arrondi en pilule**, 14 px, avec un anneau de focus au clavier ; pendant l'enregistrement il
-        affiche une icône qui tourne devant « Enregistrement... » et se désactive. (2) **« Gérer les assignations »**
+        affiche une icône qui tourne devant « Enregistrement... » et se désactive (à moitié transparent pendant ce temps,
+        alors qu'il restait plein avant) ; le texte passe de gras à demi-gras et le bouton se tasse légèrement au clic. (2) **« Gérer les assignations »**
         (`/admin/assignations`, même style) : même changement. Les vert foncé et vert clair (`#2f4a35`, `#4d634f`) sont
         ceux du bouton partagé. Rien d'autre ne change.
 

@@ -9,7 +9,13 @@ import AssignationModal from "./_components/AssignationModal";
 
 import { Icon } from "@/lib/icons";
 import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
-import { Avatar, EtatVide, PageEntete, PageEnveloppe } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  EtatVide,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 
 type AssignationsClientPageProps = {
   etapes: AdminEtapeWithReferents[];
@@ -116,19 +122,13 @@ export default function AssignationsClientPage({
             </div>
 
             <div className="px-6 pb-6">
-              <button
-                className="w-full rounded-[12px] py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
-                style={{ backgroundColor: "#2f4a35" }}
+              <Button
+                fullWidth
+                color="accent"
                 onClick={() => modale.modifier(etape)}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.backgroundColor = "#4d634f")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.backgroundColor = "#2f4a35")
-                }
               >
                 Gérer les assignations
-              </button>
+              </Button>
             </div>
           </div>
         ))}

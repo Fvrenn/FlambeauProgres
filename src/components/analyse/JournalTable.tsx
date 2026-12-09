@@ -1,7 +1,11 @@
 "use client";
 
 import type { SortDescriptor } from "@heroui/react";
-import type { ValidationEvent } from "@/lib/analytics";
+import type {
+  ColonneJournal,
+  FiltreTypeJournal,
+  ValidationEvent,
+} from "@/lib/analytics";
 import type { EspaceSuivi } from "@/lib/espaces-suivi";
 
 import React from "react";
@@ -16,14 +20,16 @@ import {
   TableRow,
 } from "@heroui/react";
 
-import { versCsv } from "@/lib/analytics";
+import { filtrerJournal, trierJournal, versCsv } from "@/lib/analytics";
 import { telechargerCsv } from "@/lib/csv";
 import { lienDiscussion } from "@/lib/espaces-suivi";
+import { extrairePage } from "@/lib/pagination";
 import { estNiveauEtape3 } from "@/lib/roles";
 import { Icon } from "@/lib/icons";
 import {
   Badge,
   Button,
+  CLASSES_PAGINATION,
   CLASSES_TABLEAU,
   FiltreSegmente,
   Input,
@@ -54,67 +60,29 @@ const formatteurDate = new Intl.DateTimeFormat("fr-FR", {
   minute: "2-digit",
 });
 
-export function JournalTable({
-  evenements,
-  espace,
-}: {
+type JournalTableProps = {
   evenements: ValidationEvent[];
   espace: Exclude<EspaceSuivi, "referent">;
-}) {
+};
+
+export function JournalTable({ evenements, espace }: JournalTableProps) {
   const [recherche, setRecherche] = React.useState("");
-  const [type, setType] = React.useState<(typeof TYPES)[number]["key"]>("TOUT");
+  const [type, setType] = React.useState<FiltreTypeJournal>("TOUT");
   const [page, setPage] = React.useState(1);
   const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
     column: "date",
     direction: "descending",
   });
 
-  const filtres = React.useMemo(() => {
-    const terme = recherche.trim().toLowerCase();
-
-    return evenements.filter((evenement) => {
-      if (type !== "TOUT" && evenement.type !== type) {
-        return false;
-      }
-
-      if (!terme) {
-        return true;
-      }
-
-      return [
-        evenement.referentName,
-        evenement.chefName,
-        evenement.etapeName,
-        evenement.objet,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(terme);
-    });
-  }, [evenements, recherche, type]);
-
-  const triees = React.useMemo(() => {
-    const colonne = sortDescriptor.column as string;
-
-    return [...filtres].sort((a, b) => {
-      const comparaison =
-        colonne === "date"
-          ? a.date.getTime() - b.date.getTime()
-          : String(a[colonne as keyof ValidationEvent] ?? "").localeCompare(
-              String(b[colonne as keyof ValidationEvent] ?? ""),
-            );
-
-      return sortDescriptor.direction === "descending"
-        ? -comparaison
-        : comparaison;
-    });
-  }, [filtres, sortDescriptor]);
-
-  const pages = Math.max(1, Math.ceil(triees.length / LIGNES_PAR_PAGE));
-  const pageCourante = Math.min(page, pages);
-  const lignes = triees.slice(
-    (pageCourante - 1) * LIGNES_PAR_PAGE,
-    pageCourante * LIGNES_PAR_PAGE,
+  const triees = trierJournal(
+    filtrerJournal(evenements, { recherche, type }),
+    sortDescriptor.column as ColonneJournal,
+    sortDescriptor.direction,
+  );
+  const { lignes, pageCourante, nombreDePages } = extrairePage(
+    triees,
+    page,
+    LIGNES_PAR_PAGE,
   );
 
   const handleRecherche = (valeur: string) => {
@@ -122,7 +90,7 @@ export function JournalTable({
     setPage(1);
   };
 
-  const handleType = (valeur: (typeof TYPES)[number]["key"]) => {
+  const handleType = (valeur: FiltreTypeJournal) => {
     setType(valeur);
     setPage(1);
   };
@@ -132,47 +100,6 @@ export function JournalTable({
       versCsv(triees),
       `validations-${new Date().toISOString().slice(0, 10)}.csv`,
     );
-  };
-
-  const renderCell = (evenement: ValidationEvent, cle: React.Key) => {
-    switch (cle) {
-      case "date":
-        return (
-          <span className="tabular-nums whitespace-nowrap">
-            {formatteurDate.format(evenement.date)}
-          </span>
-        );
-      case "referentName":
-        return <span className="font-medium">{evenement.referentName}</span>;
-      case "chefName":
-        return evenement.chefName;
-      case "etapeName":
-        return evenement.etapeName;
-      case "objet":
-        return (
-          <div className="flex items-center gap-2 max-w-96">
-            <Badge color={evenement.type === "ETAPE" ? "secondary" : "default"}>
-              {evenement.type === "ETAPE" ? "Étape" : "Réal."}
-            </Badge>
-            {evenement.justificationId ? (
-              <Link
-                className="truncate text-nav-active underline-offset-2 hover:underline"
-                href={lienDiscussion(
-                  estNiveauEtape3(evenement.etapeNiveau) ? espace : "referent",
-                  evenement.etapeId,
-                  evenement.justificationId,
-                )}
-              >
-                {evenement.objet}
-              </Link>
-            ) : (
-              <span className="truncate">{evenement.objet}</span>
-            )}
-          </div>
-        );
-      default:
-        return null;
-    }
   };
 
   return (
@@ -219,7 +146,15 @@ export function JournalTable({
         >
           {(evenement) => (
             <TableRow key={evenement.id}>
-              {(cle) => <TableCell>{renderCell(evenement, cle)}</TableCell>}
+              {(cle) => (
+                <TableCell>
+                  <CelluleJournal
+                    cle={cle}
+                    espace={espace}
+                    evenement={evenement}
+                  />
+                </TableCell>
+              )}
             </TableRow>
           )}
         </TableBody>
@@ -229,22 +164,69 @@ export function JournalTable({
         <Pagination
           isCompact
           showControls
-          classNames={{
-            wrapper: "gap-1",
-            item: "bg-dashboard-panel text-foreground/60 shadow-none border-none text-sm font-medium rounded-[10px] hover:bg-dashboard-tab",
-            cursor:
-              "bg-nav-active text-white font-semibold rounded-[10px] shadow-none",
-            prev: "bg-dashboard-panel text-foreground/60 shadow-none rounded-[10px] hover:bg-dashboard-tab",
-            next: "bg-dashboard-panel text-foreground/60 shadow-none rounded-[10px] hover:bg-dashboard-tab",
-          }}
+          classNames={CLASSES_PAGINATION}
           page={pageCourante}
-          total={pages}
+          total={nombreDePages}
           onChange={setPage}
         />
         <span className="text-small text-default-400">
           {triees.length} validation{triees.length > 1 ? "s" : ""}
         </span>
       </div>
+    </div>
+  );
+}
+
+type CelluleJournalProps = {
+  cle: React.Key;
+  evenement: ValidationEvent;
+  espace: Exclude<EspaceSuivi, "referent">;
+};
+
+function CelluleJournal({ cle, evenement, espace }: CelluleJournalProps) {
+  switch (cle) {
+    case "date":
+      return (
+        <span className="tabular-nums whitespace-nowrap">
+          {formatteurDate.format(evenement.date)}
+        </span>
+      );
+    case "referentName":
+      return <span className="font-medium">{evenement.referentName}</span>;
+    case "chefName":
+      return evenement.chefName;
+    case "etapeName":
+      return evenement.etapeName;
+    case "objet":
+      return <ObjetJournal espace={espace} evenement={evenement} />;
+    default:
+      return null;
+  }
+}
+
+function ObjetJournal({
+  evenement,
+  espace,
+}: Pick<CelluleJournalProps, "evenement" | "espace">) {
+  return (
+    <div className="flex items-center gap-2 max-w-96">
+      <Badge color={evenement.type === "ETAPE" ? "secondary" : "default"}>
+        {evenement.type === "ETAPE" ? "Étape" : "Réal."}
+      </Badge>
+      {evenement.justificationId ? (
+        <Link
+          className="truncate text-nav-active underline-offset-2 hover:underline"
+          href={lienDiscussion(
+            estNiveauEtape3(evenement.etapeNiveau) ? espace : "referent",
+            evenement.etapeId,
+            evenement.justificationId,
+          )}
+        >
+          {evenement.objet}
+        </Link>
+      ) : (
+        <span className="truncate">{evenement.objet}</span>
+      )}
     </div>
   );
 }

@@ -8,7 +8,9 @@ import {
   calculerKpis,
   construireJournal,
   debutPeriode,
+  filtrerJournal,
   parsePeriode,
+  trierJournal,
   versCsv,
 } from "@/lib/analytics";
 
@@ -244,5 +246,88 @@ describe("versCsv", () => {
     ]).split("\r\n");
 
     expect(ligne).toContain(`"'=HYPERLINK(""http://x"")"`);
+  });
+});
+
+describe("filtrerJournal", () => {
+  const evenements = [
+    evenement({ id: "r1", type: "REALISATION", chefName: "Alice" }),
+    evenement({
+      id: "e1",
+      type: "ETAPE",
+      chefName: "Bob",
+      etapeName: "Nature",
+    }),
+    evenement({
+      id: "r2",
+      type: "REALISATION",
+      objet: "N3 - Reconnaître des arbres",
+    }),
+  ];
+  const ids = (filtre: Parameters<typeof filtrerJournal>[1]) =>
+    filtrerJournal(evenements, filtre).map(({ id }) => id);
+
+  it("sans filtre : garde tout, dans l'ordre reçu", () => {
+    expect(ids({ recherche: "", type: "TOUT" })).toEqual(["r1", "e1", "r2"]);
+  });
+
+  it("filtre sur le type", () => {
+    expect(ids({ recherche: "", type: "ETAPE" })).toEqual(["e1"]);
+  });
+
+  it("la recherche porte sur le référent, le chef, l'étape et l'objet, sans tenir compte de la casse", () => {
+    expect(ids({ recherche: " martin ", type: "TOUT" })).toEqual([
+      "r1",
+      "e1",
+      "r2",
+    ]);
+    expect(ids({ recherche: "BOB", type: "TOUT" })).toEqual(["e1"]);
+    expect(ids({ recherche: "nature", type: "TOUT" })).toEqual(["e1"]);
+    expect(ids({ recherche: "arbres", type: "TOUT" })).toEqual(["r2"]);
+  });
+
+  it("combine le type et la recherche", () => {
+    expect(ids({ recherche: "bob", type: "REALISATION" })).toEqual([]);
+  });
+});
+
+describe("trierJournal", () => {
+  const evenements = [
+    evenement({
+      id: "b",
+      date: new Date("2026-07-02T10:00:00Z"),
+      chefName: "Bob",
+    }),
+    evenement({
+      id: "a",
+      date: new Date("2026-07-01T10:00:00Z"),
+      chefName: "Alice",
+    }),
+    evenement({
+      id: "c",
+      date: new Date("2026-07-03T10:00:00Z"),
+      chefName: "Chloé",
+    }),
+  ];
+
+  it("trie sur la date, du plus ancien au plus récent puis l'inverse", () => {
+    expect(
+      trierJournal(evenements, "date", "ascending").map(({ id }) => id),
+    ).toEqual(["a", "b", "c"]);
+    expect(
+      trierJournal(evenements, "date", "descending").map(({ id }) => id),
+    ).toEqual(["c", "b", "a"]);
+  });
+
+  it("trie un texte selon l'ordre alphabétique", () => {
+    expect(
+      trierJournal(evenements, "chefName", "ascending").map(({ id }) => id),
+    ).toEqual(["a", "b", "c"]);
+  });
+
+  it("ne modifie pas la liste d'origine", () => {
+    trierJournal(evenements, "date", "ascending");
+
+    expect(evenements.map(({ id }) => id)).toEqual(["b", "a", "c"]);
   });
 });

@@ -7,8 +7,6 @@ import React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  Select,
-  SelectItem,
   Table,
   TableBody,
   TableCell,
@@ -19,10 +17,12 @@ import {
 
 import { formatteurJour } from "./format";
 import { MarquerRemisModal } from "./MarquerRemisModal";
+import { SelectGroupe } from "./SelectGroupe";
 
 import { telechargerCsv } from "@/lib/csv";
 import { Icon } from "@/lib/icons";
-import { comparerGroupes, nomGroupe, versCsvARemettre } from "@/lib/suivi";
+import { nomGroupe, versCsvARemettre } from "@/lib/suivi";
+import { filtrerARemettre, listerGroupes, TOUS } from "@/lib/suivi-filtres";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
 import { Button, CLASSES_TABLEAU, Input } from "@/components/ui";
 
@@ -38,8 +38,6 @@ type EcussonARemettreLigne = {
   etape: { name: string; image_src: string | null };
   valideePar: { name: string } | null;
 };
-
-const TOUS = "tous";
 
 const COLONNES = [
   { key: "chef", label: "Chef" },
@@ -66,40 +64,15 @@ export function ARemettre({
   const [selection, setSelection] = React.useState<Selection>(new Set());
   const [isModalOpen, setIsModalOpen] = React.useState(false);
 
-  const groupes = React.useMemo(
-    () =>
-      [...new Set(ecussons.map(({ chef }) => nomGroupe(chef)))].sort(
-        comparerGroupes,
-      ),
-    [ecussons],
-  );
+  const filtres = filtrerARemettre(ecussons, { groupe, recherche });
+  const statutIds = filtres
+    .map(({ id }) => id)
+    .filter((id) => selection === "all" || selection.has(id));
 
-  const filtres = React.useMemo(() => {
-    const terme = recherche.trim().toLowerCase();
-
-    return ecussons
-      .filter(
-        (ecusson) =>
-          (groupe === TOUS || nomGroupe(ecusson.chef) === groupe) &&
-          (!terme ||
-            [ecusson.chef.name, ecusson.etape.name].some((texte) =>
-              texte.toLowerCase().includes(terme),
-            )),
-      )
-      .sort(
-        (a, b) =>
-          comparerGroupes(nomGroupe(a.chef), nomGroupe(b.chef)) ||
-          a.chef.name.localeCompare(b.chef.name, "fr"),
-      );
-  }, [ecussons, groupe, recherche]);
-
-  const statutIds = React.useMemo(
-    () =>
-      selection === "all"
-        ? filtres.map(({ id }) => id)
-        : filtres.map(({ id }) => id).filter((id) => selection.has(id)),
-    [selection, filtres],
-  );
+  const handleGroupe = (nouveauGroupe: string) => {
+    setGroupe(nouveauGroupe);
+    setSelection(new Set());
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,22 +84,12 @@ export function ARemettre({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-          <Select
-            aria-label="Groupe"
+          <SelectGroupe
             className="sm:max-w-56"
-            selectedKeys={[groupe]}
-            size="sm"
-            onSelectionChange={(cles) => {
-              setGroupe(String([...cles][0] ?? TOUS));
-              setSelection(new Set());
-            }}
-          >
-            {[TOUS, ...groupes].map((option) => (
-              <SelectItem key={option}>
-                {option === TOUS ? "Tous les groupes" : option}
-              </SelectItem>
-            ))}
-          </Select>
+            groupes={listerGroupes(ecussons)}
+            valeur={groupe}
+            onChange={handleGroupe}
+          />
           <Input
             isClearable
             className="sm:max-w-72"
