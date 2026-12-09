@@ -500,6 +500,154 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ## 6. Transverse — à vérifier sur au moins deux rôles
 
+- [ ] **Zone 7d (09/12/2026)** — grosses modales et tableaux. **Les cases décrivent l'écran d'AVANT la zone (commit
+      `f369e40`, relevé le 09/12/2026 avec les trois instances Playwright MCP, captures `avant-7d-*.png` dans
+      `.playwright-mcp/<instance>/`), que le refacto doit reproduire à l'identique**, sauf le bloc « Ce qui change » en fin
+      de liste (les deux boutons à couleur écrite en dur). Toute autre différence est une régression à signaler. Les
+      « **défauts repérés** » sont des comportements d'avant, **gardés** (règle 1) : ne pas les compter comme des
+      régressions, ni comme des corrections.
+
+  **Comptes** : **A** `CHEF` ; **B** `REFERENT` ; **D** `COMMISSION_FORMATION` ; **E** `COORDINATEUR_NATIONAL` ; **F**
+  `ADMIN` (peut ouvrir les espaces Référent, Commission et Coordination). **Largeurs** : mobile < 640 px (cartes à la
+  place des tableaux d'admin), 768 px et plus (carrousel d'écussons). **Hauteurs de fenêtre** : 700, 800 et 900 px (le
+  carrousel d'écussons change de nombre de lignes).
+
+  - [ ] **Tableau d'admin (`AdminDataTable`)** — **F** sur `/admin/users`, `/admin/etapes`, `/admin/etapes/<id>` ; **B** ou
+        **F** sur `/referent/dashboard?etapeId=<étape>` (onglet « Réalisations à valider », tableau cliquable)
+    - [ ] 10 lignes par page (5 pour la liste d'objectifs d'une étape) ; la pagination a le curseur vert foncé ; « Total N items » en bas
+          à droite (masqué sous 640 px) donne le nombre de lignes **de la liste complète**.
+    - [ ] Un clic sur un en-tête triable (NOM, OBJECTIFS, CODE…) bascule croissant puis décroissant et affiche la flèche.
+    - [ ] La recherche filtre les lignes à mesure qu'on tape, revient à la page 1 ; la croix vide le champ ; « Aucune
+          donnée trouvée » quand rien ne correspond (la pagination affiche alors « 1 »).
+    - [ ] **Défaut repéré (gardé) — le tri ne porte que sur la page affichée.** Sur `/admin/etapes` (26 lignes, 3 pages),
+          trier « NOM » reclasse **les 10 mêmes lignes** de la page 1 (Animation … Leader), il ne ramène pas les 10 premiers
+          noms de la liste. Sur la fiche d'une étape de 9 objectifs, trier « CODE » en décroissant montre B5, B4, B3, B2, B1
+          en page 1 (pas B9 à B5).
+    - [ ] **Défaut repéré (gardé) — la recherche lit aussi des champs que l'écran n'affiche pas** : sur `/admin/etapes`,
+          taper `etape_3a` (début d'un identifiant interne) ramène les étapes « Expert … ».
+    - [ ] **Défaut repéré (gardé) — « Total N items » ne suit pas la recherche** : `zzzz` laisse « Total 26 items ».
+    - [ ] Tableau cliquable (dashboard référent, dossiers à valider) : un clic sur une ligne ouvre le dossier ou la
+          fenêtre de la justification ; le pointeur est une main sur la ligne.
+    - [ ] Sous 640 px les tableaux de `/admin/users` et `/admin/etapes` sont remplacés par des cartes ; un clic sur une
+          carte ouvre la fenêtre de modification (rien pour un utilisateur non modifiable), « Gérer » ouvre la fiche.
+    - [ ] `/admin/users` : le filtre « Groupe » liste les groupes avec leur effectif (« BARR 1 membre », « Sans groupe 5
+          membres »…) ; en choisir un réduit le tableau (« Total 1 items » pour COLMAR) et les cartes ; l'effacer rend la liste.
+  - [ ] **Fenêtre d'une étape (`EtapeModal`)** — **F** sur `/admin/etapes`. **Ne jamais valider « Créer l'étape » avec
+        des champs remplis** : aucune étape ne se supprime.
+    - [ ] « Nouvelle Étape » ouvre « Créer une Étape », onglets « Informations » (sélectionné) et « Objectifs (1) » ; champs
+          vides (ordre à 1) ; une ligne d'objectif vide (type Compétence, « Texte » activé, « Fichiers » désactivé).
+    - [ ] « Créer l'étape » avec le formulaire vide n'écrit rien : l'onglet « Informations » est sélectionné, le message
+          « Des champs obligatoires sont vides dans l’onglet « Informations ». » s'affiche au-dessus des boutons, et
+          « Le numéro est requis », « Le nom est requis », « La description est requise » sous les champs ; le titre de
+          l'onglet passe en rouge avec une icône.
+    - [ ] Onglet « Objectifs » : « Ajouter un objectif » ajoute une carte, la corbeille la retire, le compteur de
+          l'onglet suit ; sans aucune carte, un cadre « Aucun objectif ajouté » apparaît. Un code ou une description
+          vide, avec les informations remplies, renvoie sur cet onglet avec « Chaque objectif doit avoir un code et une
+          description… ».
+    - [ ] Une ligne : le crayon ouvre « Modifier l'Étape » avec **un seul onglet** (« Informations ») et les valeurs de
+          la ligne (numéro, ordre, nom, identifiant plateforme, description) et l'aperçu de l'icône actuelle ;
+          boutons « Annuler » et « Mettre à jour ».
+    - [ ] Zone 2 (inchangée) : rouvrir après modification, ou après une autre ligne, ne garde rien de la précédente ;
+          « Annuler » puis rouvrir remet les valeurs d'origine.
+  - [ ] **Fiche d'une étape (`/admin/etapes/<id>`)** — **F**
+    - [ ] Titre = nom de l'étape, fil d'Ariane « Étapes / <nom> », panneau « Écusson de l'étape » (fond crème, coins
+          arrondis), « Objectifs (N) », bouton « Ajouter un objectif », tableau des objectifs (code, description, type,
+          fichiers, texte, crayon, corbeille avec confirmation).
+    - [ ] « Ajouter un objectif » ouvre « Créer un Objectif » **vide** ; le crayon ouvre l'objectif de la ligne ; la corbeille
+          demande confirmation (`ConfirmPopover`), jamais de boîte du navigateur.
+    - [ ] Couleur : le sélecteur de couleur et le champ texte restent synchrones (modifier l'un change l'autre).
+    - [ ] « Enregistrer l'écusson » (couleur inchangée, aucun fichier) : le bouton affiche « Enregistrement... » pendant
+          l'appel, puis revient ; aucune erreur. Un échec s'affiche en rouge sous le bouton.
+  - [ ] **Assignations (`/admin/assignations`)** — **F** : une carte par étape avec les avatars des référents (« Aucun
+        référent assigné » sinon) et un bouton « Gérer les assignations » qui ouvre la fenêtre de l'étape.
+  - [ ] **Suivi — « En attente » (`EnAttente`)** — **F** sur `/commission/suivi` et `/coordination/suivi`, puis **D** et **E**
+    - [ ] Deux sections : « Par étape » (tableau de synthèse, une ligne par étape qui a quelque chose en attente, compteurs
+          orange / gris / vert, « 0 » pâle) et « Détail » (les plus anciens en premier, ancienneté en orange au-delà de 30
+          jours).
+    - [ ] Un clic sur une ligne de « Par étape » ne garde que cette étape dans le « Détail » et fait apparaître le bouton
+          « Toutes les étapes » ; un second clic sur la même ligne, ou ce bouton, rend toutes les étapes.
+    - [ ] Filtre statut (« Tout », « À évaluer », « En attente du chef », « Dossiers à valider »), sélecteur « Tous les
+          groupes » (les groupes présents, « Sans groupe » en dernier), recherche (chef, étape, objectif) : chacun
+          réduit le détail, retourne à la page 1 ; « Rien ne correspond » quand c'est vide.
+    - [ ] 15 lignes par page ; avec 16 lignes, la pagination apparaît (celle de HeroUI sans les classes des tableaux
+          d'admin : **autre aspect** que dans `/admin/*` et le journal) et la page 2 montre la seizième.
+    - [ ] Le bouton de fin de ligne (flèche) ouvre le dossier ou la discussion de la ligne.
+  - [ ] **Suivi — « À remettre » (`ARemettre`)** — **F** (peut gérer), puis **D** ; **E** et **B** lisent sans gérer
+    - [ ] Texte d'introduction, sélecteur de groupe, recherche (chef, écusson), « Export CSV » (désactivé sans ligne),
+          tableau trié par groupe puis par nom, avec une case par ligne **seulement** pour qui peut gérer.
+    - [ ] Cocher une ligne active « Marquer comme remis (1) » ; changer de groupe **vide la sélection** ; la recherche, elle,
+          **ne vide pas** la sélection. « Marquer comme remis » ouvre « Remise d'écussons » (boutons « Annuler » et
+          « Marquer 1 écusson comme remis »). **Ne pas confirmer** : la remise écrit en base (7b l'a vérifié).
+  - [ ] **Suivi — journal des validations (`JournalTable`)** — **F** sur `/commission/suivi?onglet=historique` et
+        `/coordination/suivi?onglet=historique`
+    - [ ] Tableau « Historique des validations » (date, validé par, chef, étape, objet), tri par date décroissant par
+          défaut, tri sur chaque colonne sauf « Objet » ; compteur « N validations » (« 1 validation » au singulier).
+    - [ ] La recherche porte sur validé par, chef, étape et objet (`communication` ramène 5 lignes) ; le filtre « Tout /
+          Réalisations / Étapes » se combine avec elle (`communication` + « Étapes » : 1 ligne, « Étape validée ») ;
+          chacun retourne à la page 1. 20 lignes par page.
+    - [ ] Le lien d'un objet ouvre la discussion de sa justification, dans l'espace du lecteur pour une Étape 3 et dans
+          l'espace Référent pour une Étape 2 ; « Export CSV » télécharge toujours le fichier trié.
+  - [ ] **Dossier d'un chef (`RevisionClient`)** — **F** sur `/referent/revision?chefId=…&etapeId=…`, `/commission/dossier?…`,
+        `/coordination/dossier?…`
+    - [ ] Dossier complet d'une étape pas encore validée : titre « Revue finale », pastille « Dossier complet », barre du
+          bas « Validez l'étape pour notifier le chef. » et bouton « Valider l'étape » (*non rejouable* : aucun dossier
+          de ce genre dans la base de développement).
+    - [ ] Étape déjà validée (chef `test3plateforme`, « Branche Petits Flambeaux ») : « Revue finale », « Dossier complet »,
+          « Cette étape est déjà validée pour ce chef » à la place du bouton.
+    - [ ] Dossier incomplet (chef « Timothé Chef », « Cuisine » ; ou `/commission/dossier` du chef `test3plateforme`,
+          « Formateur ») : « Progression du chef », pas de pastille, « Toutes les compétences et réalisations doivent être
+          validées avant de valider l'étape ».
+    - [ ] Dans tous les cas : « Retour » (vers le tableau de bord de l'espace), nom et adresse du chef, sections
+          « Compétences (N) » et « Réalisations (N) » avec une carte par objectif (code, texte, statut, contenu ou
+          « Aucun contenu textuel. »), « Ouvrir la discussion » seulement pour une justification qui n'est pas
+          auto-validée, vers le fil dans l'espace du lecteur.
+    - [ ] Sous 768 px, la barre du bas est fixée à l'écran, sans le texte « Tout semble correct ? » (le refus s'affiche
+          à côté du bouton).
+  - [ ] **Carrousel d'écussons (`GrilleEcussons`)** — **A** sur `/` (largeur ≥ 768 px, puis < 768 px)
+    - [ ] Trois colonnes ; **12 écussons par page à 900 px de haut, 9 à 800 px, 6 à 700 px**. Avec une seule page, ni
+          flèches ni points (un emplacement vide de chaque côté).
+    - [ ] À 800 et 700 px de haut, l'Étape 2 (12 écussons) a deux pages : flèche « Étapes précédentes » désactivée, « Étapes
+          suivantes » active, deux points ; un clic sur la flèche ou un point passe à la page voulue en défilant, les
+          flèches et le point actif suivent ; on peut aussi faire défiler à la main.
+    - [ ] Redimensionner la fenêtre (le nombre de lignes change) **ramène à la première page**.
+    - [ ] Chaque écusson : info-bulle au survol (nom de l'étape), pastilles « Étape validée » (coche), « Étape commencée »
+          (sablier), « Profil Expert » (étoile) ; sans image, le numéro de l'étape dans un cadre (couleur de l'étape) ;
+          un clic sélectionne l'étape (l'écusson sélectionné est marqué) et affiche ses objectifs.
+    - [ ] Sous 768 px : une seule bande qui défile à l'horizontale, sans flèches ni points.
+  - [ ] **Fenêtre d'un objectif du chef (`JustificationModal`)** — **A** sur `/`, étape « Cuisine » puis « Branche Petits
+        Flambeaux » ; lien profond depuis une notification. **Ne pas soumettre** : un envoi écrit en base et part par
+        courriel (`SMTP_HOST` est défini en développement).
+    - [ ] **Réalisation sans justification** (Cuisine, « H9b ») : en-tête (code dans un cercle + description), consigne,
+          champ « Description de ta réalisation » (compteur « 0 caractères »), zone « Fichier de preuve * », boutons
+          « Fermer » et « Soumettre au référent » **désactivé** tant qu'il manque le texte (si requis) ou le fichier.
+    - [ ] **Compétence avec une justification existante** (Branche Petits Flambeaux, « B2 », texte `dfg`) : champ prérempli
+          (« 3 caractères »), « Fermer » et « Mettre à jour » (« Soumettre à la commission » pour une Étape 3) ; une
+          compétence **auto-validée** d'une étape pas encore validée ajoute « Annuler la validation » à gauche, avec
+          confirmation.
+    - [ ] **Objectif avec un fil** (« B8 », « B9 » : réalisations validées) : la fenêtre montre le fil de discussion
+          (messages, pièce jointe, « Réalisation validée, fil clôturé »), sans formulaire.
+    - [ ] « Fermer » ou Échap ferme ; rouvrir un autre objectif montre **ses** valeurs, jamais celles du précédent (clé de la
+          fenêtre). Les `router.refresh()` de l'annulation et de l'échec d'envoi restent (décision 6).
+  - [ ] **Fenêtre d'accueil (`AccueilModal`)** — **A** sur `/profil`, bouton « Modifier » à côté du groupe. **Ne jamais
+        « Enregistrer »** : l'écriture part vers le profil réel de la plateforme.
+    - [ ] « Compléter mon profil », « 1/2 · Étapes déjà obtenues » : une tuile par étape, groupées par « Étape N » ; les
+          étapes validées dans l'app sont cochées **et désactivées** (info-bulle « Validée dans Flambeaux Progrès ») ; les
+          autres basculent au clic ; boutons « Annuler » et « Suivant ».
+    - [ ] « Suivant » : « 2/2 · Ton groupe », phrase « Sur la plateforme, ton groupe est BARR… », liste de recherche
+          préremplie, boutons « Retour » et « Enregistrer ».
+    - [ ] **Défaut repéré (gardé) — « Annuler » ne remet pas la sélection à zéro** : cocher « Santé », « Annuler », rouvrir :
+          la fenêtre est revenue au pas 1/2 mais « Santé » est **encore cochée**. Recharger la page remet l'état enregistré.
+    - [ ] Première connexion (compte neuf, `AccueilPremiereConnexion`) : titre « Bienvenue sur Flambeaux Progrès », pas de
+          croix, ni Échap ni clic à côté, « Passer » à la place d'« Annuler » (*non rejouable* : aucun compte neuf).
+
+  - [ ] **Ce qui change à l'écran dans cette zone (tout le reste doit être identique)** : les deux derniers boutons à
+        couleur écrite en dur, annoncés par la 7c, passent par le bouton partagé `color="accent"`. (1) **« Enregistrer
+        l'écusson »** (`/admin/etapes/<id>`, 238 × 36 px, coins de 12 px, 13 px gras, relevé avant) devient pleine largeur,
+        40 px de haut, **arrondi en pilule**, 14 px, avec un anneau de focus au clavier ; pendant l'enregistrement il
+        affiche une icône qui tourne devant « Enregistrement... » et se désactive. (2) **« Gérer les assignations »**
+        (`/admin/assignations`, même style) : même changement. Les vert foncé et vert clair (`#2f4a35`, `#4d634f`) sont
+        ceux du bouton partagé. Rien d'autre ne change.
+
 - [ ] **Zone 7c (08/12/2026)** — barre latérale et enveloppe. **Les cases décrivent l'écran d'AVANT la zone, que le
       refacto doit reproduire à l'identique**, sauf celles marquées **(après)**, qui décrivent l'écran voulu pour les
       quatre changements du bloc « Ce qui change » en fin de liste (une balise `<main>` unique, les trois boutons
