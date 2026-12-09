@@ -168,3 +168,26 @@ pendant une série de tests.
 Dans une session `claude` lancée à la racine du dépôt, après approbation : demander à Claude d'ouvrir
 `https://dev.flambeaux.org:3000` avec `playwright-admin` et de lire le texte du menu latéral. Une page de connexion
 WordPress signale un fichier de connexion absent ou expiré (§5). Un message `ENOENT` signale un fichier absent (§1).
+
+## 8. Pièges de mesure
+
+Tirés d'une erreur de la passe manuelle de la zone 7c (08/12/2026) : une mesure fausse donne un écart qui n'existe pas,
+ou cache un vrai. Avant de rapporter un écart, vérifier qu'on a mesuré la bonne chose.
+
+- **Mesurer l'élément qui porte la classe, pas son enfant.** `sr-only` réduit l'élément à 1 × 1 px, rogné, et
+  `md:not-sr-only` le rend à partir de 768 px. Le `<h1>` d'un `<header class="sr-only md:not-sr-only">` garde pourtant sa
+  taille propre sous 768 px : lire sa boîte (`getBoundingClientRect`) ou son style calculé dit « visible » alors que le
+  `<header>` qui le contient est masqué. Pour savoir si un titre est masqué, lire la boîte de l'élément qui porte la
+  classe (le `<header>`), pas celle de son contenu. Vaut pour toute classe qui agit sur le conteneur : `hidden`,
+  `invisible`, `opacity-0`, `overflow-hidden`, `clip`.
+- **Couper les transitions avant de lire une couleur, une ombre ou une opacité.** Dans le Chrome automatisé, les
+  transitions CSS et les animations de framer-motion (utilisé par HeroUI pour les popovers, les modales, les menus)
+  **n'avancent que si une image est forcée** : sans cela, la lecture tombe sur une valeur intermédiaire, ou sur la valeur de
+  départ restée figée, et on rapporte un anneau de focus, un survol ou une opacité qui ne sont pas ceux de l'écran.
+  - Transitions et animations CSS : injecter, par `browser_evaluate`, une feuille `*, *::before, *::after { transition:
+    none !important; animation: none !important; }`, puis lire.
+  - framer-motion anime en JavaScript : la feuille ci-dessus ne l'arrête pas. Forcer une image (une capture d'écran, ou
+    `browser_wait_for`) puis lire **deux fois, à quelques centaines de millisecondes d'écart** : deux valeurs
+    identiques sont la valeur finale ; deux valeurs différentes disent que l'animation avance encore.
+  - Le même piège vaut pour le survol et le focus : amener le curseur ou le focus sur l'élément, **puis** forcer une
+    image, **puis** lire.
