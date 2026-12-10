@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 import { version } from "./package.json";
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   output: "standalone",
   serverExternalPackages: ["nodemailer"],
   env: {
