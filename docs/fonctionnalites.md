@@ -505,7 +505,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       `.playwright-mcp/<instance>/`), que le refacto doit reproduire à l'identique**, sauf le bloc « Ce qui change » en fin
       de liste (les deux boutons à couleur écrite en dur). Toute autre différence est une régression à signaler. Les
       « **défauts repérés** » sont des comportements d'avant, **gardés** (règle 1) : ne pas les compter comme des
-      régressions, ni comme des corrections.
+      régressions, ni comme des corrections : **à corriger juste après la mise en ligne** (décidé le 10/12/2026), chacun
+      est décrit dans `docs/ameliorations-ergonomie.md`, « Défauts à corriger juste après la mise en ligne » (D1 à D7).
 
   **Comptes** : **A** `CHEF` ; **B** `REFERENT` ; **D** `COMMISSION_FORMATION` ; **E** `COORDINATEUR_NATIONAL` ; **F**
   `ADMIN` (peut ouvrir les espaces Référent, Commission et Coordination). **Largeurs** : mobile < 640 px (cartes à la
@@ -657,7 +658,8 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
         affiche une icône qui tourne devant « Enregistrement... » et se désactive (à moitié transparent pendant ce temps,
         alors qu'il restait plein avant) ; le texte passe de gras à demi-gras et le bouton se tasse légèrement au clic. (2) **« Gérer les assignations »**
         (`/admin/assignations`, même style) : même changement. Les vert foncé et vert clair (`#2f4a35`, `#4d634f`) sont
-        ceux du bouton partagé. Rien d'autre ne change.
+        ceux du bouton partagé. Rien d'autre ne change. Les deux boutons au nouveau style sont acceptés par le mainteneur
+        (10/12/2026).
 
 - [ ] **Zone 7c (08/12/2026)** — barre latérale et enveloppe. **Les cases décrivent l'écran d'AVANT la zone, que le
       refacto doit reproduire à l'identique**, sauf celles marquées **(après)**, qui décrivent l'écran voulu pour les

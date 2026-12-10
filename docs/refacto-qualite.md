@@ -3118,14 +3118,15 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       initiale, une valeur resynchronisée à chaque changement s'appelle `cle…` ou `courant…`. (b) §4 : les adresses de
       destination d'un menu sont des constantes de `config/navigation.ts`, pas des chaînes retapées dans `lib/`.
       *Appliquée* : §5 « Pages », une seule balise `<main>`, verrouillée par un test.
-- [ ] **7d** — Grosses modales et tableaux — code fait le 09/12/2026 ; **passe manuelle à faire** (cases :
-      `fonctionnalites.md` §6 « Zone 7d », écrites **avant** le code d'après l'écran d'avant, commit `f369e40`). Rejouée
-      par Claude le 09/12/2026 avec les trois instances Playwright MCP : aucun écart, compte rendu plus bas ; le jugement
-      visuel reste celui du mainteneur. **La case se coche et la note devient « ✅ Fait » après cette passe**, comme en 7c.
+- [x] **7d** — Grosses modales et tableaux — code fait le 09/12/2026 ; **passe manuelle faite le 10/12/2026, validée par
+      le mainteneur : tout est conforme** (cases : `fonctionnalites.md` §6 « Zone 7d », écrites **avant** le code d'après
+      l'écran d'avant, commit `f369e40` ; rejouées d'abord par Claude le 09/12/2026 avec les trois instances Playwright
+      MCP, aucun écart). Défauts gardés, à corriger après la mise en ligne : `docs/ameliorations-ergonomie.md`. Cas non
+      vérifiés : §4 « Zone 7d ».
 
-      **Compte rendu de la zone.** **Quoi.** Les douze fichiers de la sous-zone passent sous les seuils du guide : ESLint **0 erreur et 17
+      ✅ Fait — **Quoi.** Les douze fichiers de la sous-zone passent sous les seuils du guide : ESLint **0 erreur et 17
       avertissements** (34 au départ ; il ne reste que ce que les décisions de la zone justifient, voir plus bas) ; Knip **0** ;
-      Vitest **1354 verts** dont les 5 tests d'intégration (1291 au départ) ; `next build` OK. Le comportement visible ne
+      Vitest **1362 verts** dont les 5 tests d'intégration (1291 au départ) ; `next build` OK. Le comportement visible ne
       change pas, sauf les deux boutons à couleur écrite en dur que la 7c avait renvoyés ici (liste « Ce qui change » de
       `fonctionnalites.md`). Le filtre, le tri et la pagination des tableaux, la logique de la fenêtre de saisie du chef
       et celle du formulaire d'une étape sont des fonctions pures de `lib/`, avec leurs tests.
@@ -3198,6 +3199,15 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       **B** et **E** (REFERENT, COORDINATEUR_NATIONAL) : le rôle de l'encadrant n'a pas été changé, `peutGerer` est couvert
       par **D** (Commission : sans cases) et **F** (administrateur : avec) ; le jugement visuel des deux boutons. Le compte
       de l'instance `playwright-admin` est celui du mainteneur (écart connu, `tests-navigateur.md` §6).
+
+      **Passe manuelle faite le 10/12/2026, validée par le mainteneur : tout est conforme.** Le mainteneur a fait ce que la
+      passe rejouée ne pouvait pas faire sans écrire en base ou sur la plateforme : il a **soumis une justification**,
+      **marqué un écusson comme remis** et **enregistré la fenêtre d'accueil** ; tout est conforme. **Les deux boutons au
+      nouveau style** (« Enregistrer l'écusson » et « Gérer les assignations », 40 px, pilule, 14 px, anneau de focus) **sont
+      acceptés**. **Décidé** : les sept défauts gardés (les quatre du tableau d'admin, « Annuler » de l'accueil, la pagination
+      d'« En attente », l'erreur d'hydratation de « À remettre ») sont à corriger juste après la mise en ligne, chacun avec
+      son écran et sa case dans `docs/ameliorations-ergonomie.md`, « Défauts à corriger juste après la mise en ligne ».
+      **Non vérifié** : §4, « Zone 7d » (« Valider l'étape », première connexion).
 
       **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, aucun écart de comportement avec `HEAD` (chaque
       bloc déplacé comparé) ; quatre MOYEN, traités.** (1) `ObjectifModal` écrivait une seconde fois l'objectif neuf :
@@ -3424,3 +3434,21 @@ un compte de chaque rôle, sur la version en ligne quand c'est précisé.
       position, tailles et couleurs qu'avant (textes et fond relevés, pas comparés à l'ancien code, jugement visuel du
       mainteneur) ; un clic sur « Profil » du sélecteur, juste après l'ouverture du menu, s'est perdu une fois
       (non reproduit en quatre essais ensuite).
+- [ ] **Zone 7d — « Valider l'étape »** (`fonctionnalites.md` §6 « Zone 7d », « Dossier d'un chef ») : avec un compte qui
+      peut valider l'étape et le dossier **complet** d'une étape pas encore validée (`/referent/revision?chefId=…&etapeId=…`,
+      `/commission/dossier?…` ou `/coordination/dossier?…`) : titre « Revue finale », pastille « Dossier complet », barre du
+      bas « Validez l'étape pour notifier le chef. » avec le bouton « Valider l'étape » ; le clic ouvre « Confirmation de la
+      validation » (« Cette action est définitive et enverra une notification au chef »), « Annuler » la ferme sans rien
+      écrire, « Confirmer la validation » valide l'étape et le chef reçoit sa notification. À constater : la barre passe à
+      « Cette étape est déjà validée pour ce chef » sans recharger la page. Non rejoué : aucun dossier complet à valider
+      dans la base de développement, et la validation est définitive. La barre elle-même (`BarreValidationEtape`, refus
+      du serveur affiché, bouton absent quand on ne peut pas valider) est couverte par ses tests et vue à l'écran avec
+      un dossier incomplet et un dossier déjà validé.
+- [ ] **Zone 7d — première connexion** (`AccueilPremiereConnexion`) : avec un **compte neuf** (jamais connecté), la fenêtre
+      s'ouvre seule sur « Bienvenue sur Flambeaux Progrès », « 1/2 · Étapes déjà obtenues », avec la phrase « Tu pourras
+      modifier ces informations plus tard depuis ton profil. » ; **pas de croix**, ni Échap ni clic à côté ne la ferment ;
+      « Passer » remplace « Annuler » et ferme la fenêtre ; « Suivant » puis « Enregistrer » la ferme aussi. Complète
+      « Zone 5 — accueil avec des étapes déclarées » (mêmes écrans : `/progression` et `/profil` à jour sans recharger).
+      Non rejoué : aucun compte neuf dans la base de développement, et « Enregistrer » écrit en base et sur le profil réel
+      de la plateforme. La fenêtre d'accueil **hors** première connexion a été comparée avant et après la zone, pas 1 et 2
+      (la 7d a découpé son contenu en `ChoixEtapes`, `ChoixGroupe` et `PiedAccueil`).
