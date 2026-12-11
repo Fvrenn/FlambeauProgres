@@ -10,7 +10,7 @@ export default async function SuiviReferentPage() {
       description="Ce qui reste à traiter, les écussons à remettre et l'historique des remises, pour les étapes que vous suivez (toutes les étapes 2 pour un administrateur)."
       espace="referent"
       perimetre={{
-        etapeIds: (user.etapesReferent ?? []).map((etape) => etape.id),
+        etapeIds: (user.etapesSuivies ?? []).map((etape) => etape.id),
       }}
       peutGerer={peutGererRemises(user.role)}
     />

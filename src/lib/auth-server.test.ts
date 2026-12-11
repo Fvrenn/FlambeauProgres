@@ -95,7 +95,7 @@ describe("getUser", () => {
     suivies.mockResolvedValue([etape]);
 
     expect(await getUser()).toEqual(
-      expect.objectContaining({ id: "u1", etapesReferent: [etape] }),
+      expect.objectContaining({ id: "u1", etapesSuivies: [etape] }),
     );
     expect(suivies).toHaveBeenCalledWith(expect.objectContaining({ id: "u1" }));
   });
@@ -133,7 +133,7 @@ describe("getUser", () => {
     expect(Object.keys(user ?? {}).sort()).toEqual([
       "accueilTermineAt",
       "email",
-      "etapesReferent",
+      "etapesSuivies",
       "groupe",
       "id",
       "image",

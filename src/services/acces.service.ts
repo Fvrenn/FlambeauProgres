@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Acteur, EtapeReferent } from "@/types";
+import type { Acteur, EtapeSuivieAffichee } from "@/types";
 import type { TypeEtape } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -60,7 +60,9 @@ export async function droitsSurEtapeDeType(
   return droits.type === type ? droits : { type: droits.type, ...AUCUN_DROIT };
 }
 
-export async function etapesSuivies(acteur: Acteur): Promise<EtapeReferent[]> {
+export async function etapesSuivies(
+  acteur: Acteur,
+): Promise<EtapeSuivieAffichee[]> {
   if (estReferentDOffice(acteur.role)) {
     return prisma.etape.findMany({
       where: FILTRE_ETAPES_PAR_ASSIGNATION,

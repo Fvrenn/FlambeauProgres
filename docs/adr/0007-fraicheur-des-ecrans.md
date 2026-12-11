@@ -139,7 +139,7 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
   écriture que la ligne 9, et écrit le groupe affiché sur `/profil`. Se limiter à `/` et `/profil` aurait fait
   régresser `/progression` par rapport au `revalidatePath("/", "layout")` d'avant. « Passé » (`passerAccueil`)
   ne revalidait rien ; il suit la même liste.
-- **Ligne 14 : la barre latérale en fait partie.** `getUser()` (lu par le layout) renvoie `etapesReferent`, et pour
+- **Ligne 14 : la barre latérale en fait partie.** `getUser()` (lu par le layout) renvoie `etapesSuivies`, et pour
   un admin `etapesSuivies` est **toute** étape : une étape créée, renommée ou supprimée change son menu.
 - **Lignes 3 et 4 : un seul identifiant.** `message-envoye`. La règle « de qui vient le message » vit dans
   `DiscussionService.postMessage` (`fromChef`), l'action ne la connaît pas, et les deux listes sont identiques.
@@ -170,7 +170,7 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
 - **Décision 4, état.** Constat du 01/12/2026 : première visite d'« Évaluations », liste 11 et compteur 10. Correction
   faite en zone 5 (rafraîchissement à chaque navigation). **Revérifié à l'écran le 01/12/2026** (cas 25) : à la première
   visite d'« Évaluations », le compteur égale la liste. Décision **close**.
-- **Ligne 14 et `/referent/suivi` (décidé le 02/12/2026, zone 7).** `/referent/suivi` lit `user.etapesReferent`, donc
+- **Ligne 14 et `/referent/suivi` (décidé le 02/12/2026, zone 7).** `/referent/suivi` lit `user.etapesSuivies`, donc
   toute étape pour un admin, mais la ligne 14 ne le nomme pas (« ni plus ni moins »). **Elle reste telle quelle** :
   `RafraichirALaNavigation` rafraîchit à chaque changement d'adresse, et la page ne garde aucune donnée en cache côté
   serveur (elle relit Prisma à chaque rendu), donc la navigation suffit. Ni `/referent/suivi` ni ses voisines

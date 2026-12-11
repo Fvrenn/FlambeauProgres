@@ -147,7 +147,7 @@ describe("sansEtapeCourante", () => {
 describe("cleDeLEntreeActive", () => {
   const referent = referentSidebarItems({
     ...utilisateur,
-    etapesReferent: [{ id: "e1", name: "Étape 1", image_src: null }],
+    etapesSuivies: [{ id: "e1", name: "Étape 1", image_src: null }],
   });
 
   it("choisit l'entrée dont l'adresse est celle de la page, ou en est la racine", () => {

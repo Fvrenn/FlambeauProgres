@@ -1,6 +1,6 @@
 "use client";
 
-import type { EtapeReferent, SessionUser } from "@/types";
+import type { EtapeSuivieAffichee, SessionUser } from "@/types";
 import type { EspaceAccessible } from "@/lib/navigation-par-role";
 
 import React from "react";
@@ -32,7 +32,7 @@ const DELAI_RETRAIT_MENU_MS = 200;
 type ContextSwitcherProps = {
   compte: Pick<SessionUser, "name" | "image">;
   espaces: EspaceAccessible[];
-  etapesSuivies: EtapeReferent[];
+  etapesSuivies: EtapeSuivieAffichee[];
   isCompact?: boolean;
   triggerClassName?: string;
 };
@@ -121,7 +121,7 @@ type DeclencheurProps = Pick<
   ContextSwitcherProps,
   "compte" | "isCompact" | "triggerClassName"
 > & {
-  etapeCourante?: EtapeReferent;
+  etapeCourante?: EtapeSuivieAffichee;
   libelle: string;
 };
 

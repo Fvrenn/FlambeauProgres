@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { EtapeReferent } from "@/types";
+import type { EtapeSuivieAffichee } from "@/types";
 import type { User } from "@prisma/client";
 import type { WpProfile } from "@/lib/wordpress-profile";
 
@@ -44,7 +44,7 @@ export const getUser = cache(async () => {
 function sessionDe(
   user: User,
   profil: WpProfile,
-  etapesReferent: EtapeReferent[],
+  etapes: EtapeSuivieAffichee[],
 ) {
   return {
     id: user.id,
@@ -55,6 +55,6 @@ function sessionDe(
     groupe: user.groupe,
     accueilTermineAt: user.accueilTermineAt,
     wp: profil,
-    etapesReferent,
+    etapesSuivies: etapes,
   };
 }

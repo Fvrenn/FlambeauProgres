@@ -16,7 +16,7 @@ import {
   type TypeNotification,
 } from "@prisma/client";
 
-export type EtapeReferent = {
+export type EtapeSuivieAffichee = {
   id: string;
   name: string;
   image_src: string | null;
@@ -28,7 +28,7 @@ export type SessionUser = {
   email: string;
   image?: string | null;
   role: UserRole;
-  etapesReferent?: EtapeReferent[];
+  etapesSuivies?: EtapeSuivieAffichee[];
   wp?: WpProfile | null;
 };
 

@@ -16,7 +16,7 @@ const utilisateur = (role: SessionUser["role"]): SessionUser => ({
   name: "Test",
   email: "t@t.fr",
   role,
-  etapesReferent: [],
+  etapesSuivies: [],
 });
 
 describe("sidebarItemsPourVue", () => {
@@ -216,14 +216,14 @@ describe("etapesSuiviesVisibles", () => {
       "ADMIN",
     ] as const) {
       expect(
-        etapesSuiviesVisibles({ ...utilisateur(role), etapesReferent: etapes }),
+        etapesSuiviesVisibles({ ...utilisateur(role), etapesSuivies: etapes }),
       ).toEqual(etapes);
     }
   });
 
   it("n'en donne aucune à un chef, même si la session en porte", () => {
     expect(
-      etapesSuiviesVisibles({ ...utilisateur("CHEF"), etapesReferent: etapes }),
+      etapesSuiviesVisibles({ ...utilisateur("CHEF"), etapesSuivies: etapes }),
     ).toEqual([]);
   });
 
@@ -231,7 +231,7 @@ describe("etapesSuiviesVisibles", () => {
     expect(
       etapesSuiviesVisibles({
         ...utilisateur("REFERENT"),
-        etapesReferent: undefined,
+        etapesSuivies: undefined,
       }),
     ).toEqual([]);
   });

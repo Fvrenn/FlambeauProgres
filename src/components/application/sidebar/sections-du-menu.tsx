@@ -1,4 +1,4 @@
-import type { EtapeReferent } from "@/types";
+import type { EtapeSuivieAffichee } from "@/types";
 import type { EspaceAccessible } from "@/lib/navigation-par-role";
 
 import { DropdownItem, DropdownSection } from "@heroui/react";
@@ -14,7 +14,7 @@ const CLASSES_ICONE = "text-xl text-default-500 pointer-events-none shrink-0";
 
 export function sectionsDuMenu(
   espaces: EspaceAccessible[],
-  etapes: EtapeReferent[],
+  etapes: EtapeSuivieAffichee[],
 ) {
   return [
     ...(espaces.length > 0
@@ -81,7 +81,7 @@ function itemEspace({ vue, titre, description, href }: EspaceAccessible) {
   );
 }
 
-function itemEtape(etape: EtapeReferent) {
+function itemEtape(etape: EtapeSuivieAffichee) {
   return (
     <DropdownItem
       key={`referent-${etape.id}`}

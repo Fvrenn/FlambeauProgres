@@ -1,6 +1,6 @@
 import type { UserRole } from "@prisma/client";
 import type { SidebarItem } from "@/components/application/sidebar/sidebar";
-import type { EtapeReferent, SessionUser } from "@/types";
+import type { EtapeSuivieAffichee, SessionUser } from "@/types";
 
 import {
   adminLectureSidebarItems,
@@ -108,6 +108,8 @@ export function espacesAccessibles(role: UserRole): EspaceAccessible[] {
   );
 }
 
-export function etapesSuiviesVisibles(user: SessionUser): EtapeReferent[] {
-  return estEncadrant(user.role) ? (user.etapesReferent ?? []) : [];
+export function etapesSuiviesVisibles(
+  user: SessionUser,
+): EtapeSuivieAffichee[] {
+  return estEncadrant(user.role) ? (user.etapesSuivies ?? []) : [];
 }

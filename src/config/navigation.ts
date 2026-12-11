@@ -39,7 +39,7 @@ export const chefSidebarItems: SidebarItem[] = [
 ];
 
 export function referentSidebarItems(user: SessionUser): SidebarItem[] {
-  const premiereEtape = user.etapesReferent?.[0];
+  const premiereEtape = user.etapesSuivies?.[0];
 
   return [
     {
