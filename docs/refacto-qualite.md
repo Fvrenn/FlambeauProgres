@@ -3181,7 +3181,9 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       l'anneau de focus au clavier) et de `PiedJustification` (bouton de HeroUI : passer au bouton partagé en change aussi
       la forme) gardent leurs classes écrites à la main ; le même ensemble de classes est écrit à dix endroits, dans six
       fichiers. **(5) à (8) reportées à la sous-zone 7e** (décidé par le mainteneur le 11/12/2026) : corriger si c'est
-      simple, sinon les inscrire aux « Écarts connus » du guide §1.
+      simple, sinon les inscrire aux « Écarts connus » du guide §1. **Inscrits le 11/12/2026** : le `<h1>` de
+      `RevisionClient` et les six boutons de HeroUI, avec la 7e comme porteuse ; le passage de `#FAF6EB` à `dashboard-panel`
+      est validé d'avance.
 
       **Passe rejouée par Claude (09/12/2026, instances `playwright-admin`, `playwright-chef`, `playwright-encadrant`,
       `docs/tests-navigateur.md`).** Méthode : avant de toucher au code, le HTML de `main` et des fenêtres ouvertes de
@@ -3273,13 +3275,15 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             constater sur les trois dossiers. **Pas simple** : remplacer le `<h1>` par `PageEntete`. La pastille « Dossier
             complet » est posée **à côté** du titre alors que `PageEntete` ne prend qu'un `titre` en texte, et la page est un
             écran de hauteur fixe avec sa barre du bas, pas une `PageEnveloppe`. Lui donner une place pour une pastille
-            serait une abstraction à un seul usage (guide §2) : **écart connu** du guide §1, sauf si un second usage apparaît.
+            serait une abstraction à un seul usage (guide §2) : **écart connu, inscrit au guide §1 le 11/12/2026, que la 7e
+            porte** ; il se corrige si un second usage apparaît (et sa ligne quitte alors le tableau), sinon il reste.
       - [ ] **Reste de la 7d, remarque (7) : `#FAF6EB` écrit en dur** (`admin/etapes/_components/PanneauEcusson.tsx` : le
             fond ; `admin/assignations/ClientPage.tsx` : le fond de la carte et deux `ring-[#FAF6EB]` d'avatar). Même
             décision. **Simple** : le thème a `dashboard-panel` (`tailwind.config.mjs`, `#faf6ea`), qui ne diffère que d'**un
             point sur le bleu** (`EA` au lieu de `EB`) : `bg-dashboard-panel` et `ring-dashboard-panel`. C'est pourtant **un
-            changement de rendu** (invisible à l'œil, mais réel) : l'écrire dans « Ce qui change » et le faire valider par le
-            mainteneur (règle 1). Les deux `#FAF6EB` de `lib/email-templates.ts` restent : un courriel ne lit pas le thème.
+            changement de rendu** (invisible à l'œil, mais réel), **validé d'avance par le mainteneur le 11/12/2026** : le
+            faire sans redemander, et l'écrire dans « Ce qui change » pour que la passe manuelle ne le prenne pas pour une
+            régression (règle 1). Les deux `#FAF6EB` de `lib/email-templates.ts` restent : un courriel ne lit pas le thème.
       - [ ] **Reste de la 7d, remarque (8) : boutons verts écrits à la main.** Même décision. Relevé du 11/12/2026 : le
             vert (`bg-nav-active text-white` et le survol `nav-hover`) est écrit **à dix endroits, dans six fichiers**, alors
             que le guide §5 fait d'un ensemble de classes répété trois fois un composant, ici `color="accent"` du bouton
@@ -3290,8 +3294,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             `PiedJustification.tsx`, `ValidateRealisation.tsx` (deux), `MessageComposer.tsx` et `ValidationFinaleButton.tsx`
             (deux) : **pas simple**, passer au bouton partagé change la forme (pilule, 40 px, 14 px), l'effet d'appui et les
             props (`onPress`, `isDisabled`, `startContent` deviennent `onClick`, `disabled`, `startIcon`). Six boutons dont
-            l'écran change : à faire avec l'accord du mainteneur, comme les deux boutons de la 7d, sinon **écart connu** du
-            guide §1.
+            l'écran change : **écart connu, inscrit au guide §1 le 11/12/2026, que la 7e porte** ; à corriger avec l'accord
+            du mainteneur, comme les deux boutons de la 7d (sa ligne quitte alors le tableau), sinon il reste.
 - [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)
 
 ---
