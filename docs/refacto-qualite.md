@@ -3264,7 +3264,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             (`statut`, `origine`, `valideeAt`, `valideeParId`), pas tout le modèle : `suivi.service.ts` écrit
             `chefEtapeStatut.updateMany` pour `remiseId` seul (remise des écussons, `retirerDeRemise` et
             `rattacherEcussons`) et doit rester libre. Exemptions : `chef-etape-statut.service.ts` et les `.test.ts`.
-      - [x] **Reste de la 7d, remarque (5) : `setLignes` appelé dans le corps d'un effet** (`GrilleEcussons.tsx`,
+            **Écrite** (guide §4, §6 et « Exceptions déclarées » ; `eslint.config.mjs` ; `lib/regles-eslint.test.ts`, 26 cas).
+      - [ ] **Reste de la 7d, remarque (5) : `setLignes` appelé dans le corps d'un effet** (`GrilleEcussons.tsx`,
             `useLignesSelonHauteur` : `sync()` s'exécute juste après l'abonnement aux `matchMedia`). Décidé par le
             mainteneur le 11/12/2026 : **corriger si c'est simple, sinon l'inscrire aux « Écarts connus » du guide §1.**
             ESLint ne le voit pas (l'appel passe par une fonction), mais c'est le motif que le guide §5 interdit (« `setState`
@@ -3275,7 +3276,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             (`fonctionnalites.md` §6 « Zone 7d », « Carrousel d'écussons » : 12, 9 et 6 écussons par page à 900, 800 et 700 px
             de haut, retour à la première page quand la hauteur change). Les `sync()` de `chemiseModel.tsx` et de
             `contentChemise.tsx` (branche `feature/chemise-3d`, décision 8) n'ont pas été regardés.
-      - [x] **Reste de la 7d, remarque (6) : `RevisionClient`, `<h1>` écrit à la main et titres de section en `<h5>`**
+      - [ ] **Reste de la 7d, remarque (6) : `RevisionClient`, `<h1>` écrit à la main et titres de section en `<h5>`**
             (`RevisionClient.tsx`). Même décision. **Simple** : `<h5>` → `<h2>` avec les mêmes classes sur « Compétences (N) »
             et « Réalisations (N) » (la page saute de `<h1>` à `<h5>`) ; la taille et la graisse viennent des classes, à
             constater sur les trois dossiers. **Pas simple** : remplacer le `<h1>` par `PageEntete`. La pastille « Dossier
@@ -3283,14 +3284,14 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             écran de hauteur fixe avec sa barre du bas, pas une `PageEnveloppe`. Lui donner une place pour une pastille
             serait une abstraction à un seul usage (guide §2) : **écart connu, inscrit au guide §1 le 11/12/2026, que la 7e
             porte** ; il se corrige si un second usage apparaît (et sa ligne quitte alors le tableau), sinon il reste.
-      - [x] **Reste de la 7d, remarque (7) : `#FAF6EB` écrit en dur** (`admin/etapes/_components/PanneauEcusson.tsx` : le
+      - [ ] **Reste de la 7d, remarque (7) : `#FAF6EB` écrit en dur** (`admin/etapes/_components/PanneauEcusson.tsx` : le
             fond ; `admin/assignations/ClientPage.tsx` : le fond de la carte et deux `ring-[#FAF6EB]` d'avatar). Même
             décision. **Simple** : le thème a `dashboard-panel` (`tailwind.config.mjs`, `#faf6ea`), qui ne diffère que d'**un
             point sur le bleu** (`EA` au lieu de `EB`) : `bg-dashboard-panel` et `ring-dashboard-panel`. C'est pourtant **un
             changement de rendu** (invisible à l'œil, mais réel), **validé d'avance par le mainteneur le 11/12/2026** : le
             faire sans redemander, et l'écrire dans « Ce qui change » pour que la passe manuelle ne le prenne pas pour une
             régression (règle 1). Les deux `#FAF6EB` de `lib/email-templates.ts` restent : un courriel ne lit pas le thème.
-      - [x] **Reste de la 7d, remarque (8) : boutons verts écrits à la main.** Même décision. Relevé du 11/12/2026 : le
+      - [ ] **Reste de la 7d, remarque (8) : boutons verts écrits à la main.** Même décision. Relevé du 11/12/2026 : le
             vert (`bg-nav-active text-white` et le survol `nav-hover`) est écrit **à dix endroits, dans six fichiers**, alors
             que le guide §5 fait d'un ensemble de classes répété trois fois un composant, ici `color="accent"` du bouton
             partagé. **Deux familles.** (1) *Bouton partagé* (`@/components/ui`) : `PiedAccueil.tsx` (« Suivant »,
@@ -3302,6 +3303,103 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             props (`onPress`, `isDisabled`, `startContent` deviennent `onClick`, `disabled`, `startIcon`). Six boutons dont
             l'écran change : **écart connu, inscrit au guide §1 le 11/12/2026, que la 7e porte** ; à corriger avec l'accord
             du mainteneur, comme les deux boutons de la 7d (sa ligne quitte alors le tableau), sinon il reste.
+      **Compte rendu de la zone.** **Quoi.** Les trois règles de guide reportées de la 7b sont écrites, dont la règle
+      ESLint qui verrouille l'écriture d'une validation ; les remarques (5) à (8) de la 7d sont traitées (les deux
+      écarts du guide §1 qu'elles portaient restent, voir plus bas) ; six symboles ont leur nom définitif ; le compteur
+      d'admin dit ce qu'il compte ; l'évaluation des outils de test d'écran et la proposition de CI sont écrites. La
+      passe de regroupement du guide n'est **pas** appliquée : la liste est soumise au mainteneur.
+
+      **Où / comment.**
+      - **Règle (c).** `eslint.config.mjs` : `no-restricted-syntax` refuse, hors de `chef-etape-statut.service.ts`,
+        l'écriture de `statut`, `origine`, `valideeAt`, `valideeParId` ou `valideePar` dans `data`, `create` ou `update`
+        d'un `chefEtapeStatut` (clé nue, entre guillemets ou calculée), et tout ce qui cacherait une validation : un
+        argument, un `data`, un `create` ou un `update` qui n'est pas un objet littéral, un `...`, un élément de tableau
+        qui n'est pas un objet littéral. Trois blocs de config, parce que `no-restricted-syntax` ne se fusionne pas d'un
+        bloc à l'autre (aucune règle perdue : `chef-etape-statut` garde la règle `prisma.notification`, `prevenir` et
+        `notification` gardent celle de la validation). `lib/regles-eslint.test.ts` (26 cas, ESLint lu contre la vraie
+        config) ; **vérifié par mutation** : sans leur sélecteur, les 4 cas du `...` et du tableau, puis les 5 de la clé
+        entre guillemets, de la clé calculée, de `valideePar`, de l'argument variable et du `...` dans l'argument
+        échouent. **Limites écrites au guide §6** : alias, client déstructuré, accès par crochets, écriture imbriquée
+        depuis un autre modèle, `delete`, `deleteMany`, SQL brut. Le module a deux chemins d'écriture
+        (`enregistrerSiPasDejaValidee`, `ecrirePlanDeclaration`) : le message d'ESLint et le guide disent les deux.
+      - **Remarque (5).** `GrilleEcussons` : `useLignesSelonHauteur` passe à `React.useSyncExternalStore` (`subscribe` et
+        `getSnapshot` au niveau du module, instantané = un nombre, instantané serveur = `LIGNES_MAX`) ; plus de
+        `setState` dans un effet. Le choix du nombre de lignes devient `lignesSelonHauteur` (`lib/carrousel-ecussons.ts`,
+        pure, + test). L'effet du `scrollTo` à gauche reste (il parle au DOM). Les `sync()` de `chemiseModel.tsx` et de
+        `contentChemise.tsx` n'ont pas été regardés (branche `feature/chemise-3d`).
+      - **Remarque (6).** `RevisionClient` : les titres « Compétences (N) » et « Réalisations (N) » passent de `<h5>` à
+        `<h2>`, mêmes classes. Le `<h1>` écrit à la main **reste** (écart connu, guide §1) : aucun second écran n'a besoin
+        d'une pastille à côté du titre.
+      - **Remarque (7).** `#FAF6EB` devient `dashboard-panel` (`PanneauEcusson`, cartes et anneaux d'avatar de
+        `/admin/assignations`), `rgb(250, 246, 235)` → `rgb(250, 246, 234)`. Les deux `#FAF6EB` de `email-templates.ts`
+        restent.
+      - **Remarque (8).** `PiedAccueil` et `CarteJalon` (quatre boutons) passent à `Button color="accent"` ; seul
+        l'anneau de focus au clavier change (`rgb(15, 21, 17)` → `rgb(47, 74, 53)`). **Les six boutons de HeroUI restent**
+        (guide §1) : les passer au bouton partagé change forme, effet d'appui et props, six écrans à faire valider.
+      - **Libellé.** « Admins » devient **« Autres encadrants »** (`stats.admins` → `stats.autresEncadrants`) : il compte
+        `ROLES_ADMIN` (administrateur, Commission, Coordination), pas les administrateurs seuls ; un test verrouille la
+        requête. **Libellé à valider par le mainteneur.**
+      - **Renommages**, un commit chacun, vérifiés par `tsc`. `JalonBadge` → `CarteJalon` ; `BADGE_HALF_WIDTH` →
+        `DEMI_LARGEUR_PASTILLE` ; `referentName` → `valideurName` (et, pour le journal, `referentId` → `valideurId`,
+        `referentRole` → `valideurRole` : le filtre `referentId` de l'adresse, public, ne change pas) ;
+        `validateRealisation` → `validerRealisation` et son composant `ValidateRealisation` → `ValiderRealisation` ;
+        `etapesReferent` → `etapesSuivies` et le type du menu `EtapeReferent` → `EtapeSuivieAffichee` (`EtapeSuivie` existe
+        déjà dans `lib/suivi.ts` ; **le modèle Prisma `EtapeReferent`, l'assignation, ne change pas**) ; `getUser` →
+        `ouvrirSession` (le préfixe `get…` est réservé à ce qui ne change rien). Les documents vivants suivent
+        (`CLAUDE.md`, guide, ADR, `tests-navigateur.md`) ; **les journaux gardent les anciens noms**.
+      - **`ResultatAction`** (`types/index.ts`) : le type `{ success, error? }`, écrit à sept endroits (reporté par la
+        relecture de la 7d), est défini une fois.
+      - **Documents.** `docs/outils-de-test-ecran.md` (aucun outil, raisonnement et ce qui ferait changer d'avis) et
+        `docs/proposition-ci.md` (YAML **non exécuté**, version de MySQL de production à demander).
+
+      **Rejeu par Claude (11/12/2026, trois instances Playwright MCP, `docs/tests-navigateur.md`).** Cases écrites
+      **avant** le code (`a5c9a17`), relevé « avant » mesuré sur le même compte. **Conformes** : carrousel du chef à 900
+      px (12 écussons, une page), 800 px (9 et 3, précédente désactivée, point de gauche actif ; page 2 : `scrollLeft`
+      235, flèches et points inversés) et 700 px (6 et 6), retour à la première page au redimensionnement de 800 à 700 px
+      depuis la page 2, rechargement direct à 800 px (9 et 3, aucune erreur de console), bande sans flèches sous 768 px ;
+      « Suivant » (86 × 40 px, 14 px, graisse 500, pilule, `rgb(47, 74, 53)`) et « Enregistrer » (136 × 40 px) de la
+      fenêtre d'accueil : seul l'anneau de focus change, comme annoncé ; trois dossiers (`<h2>` 14 px, graisse 500, 12 px de
+      marge, 20 px de haut, `rgb(15, 21, 17)`, identiques aux `<h5>`) ; panneau d'écusson, 12 cartes et anneaux
+      d'avatar à `rgb(250, 246, 234)` ; « 5 Autres encadrants » (même nombre) ; `/referent/suivi` de l'admin identique ;
+      menu « Étapes suivies » de l'encadrant (Branche Petits Flambeaux, Animation, Communication) égal à ses
+      assignations ; fenêtre d'un fil de discussion avec « Valider la réalisation » (non cliqué) ; pages du chef
+      (`/`, `/progression`, `/formation`, `/profil`) et `/commission/suivi` s'ouvrent sans erreur. **Écarts** : aucun,
+      hors ceux annoncés. **Non rejouable ou non rejoué** : les deux boutons de la carte d'un Jalon (aucun chef n'a de
+      Jalon à franchir ni de livret « Servir » à lire dans la base de développement ; mêmes classes que les deux boutons
+      de la fenêtre d'accueil, leur rendu s'en déduit) ; le survol des boutons ; « Enregistrer » de l'accueil (écrit sur
+      la plateforme, jamais cliqué) ; les rôles `REFERENT` et `COORDINATEUR_NATIONAL` de l'encadrant (le rôle n'a pas été
+      changé : aucune case de la 7e n'en dépend, le compte est resté `COMMISSION_FORMATION`, ses assignations intactes) ;
+      l'ordre d'affichage d'un navigateur qui hydrate (le rendu serveur donne 12 écussons avant que le client ne lise la
+      hauteur : comme avant). Captures `avant-7e-*` et `apres-7e-*` dans `.playwright-mcp/<instance>/`. Le jugement
+      visuel reste celui du mainteneur.
+
+      **Relecture (`relecteur-qualite`) : aucun GRAVE, aucune faille, aucun comportement visible modifié ; quatre MOYEN,
+      traités.** (1) et (2) La règle de validation se contournait par la forme que le service écrit lui-même
+      (`{ ...validation, chefId, etapeId }`), par un tableau de variables, par une clé entre guillemets ou calculée, par
+      `valideePar`, par un argument variable : fermé, avec un test de refus par forme (voir « Règle (c) »), les limites
+      restantes écrites au guide. (3) « Le seul chemin d'écriture » était faux (`ecrirePlanDeclaration` est un second
+      chemin, appelé par la synchronisation de la plateforme) : le guide et le message d'ESLint disent les deux. (4)
+      Renommage incomplet : `referentId` et `referentRole` du journal suivent `valideurName` ; la clé de menu
+      `referent-<id>` devient `etape-suivie-<id>`. MINEUR **corrigés** : un extrait illisible fait échouer le test de la
+      règle au lieu de passer sans rien prouver ; le test des services de prévention et de notification compare le motif
+      et essaie une écriture opaque ; chargement de la config ESLint chauffé dans un `beforeAll` à délai explicite ; le
+      titre d'un test du carrousel dit ce qu'il vérifie ; `outils-de-test-ecran.md` sans chiffre périmé ni passe écrite
+      au passé ; `proposition-ci.md` dit que `prebuild` ne tourne pas dans le job ; les cases (5) à (8) restent non
+      cochées jusqu'à la passe manuelle. **Laissés, avec leur raison.** `agregerParReferent` et `referentsActifs` gardent
+      leur nom : ce sont des statistiques « par référent » du tableau d'analyse, que la Commission et la Coordination
+      alimentent aussi, à décider avec le libellé de l'écran.
+
+      **`npm run check`.** `tsc` OK ; ESLint **0 erreur et 17 avertissements** (17 au départ, aucun nouveau, les mêmes :
+      `max-lines-per-function` 13, `max-lines` 2, `incompatible-library` 2) ; Knip **0** ; Vitest **1394 verts**, dont les
+      5 tests d'intégration (1362 au départ) ; `next build` OK.
+
+      **Règles de guide.** *Écrites* (décidées le 02 et le 07/12/2026) : (a) §5 « Tests », (b) §3.2 « Pas de valeur
+      magique », (c) §4, §6 et « Exceptions déclarées ». *Soumises au mainteneur avec la passe de regroupement* : les cinq
+      règles proposées par la 7c et la 7d (voir leurs notes), plus trois que la relecture de la 7e propose : lire une valeur
+      du navigateur (`matchMedia`) par `useSyncExternalStore`, `getServerSnapshot` égal à la valeur du premier rendu
+      (§5 « Effets », modèle `GrilleEcussons`) ; une règle `no-restricted-syntax` liste ses limites connues (§6, fait pour
+      la règle de validation) ; une fonction qui change un état et renvoie une valeur prend un verbe d'action, jamais
+      `get…` (§3.2). **Décisions demandées** : voir le compte rendu de la session.
 - [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)
 
 ---
