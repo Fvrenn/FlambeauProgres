@@ -28,6 +28,25 @@ const MESSAGE_EMAIL = "Seul services/prevenir.service.ts envoie un email : appel
 const MESSAGE_PRISMA = "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).";
 const MESSAGE_REVALIDATION = "Seul lib/revalidation.ts appelle revalidatePath : appeler revaliderApres(ecriture) (GUIDE-CODE-PROPRE.md §4, ADR-0007).";
 
+const MESSAGE_NOTIFICATION = "Seuls services/prevenir.service.ts et services/notification.service.ts écrivent dans prisma.notification : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).";
+const MESSAGE_VALIDATION = "Seul services/chef-etape-statut.service.ts écrit la validation d'un ChefEtapeStatut (statut, origine, valideeAt, valideeParId) : appeler enregistrerSiPasDejaValidee, qui ne laisse pas deux validations s'écraser (GUIDE-CODE-PROPRE.md §4).";
+const MESSAGE_DONNEES_OPAQUES = "L'écriture d'un ChefEtapeStatut hors de services/chef-etape-statut.service.ts passe un objet littéral comme data, create ou update : une variable pourrait y cacher une validation, que la règle ne verrait pas (GUIDE-CODE-PROPRE.md §4).";
+
+const ECRITURE_CHEF_ETAPE_STATUT = "CallExpression[callee.object.property.name='chefEtapeStatut'][callee.property.name=/^(create|createMany|update|updateMany|upsert)$/] > ObjectExpression > Property[key.name=/^(data|create|update)$/]";
+
+const SANS_ECRITURE_DE_NOTIFICATION = {
+    selector: "CallExpression[callee.object.property.name='notification'][callee.property.name=/^(create|createMany|update|updateMany|upsert|delete|deleteMany)$/]",
+    message: MESSAGE_NOTIFICATION,
+};
+const SANS_VALIDATION_ECRITE_A_LA_MAIN = {
+    selector: `${ECRITURE_CHEF_ETAPE_STATUT} Property[key.name=/^(statut|origine|valideeAt|valideeParId)$/]`,
+    message: MESSAGE_VALIDATION,
+};
+const SANS_DONNEES_OPAQUES = {
+    selector: `${ECRITURE_CHEF_ETAPE_STATUT}:not([value.type='ObjectExpression']):not([value.type='ArrayExpression'])`,
+    message: MESSAGE_DONNEES_OPAQUES,
+};
+
 const SANS_ENVOI_D_EMAIL = { name: "@/services/email.service", message: MESSAGE_EMAIL };
 const SANS_PRISMA = { name: "@/lib/prisma", message: MESSAGE_PRISMA };
 const SANS_REVALIDATE_PATH = { name: "next/cache", importNames: ["revalidatePath"], message: MESSAGE_REVALIDATION };
@@ -251,15 +270,37 @@ export default defineConfig([globalIgnores([
     ignores: [
         "src/services/prevenir.service.ts",
         "src/services/notification.service.ts",
+        "src/services/chef-etape-statut.service.ts",
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
     ],
 
     rules: {
-        "no-restricted-syntax": ["error", {
-            selector: "CallExpression[callee.object.property.name='notification'][callee.property.name=/^(create|createMany|update|updateMany|upsert|delete|deleteMany)$/]",
-            message: "Seuls services/prevenir.service.ts et services/notification.service.ts écrivent dans prisma.notification : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).",
-        }],
+        "no-restricted-syntax": [
+            "error",
+            SANS_ECRITURE_DE_NOTIFICATION,
+            SANS_VALIDATION_ECRITE_A_LA_MAIN,
+            SANS_DONNEES_OPAQUES,
+        ],
+    },
+}, {
+    files: [
+        "src/services/prevenir.service.ts",
+        "src/services/notification.service.ts",
+    ],
+
+    rules: {
+        "no-restricted-syntax": [
+            "error",
+            SANS_VALIDATION_ECRITE_A_LA_MAIN,
+            SANS_DONNEES_OPAQUES,
+        ],
+    },
+}, {
+    files: ["src/services/chef-etape-statut.service.ts"],
+
+    rules: {
+        "no-restricted-syntax": ["error", SANS_ECRITURE_DE_NOTIFICATION],
     },
 }, {
     files: ["src/app/**", "src/actions/**"],
