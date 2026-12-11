@@ -6,7 +6,7 @@ import type { ThreadMessage } from "@/services/discussion.service";
 import { z } from "zod";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { ROLES_ENCADRANT } from "@/lib/roles";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
 import { revaliderApres } from "@/lib/revalidation";
@@ -28,7 +28,7 @@ const postMessageSchema = z.object({
 
 export async function getThread(justificationId: string) {
   try {
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     if (!user) {
       return { success: false as const, error: "Non authentifié" };
@@ -85,7 +85,7 @@ async function autoriserEnvoi(
   justificationId: string,
   contenu: string | undefined,
 ) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false as const, error: "Non authentifié" };

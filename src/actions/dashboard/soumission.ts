@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
 
 const soumissionSchema = z.object({
@@ -9,7 +9,7 @@ const soumissionSchema = z.object({
 });
 
 export async function autoriserSoumission(objectifId: string, contenu: string) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false as const, error: "Non authentifié" };

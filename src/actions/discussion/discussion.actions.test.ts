@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("@/services/storage.service", () => ({
   StorageService: { uploadFile: vi.fn(), deleteFile: vi.fn() },
 }));
@@ -22,7 +22,7 @@ import {
   validerRealisation,
 } from "./discussion.actions";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { type Ecriture, revaliderApres } from "@/lib/revalidation";
 import { DiscussionService } from "@/services/discussion.service";
 import { getFil } from "@/services/fil-discussion.service";
@@ -40,7 +40,7 @@ const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
 const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
 
 function session(role: "REFERENT" | "CHEF") {
-  vi.mocked(getUser).mockResolvedValue({
+  vi.mocked(ouvrirSession).mockResolvedValue({
     id: "u1",
     name: "Alex",
     email: "alex@exemple.fr",
@@ -175,7 +175,7 @@ describe("getThread", () => {
   });
 
   it("refuse une session absente ou un identifiant vide sans appeler le service", async () => {
-    vi.mocked(getUser).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
 
     expect(await getThread("j1")).toEqual({
       success: false,

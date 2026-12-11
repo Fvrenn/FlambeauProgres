@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
@@ -21,11 +21,11 @@ vi.mock("@/services/suivi-etape3.service", () => ({
 import ValidationsPage from "./page";
 
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { messageRefusEvaluation } from "@/lib/roles";
 import { SuiviEtape3Service } from "@/services/suivi-etape3.service";
 
-const sessions = vi.mocked(getUser);
+const sessions = vi.mocked(ouvrirSession);
 const justificationSuivie = vi.mocked(
   SuiviEtape3Service.getJustificationSuivie,
 );

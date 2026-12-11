@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
@@ -57,11 +57,11 @@ import AdminFormationsPage from "./formations/page";
 import AdminLayout from "./layout";
 import AdminUsersPage from "./users/page";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { AdminDashboardService } from "@/services/admin-dashboard.service";
 import { UserService } from "@/services/user.service";
 
-const sessions = vi.mocked(getUser);
+const sessions = vi.mocked(ouvrirSession);
 
 type Page = {
   lignes: [string, string];

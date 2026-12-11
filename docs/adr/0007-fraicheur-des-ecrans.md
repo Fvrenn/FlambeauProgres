@@ -139,7 +139,7 @@ Ces points ne changent aucune décision ; ils fixent ce que la lecture du code a
   écriture que la ligne 9, et écrit le groupe affiché sur `/profil`. Se limiter à `/` et `/profil` aurait fait
   régresser `/progression` par rapport au `revalidatePath("/", "layout")` d'avant. « Passé » (`passerAccueil`)
   ne revalidait rien ; il suit la même liste.
-- **Ligne 14 : la barre latérale en fait partie.** `getUser()` (lu par le layout) renvoie `etapesSuivies`, et pour
+- **Ligne 14 : la barre latérale en fait partie.** `ouvrirSession()` (lu par le layout) renvoie `etapesSuivies`, et pour
   un admin `etapesSuivies` est **toute** étape : une étape créée, renommée ou supprimée change son menu.
 - **Lignes 3 et 4 : un seul identifiant.** `message-envoye`. La règle « de qui vient le message » vit dans
   `DiscussionService.postMessage` (`fromChef`), l'action ne la connaît pas, et les deux listes sont identiques.

@@ -1,6 +1,6 @@
 "use client";
 
-import type { getUser } from "@/lib/auth-server";
+import type { ouvrirSession } from "@/lib/auth-server";
 import type { UserRole } from "@prisma/client";
 import type { EtatAccueil } from "@/services/accueil.service";
 
@@ -11,7 +11,9 @@ import { roleLabelMap } from "@/lib/roles";
 import { AccueilModal } from "@/components/application/accueil/AccueilModal";
 import { libelleEmail } from "@/lib/email-provisoire";
 
-export type ProfilUser = NonNullable<Awaited<ReturnType<typeof getUser>>> & {
+export type ProfilUser = NonNullable<
+  Awaited<ReturnType<typeof ouvrirSession>>
+> & {
   role?: UserRole;
 };
 

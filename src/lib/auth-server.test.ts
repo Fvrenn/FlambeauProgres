@@ -27,7 +27,7 @@ vi.mock("@/services/acces.service", () => ({
 }));
 
 import { ROUTE_NON_MEMBRE } from "@/config/navigation";
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { prisma } from "@/lib/prisma";
 import { etapesSuivies } from "@/services/acces.service";
 import { WpProgressionService } from "@/services/wp-progression.service";
@@ -86,7 +86,7 @@ beforeEach(() => {
   suivies.mockResolvedValue([]);
 });
 
-describe("getUser", () => {
+describe("ouvrirSession", () => {
   it("ADR-0001 ligne 21 : joint au compte les étapes que l'acteur suit (ADR-0001)", async () => {
     const etape = { id: "e1", name: "Pionnier", image_src: null };
 
@@ -94,7 +94,7 @@ describe("getUser", () => {
     baseAvec(compteMarie);
     suivies.mockResolvedValue([etape]);
 
-    expect(await getUser()).toEqual(
+    expect(await ouvrirSession()).toEqual(
       expect.objectContaining({ id: "u1", etapesSuivies: [etape] }),
     );
     expect(suivies).toHaveBeenCalledWith(expect.objectContaining({ id: "u1" }));
@@ -104,7 +104,7 @@ describe("getUser", () => {
     connecterAvec(wpMarie);
     baseAvec(compteMarie);
 
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     expect(user?.wp).toEqual(
       expect.objectContaining({ group: "Groupe Saint-Michel" }),
@@ -128,7 +128,7 @@ describe("getUser", () => {
           }
         : { id: "u2" }) as never);
 
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     expect(Object.keys(user ?? {}).sort()).toEqual([
       "accueilTermineAt",
@@ -147,7 +147,7 @@ describe("getUser", () => {
     connecterAvec(wpMarie);
     baseAvec(compteMarie);
 
-    await getUser();
+    await ouvrirSession();
 
     expect(synchroniser).toHaveBeenCalledWith({
       chefId: "u1",
@@ -160,19 +160,19 @@ describe("getUser", () => {
     connecterAvec({ ...wpMarie, progression: undefined });
     baseAvec(compteMarie);
 
-    await getUser();
+    await ouvrirSession();
 
     expect(synchroniser).not.toHaveBeenCalled();
   });
 
-  it("ADR-0003 ligne 4 : un rôle changé dans /admin/users est effectif à la requête suivante, puisque getUser relit la ligne", async () => {
+  it("ADR-0003 ligne 4 : un rôle changé dans /admin/users est effectif à la requête suivante, puisque ouvrirSession relit la ligne", async () => {
     connecterAvec(wpMarie);
     baseAvec({ ...compteMarie, role: "REFERENT" });
-    expect((await getUser())?.role).toBe("REFERENT");
+    expect((await ouvrirSession())?.role).toBe("REFERENT");
 
     baseAvec({ ...compteMarie, role: "ADMIN" });
 
-    expect((await getUser())?.role).toBe("ADMIN");
+    expect((await ouvrirSession())?.role).toBe("ADMIN");
   });
 
   it("ADR-0008 ligne 7 : un non-membre est renvoyé vers /non-membre avant tout accès à la base", async () => {
@@ -183,7 +183,9 @@ describe("getUser", () => {
       json: async () => ({ code: "flbx_not_member" }),
     });
 
-    await expect(getUser()).rejects.toThrow(`REDIRECTION:${ROUTE_NON_MEMBRE}`);
+    await expect(ouvrirSession()).rejects.toThrow(
+      `REDIRECTION:${ROUTE_NON_MEMBRE}`,
+    );
 
     expect(db.user.findUnique).not.toHaveBeenCalled();
     aucuneEcritureSurLesComptes();
@@ -209,7 +211,7 @@ describe("getUser", () => {
       ...data,
     })) as never);
 
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     expect(user).toEqual(
       expect.objectContaining({ id: "nouveau", role: "CHEF" }),
@@ -226,7 +228,7 @@ describe("getUser", () => {
   it("ADR-0008 ligne 8 : sans session, aucun utilisateur et aucune écriture", async () => {
     cookiesCourants.valeur = [];
 
-    expect(await getUser()).toBeUndefined();
+    expect(await ouvrirSession()).toBeUndefined();
 
     expect(db.user.findUnique).not.toHaveBeenCalled();
     aucuneEcritureSurLesComptes();

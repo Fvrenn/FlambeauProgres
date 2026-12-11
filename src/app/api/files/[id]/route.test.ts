@@ -8,7 +8,7 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("@/services/fichier.service", () => ({
   FichierService: { getById: vi.fn() },
 }));
@@ -18,11 +18,11 @@ vi.mock("@/services/storage.service", () => ({
 
 import { GET } from "./route";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { FichierService } from "@/services/fichier.service";
 import { StorageService } from "@/services/storage.service";
 
-const lireUtilisateur = vi.mocked(getUser);
+const lireUtilisateur = vi.mocked(ouvrirSession);
 const lireFichier = vi.mocked(FichierService.getById);
 const lireStockage = vi.mocked(StorageService.read);
 

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 import AppClientLayout from "./AppClientLayout";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { appShellClassNames } from "@/config/navigation";
 import {
@@ -20,7 +20,7 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return redirectToLogin();

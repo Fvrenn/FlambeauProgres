@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import EtapeProgressCard from "./_components/EtapeProgressCard";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { DEFAULT_ETAPE_COLOR } from "@/lib/color";
 import { estEtapeAObtenir, estJalonBloquant } from "@/lib/parcours";
@@ -10,7 +10,7 @@ import { EtapeService } from "@/services/etape.service";
 import { Card, CardBody, PageEntete, PageEnveloppe } from "@/components/ui";
 
 export default async function ProgressionPage() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     await redirectToLogin();

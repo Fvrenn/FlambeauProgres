@@ -1,10 +1,10 @@
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 
 export async function authorizeRole(...roles: UserRole[]) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user || !roles.includes(user.role)) {
     return null;

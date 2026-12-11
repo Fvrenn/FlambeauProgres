@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("@/services/storage.service", () => ({
   StorageService: { uploadFile: vi.fn(), deleteFile: vi.fn() },
 }));
@@ -12,7 +12,7 @@ vi.mock("@/services/justification.service", () => ({
 
 import { submitRealisation } from "./realisation.actions";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { JustificationService } from "@/services/justification.service";
 import { StorageService } from "@/services/storage.service";
 
@@ -23,7 +23,10 @@ const pieceJointe = () =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(getUser).mockResolvedValue({ id: "c1", name: "Chef" } as never);
+  vi.mocked(ouvrirSession).mockResolvedValue({
+    id: "c1",
+    name: "Chef",
+  } as never);
   vi.mocked(StorageService.uploadFile).mockResolvedValue({
     fileName: "piece-1.pdf",
     storedPath: CHEMIN_STOCKE,
@@ -81,14 +84,17 @@ describe("submitRealisation : la pièce jointe stockée", () => {
   });
 
   it("n'est jamais stockée quand la session manque ou que les données sont invalides", async () => {
-    vi.mocked(getUser).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
 
     expect(await submitRealisation("o1", "texte", pieceJointe())).toEqual({
       success: false,
       error: "Non authentifié",
     });
 
-    vi.mocked(getUser).mockResolvedValue({ id: "c1", name: "Chef" } as never);
+    vi.mocked(ouvrirSession).mockResolvedValue({
+      id: "c1",
+      name: "Chef",
+    } as never);
 
     expect(await submitRealisation("", "texte", pieceJointe())).toEqual({
       success: false,

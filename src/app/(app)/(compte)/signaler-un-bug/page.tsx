@@ -1,6 +1,6 @@
 import ClientPage from "./ClientPage";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { libelleEmail } from "@/lib/email-provisoire";
 
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function SignalerBugPage() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     await redirectToLogin();

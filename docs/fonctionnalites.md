@@ -503,9 +503,10 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 - [ ] **Zone 7e (11/12/2026)** — renommages et clôture. **Les cases décrivent l'écran d'AVANT la zone (commit `0891ae6`,
       relevé le 11/12/2026 avec les trois instances Playwright MCP, captures `avant-7e-*.png` dans
       `.playwright-mcp/<instance>/`), que le refacto doit reproduire à l'identique**, sauf le bloc « Ce qui change » en fin
-      de liste. Les renommages (`getUser`, `etapesSuivies`, `CarteJalon`, `valideurName`, `validerRealisation`,
+      de liste. Les renommages (`getUser` → `ouvrirSession`, `etapesReferent` → `etapesSuivies`, `JalonBadge` → `CarteJalon`,
+      `referentName` → `valideurName`, `validateRealisation` → `validerRealisation`, `BADGE_HALF_WIDTH` →
       `DEMI_LARGEUR_PASTILLE`) ne changent rien à l'écran : `tsc` les verrouille, aucune case propre ; **toute page qui ne
-      s'ouvre plus après la zone est une régression** (un appel de `getUser` oublié lèverait au chargement). Les quatre
+      s'ouvre plus après la zone est une régression** (un appel de `ouvrirSession` oublié lèverait au chargement). Les quatre
       remarques de la 7d (5 à 8) et le libellé « Admins » sont les seuls points visibles.
 
   **Comptes** : **A** `CHEF` ; **F** `ADMIN`. **Largeurs** : 1280 px. **Hauteurs de fenêtre** : 700, 800 et 900 px

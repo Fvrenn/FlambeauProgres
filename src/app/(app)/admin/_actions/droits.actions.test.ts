@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/services/etape-admin.service", () => ({
   EtapeAdminService: {
@@ -40,14 +40,14 @@ import {
 } from "./objectif.actions";
 import { updateUserRole } from "./user.actions";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { AssignationService } from "@/services/assignation.service";
 import { EtapeAdminService } from "@/services/etape-admin.service";
 import { FormationService } from "@/services/formation.service";
 import { ObjectifService } from "@/services/objectif.service";
 import { UserService } from "@/services/user.service";
 
-const sessions = vi.mocked(getUser);
+const sessions = vi.mocked(ouvrirSession);
 
 const REFUS = { success: false, error: "Non autorisé" };
 

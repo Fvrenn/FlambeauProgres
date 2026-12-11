@@ -92,7 +92,7 @@ git check-ignore -v .auth/admin.json .auth/chef.json .auth/encadrant.json   # do
 ## 4. Le compte encadrant : changer de rôle sans se reconnecter
 
 **Le rôle n'est pas dans le cookie.** La session WordPress dit *qui* est la personne ; le rôle est une colonne de la ligne
-`User` de l'app (ADR-0003). `getUser()` (`src/lib/auth-server.ts`) relit cette ligne **à chaque requête** (`reconcilier`),
+`User` de l'app (ADR-0003). `ouvrirSession()` (`src/lib/auth-server.ts`) relit cette ligne **à chaque requête** (`reconcilier`),
 puis en tire le menu, les espaces et les droits. Le cache de 60 secondes de `getSessionWp` ne garde que la réponse de
 WordPress, pas le rôle. Donc :
 

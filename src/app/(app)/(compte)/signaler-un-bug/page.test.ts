@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("@/lib/auth-redirect", () => ({ redirectToLogin: vi.fn() }));
 vi.mock("./ClientPage", () => ({ default: () => null }));
 
 import SignalerBugPage from "./page";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 
-const sessions = vi.mocked(getUser);
+const sessions = vi.mocked(ouvrirSession);
 
 beforeEach(() => {
   sessions.mockResolvedValue({

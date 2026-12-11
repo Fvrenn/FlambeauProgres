@@ -2,20 +2,23 @@ import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("@/services/justification.service", () => ({
   JustificationService: { submitCompetence: vi.fn() },
 }));
 
 import { submitCompetence } from "./competence.actions";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { JustificationService } from "@/services/justification.service";
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(getUser).mockResolvedValue({ id: "c1", name: "Chef" } as never);
+  vi.mocked(ouvrirSession).mockResolvedValue({
+    id: "c1",
+    name: "Chef",
+  } as never);
 });
 
 describe("submitCompetence", () => {
@@ -50,7 +53,7 @@ describe("submitCompetence", () => {
   });
 
   it("refuse sans appeler le service quand la session manque", async () => {
-    vi.mocked(getUser).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
 
     expect(await submitCompetence("o1", "texte")).toEqual({
       success: false,

@@ -221,7 +221,7 @@ l'assignation. Elle se lit sur le **type** de l'étape, pas sur son niveau :
 Ces deux rôles voient donc les profils `3b`/`3c` **sans assignation** : leurs espaces
 `/commission` et `/coordination` listent toute l'Étape 3 (`SuiviEtape3Service`), et
 `peutOuvrirJustification` (`src/services/acces.service.ts`) leur laisse ouvrir les fils. La vue
-Référent, elle, ne liste que les assignations réelles (`getUser` n'ajoute aucune étape de niveau ≥ 3
+Référent, elle, ne liste que les assignations réelles (`ouvrirSession` n'ajoute aucune étape de niveau ≥ 3
 à `etapesSuivies`). Le tableau de bord admin n'a plus de compteur « étapes sans référent » :
 l'alerte « Personne ne sera prévenu » (ADR-0004) liste les étapes 2 et 3 dont personne ne sera prévenu.
 

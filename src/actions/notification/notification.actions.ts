@@ -2,14 +2,14 @@
 
 import { z } from "zod";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { revaliderApres } from "@/lib/revalidation";
 import { NotificationService } from "@/services/notification.service";
 
 const idSchema = z.string().min(1);
 
 export async function markNotificationAsRead(notificationId: string) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false, error: "Non autorisé" };
@@ -34,7 +34,7 @@ export async function markNotificationAsRead(notificationId: string) {
 }
 
 export async function markAllNotificationsAsRead() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false, error: "Non autorisé" };
@@ -58,7 +58,7 @@ export async function markAllNotificationsAsRead() {
 export async function markNotificationsAsReadForJustification(
   justificationId: string,
 ) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false, error: "Non autorisé" };

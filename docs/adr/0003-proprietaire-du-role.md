@@ -46,4 +46,4 @@ n'entre pas dans le refacto qualité.
 | 1 | `reconcilier()` sur un compte dont le rôle en base est `REFERENT` | le rôle reste `REFERENT` |
 | 2 | `reconcilier()` crée un compte | rôle `CHEF` (défaut Prisma) |
 | 3 | `reconcilier()` met à jour email, nom, avatar ou groupe | `role` absent du `data` de l'`update` |
-| 4 | un rôle changé dans `/admin/users` | effectif dès la requête suivante (`getUser` relit la ligne) |
+| 4 | un rôle changé dans `/admin/users` | effectif dès la requête suivante (`ouvrirSession` relit la ligne) |

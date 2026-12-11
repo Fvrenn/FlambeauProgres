@@ -9,7 +9,7 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
-vi.mock("@/lib/auth-server", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/auth-server", () => ({ ouvrirSession: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
@@ -25,12 +25,12 @@ vi.mock("@/services/referent.service", () => ({
 import ReferentDashboardPage from "./page";
 
 import ReferentDashboardClient from "@/components/application/referent/ReferentDashboardClient";
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { MESSAGE_AUTO_EVALUATION_VALIDER } from "@/lib/justification";
 import { MESSAGE_PAS_REFERENT_ETAPE_2 } from "@/lib/roles";
 import { ReferentService } from "@/services/referent.service";
 
-const sessions = vi.mocked(getUser);
+const sessions = vi.mocked(ouvrirSession);
 const dashboard = vi.mocked(ReferentService.getDashboard);
 
 type PropsDuTableauDeBord = {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { MESSAGE_ACCES_REFUSE } from "@/lib/justification";
 import { peutOuvrirJustification } from "@/services/acces.service";
 import { FichierService } from "@/services/fichier.service";
@@ -14,7 +14,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     if (!user) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });

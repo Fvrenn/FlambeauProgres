@@ -4,7 +4,7 @@ status: accepted
 
 # WordPress possède l'identité d'une personne ; l'app garde son travail, même quand elle n'est plus membre
 
-À chaque requête authentifiée, `getUser` (`lib/auth-server.ts`) appelle `reconcilier` (`services/compte.service.ts`), qui rattache le compte,
+À chaque requête authentifiée, `ouvrirSession` (`lib/auth-server.ts`) appelle `reconcilier` (`services/compte.service.ts`), qui rattache le compte,
 le crée ou le met à jour, puis synchronise la progression. L'ADR-0003 a tranché le rôle : il appartient à l'app. Restait à
 dire **qui possède le reste de la fiche**, ce que retire une case décochée sur la plateforme, ce que devient une personne
 qui ne peut plus entrer, et sur quoi repose le rattachement par email. Les décisions du 01/12/2026 (séance de la zone 6 de
@@ -97,7 +97,7 @@ sinon quelqu'un qui saisirait l'adresse inventée d'une autre personne reprendra
 **5. Un email qui ne peut pas être mis à jour ne fait jamais échouer la connexion.** Si l'adresse annoncée par WordPress
 est déjà portée par une autre ligne (celle d'un ancien compte conservé, décision 3, ou d'une personne qui a changé
 d'adresse sans s'être reconnectée depuis), la mise à jour viole
-l'unicité de `users.email` : aujourd'hui `getUser()` lève à chaque requête de la personne, qui ne voit plus que la page
+l'unicité de `users.email` : aujourd'hui `ouvrirSession()` lève à chaque requête de la personne, qui ne voit plus que la page
 d'erreur. **Le cas est réel, pas théorique** : l'administrateur de la plateforme confirme (02/12/2026) qu'un compte peut
 changer lui-même son adresse email. À la place, l'app **garde l'ancien email**, **journalise** l'évènement avec les identifiants des deux lignes, et
 **l'admin le voit** sur `/admin/dashboard`. Tant que le conflit dure, les emails de l'app partent à l'ancienne adresse
@@ -155,7 +155,7 @@ de l'administrateur.
 | 16 | `/admin/dashboard`, une ligne porte `emailPlateformeEnConflit` ; puis aucune ne la porte | l'alerte liste la personne, l'adresse gardée, l'adresse annoncée et le porteur de l'adresse, et nomme `docs/conflit-email-compte.md` ; puis aucune alerte. Les adresses ne s'affichent qu'à qui gère l'administration (`peutGererAdministration`), les autres voient les noms |
 | 17 | *Retirée le 02/12/2026* | L'alerte « référents pas vus depuis 6 mois » est supprimée (décision 3). Le numéro est gardé : des tests portent les lignes suivantes. |
 | 18 | *Retirée le 02/12/2026* | Idem : cas de l'alerte supprimée. |
-| 19 | email connu, ligne d'un encadrant (chacun des quatre rôles) liée à un **autre** `wpUserId` | la ligne n'est jamais modifiée (aucun `update` sur elle) ; la personne reçoit une ligne qui n'est pas la sienne, sans son rôle ; de bout en bout par `getUser`, elle reste `CHEF` |
+| 19 | email connu, ligne d'un encadrant (chacun des quatre rôles) liée à un **autre** `wpUserId` | la ligne n'est jamais modifiée (aucun `update` sur elle) ; la personne reçoit une ligne qui n'est pas la sienne, sans son rôle ; de bout en bout par `ouvrirSession`, elle reste `CHEF` |
 | 20 | même cas | un seul `create` : `wpUserId`, email provisoire, nom, avatar, groupe et `emailPlateformeEnConflit` = l'adresse annoncée, **sans `role`** ; l'évènement est journalisé avec les deux identifiants |
 | 21 | email connu, ligne d'un encadrant **sans** `wpUserId` (créée avant l'authentification), chacun des quatre rôles | rattachée comme avant (ligne 4) : l'`update` ne porte que le `wpUserId` |
 | 22 | ligne provisoire, l'encadrant ne porte plus l'adresse | l'`update` porte l'email annoncé et efface `emailPlateformeEnConflit` |

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { revaliderApres } from "@/lib/revalidation";
 import { annulerSoumission } from "@/services/annulation-justification.service";
 
@@ -10,7 +10,7 @@ const justificationIdSchema = z.string().min(1);
 
 export async function annulerJustification(justificationId: string) {
   try {
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     if (!user) {
       return { success: false, error: "Non authentifié" };

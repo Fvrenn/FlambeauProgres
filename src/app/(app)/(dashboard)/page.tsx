@@ -1,5 +1,5 @@
 import DashboardClient from "@/app/(app)/(dashboard)/_component/DashboardClient";
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { EtapeService } from "@/services/etape.service";
 import { NotificationService } from "@/services/notification.service";
@@ -14,7 +14,7 @@ type HomeProps = {
 };
 
 export default async function Home({ searchParams }: HomeProps) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     await redirectToLogin();

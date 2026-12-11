@@ -1,6 +1,6 @@
 import ClientPage from "./ClientPage";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { buildWpProfileUrl } from "@/lib/wp-redirect";
 import { getWpProfile } from "@/lib/wordpress-profile";
@@ -12,7 +12,7 @@ export const metadata = {
 };
 
 export default async function ProfilPage() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     await redirectToLogin();

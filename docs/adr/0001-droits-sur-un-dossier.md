@@ -75,7 +75,7 @@ Elle ne contient jamais l'Étape 3 (ligne 10 : l'espace Référent ne l'ouvre pa
 
 C'est une liste d'**affichage**, pas de destinataires : l'admin suit toutes les étapes mais ne reçoit
 toujours ni cloche ni mail sans assignation réelle (ligne 18). Une seule fonction la calcule,
-`etapesSuivies(acteur)` (`services/acces.service.ts`), que `getUser()` appelle.
+`etapesSuivies(acteur)` (`services/acces.service.ts`), que `ouvrirSession()` appelle.
 
 ## Qui peut lire le fil d'une justification
 

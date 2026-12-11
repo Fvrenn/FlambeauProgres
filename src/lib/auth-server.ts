@@ -15,7 +15,7 @@ import { etapesSuivies } from "@/services/acces.service";
 import { reconcilier } from "@/services/compte.service";
 import { WpProgressionService } from "@/services/wp-progression.service";
 
-export const getUser = cache(async () => {
+export const ouvrirSession = cache(async () => {
   const session = await getSessionWp();
 
   if (session.statut === "non-membre") {
