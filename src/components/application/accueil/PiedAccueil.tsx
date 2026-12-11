@@ -48,7 +48,8 @@ export function PiedAccueil({
       )}
       {estDernierPas ? (
         <Button
-          className="w-full bg-nav-active text-white hover:bg-nav-hover md:w-auto"
+          className="w-full md:w-auto"
+          color="accent"
           isLoading={isPending}
           startIcon="solar:check-circle-bold"
           onClick={onTerminer}
@@ -57,7 +58,8 @@ export function PiedAccueil({
         </Button>
       ) : (
         <Button
-          className="w-full bg-nav-active text-white hover:bg-nav-hover md:w-auto"
+          className="w-full md:w-auto"
+          color="accent"
           disabled={isPending}
           onClick={onSuivant}
         >

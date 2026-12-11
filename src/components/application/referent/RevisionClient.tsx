@@ -115,9 +115,9 @@ export default function RevisionClient({
 
           return (
             <section key={type}>
-              <h5 className="text-sm font-medium text-default-500 mb-3">
+              <h2 className="text-sm font-medium text-default-500 mb-3">
                 {titre} ({objectifsDuType.length})
-              </h5>
+              </h2>
 
               <div className="space-y-3">
                 {objectifsDuType.map((objectif) => (

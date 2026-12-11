@@ -34,11 +34,23 @@ describe("AdminDashboardService.getStats", () => {
     expect(await AdminDashboardService.getStats()).toEqual({
       chefs: 40,
       referents: 6,
-      admins: 2,
+      autresEncadrants: 2,
       etapes: 14,
       objectifs: 111,
       formations: 5,
       justificationsEnAttente: 3,
+    });
+  });
+
+  it("compte comme autres encadrants l'administrateur, la Commission et la Coordination, pas les référents", async () => {
+    await AdminDashboardService.getStats();
+
+    expect(db.user.count).toHaveBeenNthCalledWith(3, {
+      where: {
+        role: {
+          in: ["ADMIN", "COMMISSION_FORMATION", "COORDINATEUR_NATIONAL"],
+        },
+      },
     });
   });
 

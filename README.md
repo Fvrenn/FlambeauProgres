@@ -96,6 +96,8 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | `docs/tests-navigateur.md` | Tests dans le navigateur avec Playwright MCP : trois comptes, capture et renouvellement des connexions, règles d'usage |
 | `docs/refacto-qualite.md` | Refacto qualité : plan des zones, avancement et revue d'architecture |
 | `docs/prompts-refacto.md` | Prompts du refacto qualité, phase par phase |
+| `docs/outils-de-test-ecran.md` | Évaluation d'un outil de test d'écran (Testing Library, Playwright) : coût, ce qui deviendrait automatique, pourquoi aucun n'est installé |
+| `docs/proposition-ci.md` | Proposition : lancer `npm run check` en CI avec un service MySQL, YAML et note pour la personne qui déploie (rien n'est appliqué) |
 | `docs/etape-3-profils.md` | Étape 3 « Servir » : profils, accès, rôles et circuit d'évaluation |
 | `docs/espaces-commission-coordination.md` | Espaces Commission Formation et Coordination nationale (Étape 3) |
 | `docs/suivi-remises-ecussons.md` | Suivi : en attente, écussons à remettre et remises d'écussons |

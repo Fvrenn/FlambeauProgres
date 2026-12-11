@@ -64,7 +64,7 @@ export default async function AdminDashboardPage() {
     AdminDashboardService.getRattachementsEnAttente(),
   ]);
 
-  const totalUsers = stats.chefs + stats.referents + stats.admins;
+  const totalUsers = stats.chefs + stats.referents + stats.autresEncadrants;
 
   return (
     <PageEnveloppe>
@@ -107,7 +107,9 @@ export default async function AdminDashboardPage() {
               <Badge color={roleColorMap.REFERENT}>
                 {stats.referents} Référents
               </Badge>
-              <Badge color={roleColorMap.ADMIN}>{stats.admins} Admins</Badge>
+              <Badge color={roleColorMap.ADMIN}>
+                {stats.autresEncadrants} Autres encadrants
+              </Badge>
             </div>
           </CardBody>
         </Card>

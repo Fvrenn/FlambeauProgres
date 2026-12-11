@@ -61,7 +61,7 @@ export default function AssignationsClientPage({
         {etapes.map((etape) => (
           <div
             key={etape.id}
-            className="flex flex-col rounded-[22px] overflow-hidden bg-[#FAF6EB]"
+            className="flex flex-col rounded-[22px] overflow-hidden bg-dashboard-panel"
           >
             <div className="flex items-center gap-4 px-6 pt-6 pb-4">
               <div className="w-11 h-11 flex items-center justify-center shrink-0">
@@ -99,7 +99,7 @@ export default function AssignationsClientPage({
                   {etape.referents.slice(0, 5).map((r) => (
                     <Avatar
                       key={r.referentId}
-                      className="ring-2 ring-[#FAF6EB]"
+                      className="ring-2 ring-dashboard-panel"
                       name={r.referent.name}
                       size="sm"
                       src={r.referent.image || undefined}
@@ -107,7 +107,7 @@ export default function AssignationsClientPage({
                   ))}
                   {etape.referents.length > 5 && (
                     <div
-                      className="flex items-center justify-center rounded-full bg-dashboard-border text-[11px] font-medium text-foreground ring-2 ring-[#FAF6EB]"
+                      className="flex items-center justify-center rounded-full bg-dashboard-border text-[11px] font-medium text-foreground ring-2 ring-dashboard-panel"
                       style={{ width: 28, height: 28 }}
                     >
                       +{etape.referents.length - 5}

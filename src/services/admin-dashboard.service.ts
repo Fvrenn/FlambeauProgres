@@ -20,7 +20,7 @@ const FILTRE_EMAIL_PROVISOIRE = {
 type AdminDashboardStats = {
   chefs: number;
   referents: number;
-  admins: number;
+  autresEncadrants: number;
   etapes: number;
   objectifs: number;
   formations: number;
@@ -32,7 +32,7 @@ export class AdminDashboardService {
     const [
       chefs,
       referents,
-      admins,
+      autresEncadrants,
       etapes,
       objectifs,
       formations,
@@ -50,7 +50,7 @@ export class AdminDashboardService {
     return {
       chefs,
       referents,
-      admins,
+      autresEncadrants,
       etapes,
       objectifs,
       formations,

@@ -140,7 +140,7 @@ export default function JalonBadge({ jalon }: { jalon: EtapeAvecObjectifs }) {
           <ModalBody className="gap-4">
             <p className="text-sm text-default-600">{config.intro}</p>
             <Button
-              className="bg-nav-active text-white hover:bg-nav-hover"
+              color="accent"
               startIcon="solar:book-2-bold"
               onClick={handleOpenPdf}
             >
@@ -168,7 +168,8 @@ export default function JalonBadge({ jalon }: { jalon: EtapeAvecObjectifs }) {
               Annuler
             </Button>
             <Button
-              className="w-full bg-nav-active text-white hover:bg-nav-hover md:w-auto"
+              className="w-full md:w-auto"
+              color="accent"
               disabled={!pdfOpened}
               isLoading={isPending}
               startIcon="solar:check-circle-bold"

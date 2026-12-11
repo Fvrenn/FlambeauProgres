@@ -6,16 +6,15 @@ import { EtapeAvecObjectifs } from "../DashboardClient";
 
 import EcussonEtape from "./EcussonEtape";
 
+import {
+  LIGNES_MAX,
+  REQUETES_HAUTEUR,
+  lignesSelonHauteur,
+} from "@/lib/carrousel-ecussons";
 import { Icon } from "@/lib/icons";
 import { decouperEnPages } from "@/lib/pagination";
 
 const COLONNES = 3;
-const LIGNES_MIN = 2;
-const LIGNES_MAX = 4;
-const LIGNES_SELON_HAUTEUR = [
-  { requete: "(min-height: 900px)", lignes: LIGNES_MAX },
-  { requete: "(min-height: 780px)", lignes: 3 },
-];
 
 type GrilleEcussonsProps = {
   ecussons: EtapeAvecObjectifs[];
@@ -139,28 +138,24 @@ function CarrouselEcussons({
 }
 
 function useLignesSelonHauteur(): number {
-  const [lignes, setLignes] = React.useState(LIGNES_MAX);
+  return React.useSyncExternalStore(
+    suivreLaHauteur,
+    lireLignesSelonHauteur,
+    () => LIGNES_MAX,
+  );
+}
 
-  React.useEffect(() => {
-    const requetes = LIGNES_SELON_HAUTEUR.map(({ requete, lignes }) => ({
-      media: window.matchMedia(requete),
-      lignes,
-    }));
-    const sync = () =>
-      setLignes(
-        requetes.find(({ media }) => media.matches)?.lignes ?? LIGNES_MIN,
-      );
+function suivreLaHauteur(onChange: () => void): () => void {
+  const medias = REQUETES_HAUTEUR.map((requete) => window.matchMedia(requete));
 
-    sync();
-    requetes.forEach(({ media }) => media.addEventListener("change", sync));
+  medias.forEach((media) => media.addEventListener("change", onChange));
 
-    return () =>
-      requetes.forEach(({ media }) =>
-        media.removeEventListener("change", sync),
-      );
-  }, []);
+  return () =>
+    medias.forEach((media) => media.removeEventListener("change", onChange));
+}
 
-  return lignes;
+function lireLignesSelonHauteur(): number {
+  return lignesSelonHauteur((requete) => window.matchMedia(requete).matches);
 }
 
 type FlechePageProps = {

@@ -43,7 +43,7 @@ export function PanneauEcusson({ etape }: PanneauEcussonProps) {
   };
 
   return (
-    <div className="w-full md:w-1/3 flex flex-col gap-4 p-6 rounded-[22px] bg-[#FAF6EB]">
+    <div className="w-full md:w-1/3 flex flex-col gap-4 p-6 rounded-[22px] bg-dashboard-panel">
       <h2 className="text-[15px] font-bold">Écusson de l&apos;étape</h2>
       <FileDropzone
         aide="PNG uniquement, 1 Mo maximum"

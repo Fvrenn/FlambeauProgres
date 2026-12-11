@@ -548,7 +548,21 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
           rôles `ADMIN`, `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL` (`ROLES_ADMIN`), pas seulement les
           administrateurs : **libellé trompeur** (zone 1, « Restent ouverts » (b)).
 
-  - [ ] **Ce qui change à l'écran dans cette zone (tout le reste doit être identique)** : à remplir avec le code.
+  - [ ] **Ce qui change à l'écran dans cette zone (tout le reste doit être identique)** :
+    - [ ] **Libellé « Admins »** (`/admin/dashboard`) : la troisième pastille de la carte « Utilisateurs » s'appelle
+          **« Autres encadrants »** (« 5 Autres encadrants » pour la même base) : elle compte l'administrateur, la
+          Commission Formation et la Coordination nationale, pas les référents (comptés à part). Le nombre ne change pas.
+          **Libellé à valider par le mainteneur.**
+    - [ ] **Anneau de focus au clavier des boutons verts du bouton partagé** (« Suivant » et « Enregistrer » de la
+          fenêtre d'accueil, deux boutons de la carte d'un Jalon) : de `rgb(15, 21, 17)` (noir du texte) à
+          `rgb(47, 74, 53)` (le vert du bouton, `ring-nav-active`), comme « Nouvelle formation » en 7c. Taille, couleur,
+          police et forme sont identiques.
+    - [ ] **Fond `#FAF6EB` → `dashboard-panel`** (panneau « Écusson de l'étape », cartes et anneau d'avatar de
+          `/admin/assignations`) : `rgb(250, 246, 235)` devient `rgb(250, 246, 234)`, **un point de bleu de moins,
+          invisible à l'œil**. Validé d'avance par le mainteneur (11/12/2026).
+    - [ ] **`<h5>` → `<h2>`** (titres « Compétences (N) » et « Réalisations (N) » des dossiers) : même taille, même
+          graisse, même marge, même couleur ; seule la balise change (la page ne saute plus du `<h1>` au `<h5>`).
+    - [ ] **Carrousel d'écussons** : aucun changement visible (`useSyncExternalStore` à la place d'un effet).
 
 - [ ] **Zone 7d (09/12/2026)** — grosses modales et tableaux. **Les cases décrivent l'écran d'AVANT la zone (commit
       `f369e40`, relevé le 09/12/2026 avec les trois instances Playwright MCP, captures `avant-7d-*.png` dans

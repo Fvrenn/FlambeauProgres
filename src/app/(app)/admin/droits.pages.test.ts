@@ -37,7 +37,7 @@ vi.mock("@/services/admin-dashboard.service", () => ({
     getStats: vi.fn().mockResolvedValue({
       chefs: 0,
       referents: 0,
-      admins: 0,
+      autresEncadrants: 0,
       etapes: 0,
       objectifs: 0,
       formations: 0,
