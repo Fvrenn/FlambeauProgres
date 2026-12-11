@@ -19,9 +19,9 @@ function evenement(surcharge: Partial<ValidationEvent> = {}): ValidationEvent {
     id: "e1",
     type: "REALISATION",
     date: new Date("2026-07-01T10:00:00Z"),
-    referentId: "ref1",
+    valideurId: "ref1",
     valideurName: "Martin",
-    referentRole: "REFERENT",
+    valideurRole: "REFERENT",
     chefId: "c1",
     chefName: "Chef A",
     etapeId: "et1",
@@ -128,9 +128,9 @@ describe("construireJournal", () => {
 
     expect(inconnue).toMatchObject({
       date: new Date(0),
-      referentId: "",
+      valideurId: "",
       valideurName: "Inconnu",
-      referentRole: "REFERENT",
+      valideurRole: "REFERENT",
     });
   });
 });
@@ -140,7 +140,7 @@ describe("agregerParReferent", () => {
     const stats = agregerParReferent([
       evenement({ id: "a" }),
       evenement({ id: "b", type: "ETAPE" }),
-      evenement({ id: "c", referentId: "ref2", valideurName: "Claire" }),
+      evenement({ id: "c", valideurId: "ref2", valideurName: "Claire" }),
     ]);
 
     expect(stats).toEqual([
@@ -151,8 +151,8 @@ describe("agregerParReferent", () => {
 
   it("départage les ex aequo par ordre alphabétique", () => {
     const stats = agregerParReferent([
-      evenement({ id: "a", referentId: "ref2", valideurName: "Zoé" }),
-      evenement({ id: "b", referentId: "ref1", valideurName: "Alice" }),
+      evenement({ id: "a", valideurId: "ref2", valideurName: "Zoé" }),
+      evenement({ id: "b", valideurId: "ref1", valideurName: "Alice" }),
     ]);
 
     expect(stats.map((stat) => stat.label)).toEqual(["Alice", "Zoé"]);
@@ -186,7 +186,7 @@ describe("calculerKpis", () => {
       evenement({
         id: "c",
         type: "ETAPE",
-        referentId: "ref2",
+        valideurId: "ref2",
         valideurName: "Claire",
         etapeId: "et2",
         etapeName: "Nature",
@@ -220,9 +220,9 @@ describe("versCsv", () => {
     id: "r-1",
     type: "REALISATION" as const,
     date: new Date("2026-09-01T10:00:00.000Z"),
-    referentId: "ref1",
+    valideurId: "ref1",
     valideurName: "Référent",
-    referentRole: "REFERENT" as const,
+    valideurRole: "REFERENT" as const,
     chefId: "c1",
     chefName: "Jean",
     etapeId: "e1",

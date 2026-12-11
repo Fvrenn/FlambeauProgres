@@ -84,7 +84,7 @@ function itemEspace({ vue, titre, description, href }: EspaceAccessible) {
 function itemEtape(etape: EtapeSuivieAffichee) {
   return (
     <DropdownItem
-      key={`referent-${etape.id}`}
+      key={`etape-suivie-${etape.id}`}
       as={Link}
       href={`/referent/dashboard?etapeId=${etape.id}`}
       startContent={

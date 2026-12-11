@@ -1,7 +1,9 @@
 import path from "node:path";
 
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const DELAI_CHARGEMENT_CONFIG_MS = 30_000;
 
 const eslint = new ESLint({ cwd: process.cwd() });
 
@@ -12,13 +14,22 @@ const SERVICE_DES_NOTIFICATIONS = "src/services/notification.service.ts";
 const TEST_DE_SERVICE = "src/services/autre.service.test.ts";
 
 const PHRASE_VALIDATION = "enregistrerSiPasDejaValidee";
-const PHRASE_DONNEES_OPAQUES = "objet littéral";
+const PHRASE_DONNEES_OPAQUES = "objets littéraux";
 const PHRASE_NOTIFICATION = "prevenir(evenement)";
+
+beforeAll(async () => {
+  await refus(ecriture("f()"), SERVICE_QUELCONQUE);
+}, DELAI_CHARGEMENT_CONFIG_MS);
 
 async function refus(code: string, fichier: string): Promise<string[]> {
   const [resultat] = await eslint.lintText(code, {
     filePath: path.join(process.cwd(), fichier),
   });
+  const illisible = resultat.messages.find(({ fatal }) => fatal);
+
+  if (illisible) {
+    throw new Error(`Extrait illisible : ${illisible.message}`);
+  }
 
   return resultat.messages
     .filter(({ ruleId }) => ruleId === "no-restricted-syntax")
@@ -50,6 +61,18 @@ describe("règle ESLint : toute écriture de validation d'un ChefEtapeStatut pas
     [
       "un upsert qui crée une validation",
       `prisma.chefEtapeStatut.upsert({ where: { id }, create: { statut: "VALIDE" }, update: {} })`,
+    ],
+    [
+      "une clé entre guillemets",
+      `prisma.chefEtapeStatut.update({ where: { id }, data: { "statut": "VALIDE" } })`,
+    ],
+    [
+      "une clé calculée",
+      `prisma.chefEtapeStatut.update({ where: { id }, data: { ["origine"]: "APP" } })`,
+    ],
+    [
+      "le valideur écrit par la relation",
+      `prisma.chefEtapeStatut.update({ where: { id }, data: { valideePar: { connect: { id } } } })`,
     ],
   ])("refuse %s hors du service", async (_cas, appel) => {
     const messages = await refus(ecriture(appel), SERVICE_QUELCONQUE);
@@ -86,6 +109,14 @@ describe("règle ESLint : toute écriture de validation d'un ChefEtapeStatut pas
     [
       "un « ... » dans le create d'un upsert",
       `prisma.chefEtapeStatut.upsert({ where: { id }, create: { ...validation }, update: {} })`,
+    ],
+    [
+      "un argument qui est une variable",
+      `prisma.chefEtapeStatut.update(validation)`,
+    ],
+    [
+      "un « ... » dans l'argument",
+      `prisma.chefEtapeStatut.update({ ...validation, where: { id } })`,
     ],
   ])("refuse %s : la validation y serait cachée", async (_cas, appel) => {
     const messages = await refus(ecriture(appel), SERVICE_QUELCONQUE);
@@ -156,8 +187,17 @@ describe("règle ESLint : toute écriture de validation d'un ChefEtapeStatut pas
       `prisma.chefEtapeStatut.update({ where: { id }, data: { statut: "VALIDE" } })`,
     );
 
-    expect(await refus(appel, SERVICE_DE_PREVENTION)).toHaveLength(1);
-    expect(await refus(appel, SERVICE_DES_NOTIFICATIONS)).toHaveLength(1);
+    const opaque = ecriture(
+      `prisma.chefEtapeStatut.update({ where: { id }, data: validation })`,
+    );
+
+    for (const fichier of [SERVICE_DE_PREVENTION, SERVICE_DES_NOTIFICATIONS]) {
+      const [validation] = await refus(appel, fichier);
+      const [donneesOpaques] = await refus(opaque, fichier);
+
+      expect(validation).toContain(PHRASE_VALIDATION);
+      expect(donneesOpaques).toContain(PHRASE_DONNEES_OPAQUES);
+    }
   });
 });
 

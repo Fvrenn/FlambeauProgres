@@ -47,9 +47,9 @@ export type ValidationEvent = {
   id: string;
   type: TypeValidation;
   date: Date;
-  referentId: string;
+  valideurId: string;
   valideurName: string;
-  referentRole: UserRole;
+  valideurRole: UserRole;
   chefId: string;
   chefName: string;
   etapeId: string;
@@ -97,9 +97,9 @@ export function construireJournal(validations: {
 function toEvenement(validation: ValidationLue) {
   return {
     date: validation.valideeAt ?? new Date(0),
-    referentId: validation.valideeParId ?? "",
+    valideurId: validation.valideeParId ?? "",
     valideurName: validation.valideePar?.name ?? "Inconnu",
-    referentRole: validation.valideePar?.role ?? "REFERENT",
+    valideurRole: validation.valideePar?.role ?? "REFERENT",
     chefId: validation.chefId,
     chefName: validation.chef.name,
     etapeId: validation.etapeId,
@@ -137,7 +137,7 @@ export function agregerParReferent(
   evenements: ValidationEvent[],
 ): StatComptee[] {
   return compter(evenements, (evenement) => ({
-    id: evenement.referentId,
+    id: evenement.valideurId,
     label: evenement.valideurName,
   }));
 }
@@ -166,7 +166,7 @@ export function calculerKpis(evenements: ValidationEvent[]): Kpis {
     ).length,
     etapesValidees: evenements.filter((evenement) => evenement.type === "ETAPE")
       .length,
-    referentsActifs: new Set(evenements.map((e) => e.referentId)).size,
+    referentsActifs: new Set(evenements.map((e) => e.valideurId)).size,
     chefsConcernes: new Set(evenements.map((e) => e.chefId)).size,
     etapesConcernees: new Set(evenements.map((e) => e.etapeId)).size,
   };
@@ -189,7 +189,7 @@ export function versCsv(evenements: ValidationEvent[]): string {
       evenement.date.toISOString(),
       evenement.type,
       evenement.valideurName,
-      evenement.referentRole,
+      evenement.valideurRole,
       evenement.chefName,
       evenement.etapeName,
       evenement.objet,

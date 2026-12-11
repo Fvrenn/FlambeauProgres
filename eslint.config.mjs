@@ -29,27 +29,28 @@ const MESSAGE_PRISMA = "Une page ou une action ne parle pas à Prisma : passer p
 const MESSAGE_REVALIDATION = "Seul lib/revalidation.ts appelle revalidatePath : appeler revaliderApres(ecriture) (GUIDE-CODE-PROPRE.md §4, ADR-0007).";
 
 const MESSAGE_NOTIFICATION = "Seuls services/prevenir.service.ts et services/notification.service.ts écrivent dans prisma.notification : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).";
-const MESSAGE_VALIDATION = "Seul services/chef-etape-statut.service.ts écrit la validation d'un ChefEtapeStatut (statut, origine, valideeAt, valideeParId) : appeler enregistrerSiPasDejaValidee, qui ne laisse pas deux validations s'écraser (GUIDE-CODE-PROPRE.md §4).";
-const MESSAGE_DONNEES_OPAQUES = "L'écriture d'un ChefEtapeStatut hors de services/chef-etape-statut.service.ts passe un objet littéral comme data, create ou update, sans variable ni « ... » : une validation cachée dans une variable ou dans un « ... » échapperait à la règle (GUIDE-CODE-PROPRE.md §4).";
+const MESSAGE_VALIDATION = "Seul services/chef-etape-statut.service.ts écrit la validation d'un ChefEtapeStatut (statut, origine, valideeAt, valideeParId, valideePar) : appeler enregistrerSiPasDejaValidee pour une validation de l'app, ecrirePlanDeclaration pour la déclaration de la plateforme (GUIDE-CODE-PROPRE.md §4).";
+const MESSAGE_DONNEES_OPAQUES = "L'écriture d'un ChefEtapeStatut hors de services/chef-etape-statut.service.ts s'écrit avec des objets littéraux (l'argument, puis data, create ou update), sans variable ni « ... » : une validation cachée dans une variable ou dans un « ... » échapperait à la règle (GUIDE-CODE-PROPRE.md §4).";
 
-const ECRITURE_CHEF_ETAPE_STATUT = "CallExpression[callee.object.property.name='chefEtapeStatut'][callee.property.name=/^(create|createMany|update|updateMany|upsert)$/] > ObjectExpression > Property[key.name=/^(data|create|update)$/]";
+const cle = (motif) => `:matches(Property[key.name=/${motif}/], Property[key.value=/${motif}/])`;
+const APPEL_CHEF_ETAPE_STATUT = "CallExpression[callee.object.property.name='chefEtapeStatut'][callee.property.name=/^(create|createMany|update|updateMany|upsert)$/]";
+const DONNEES_ECRITES = `${APPEL_CHEF_ETAPE_STATUT} > ObjectExpression > ${cle("^(data|create|update)$")}`;
 
 const SANS_ECRITURE_DE_NOTIFICATION = {
     selector: "CallExpression[callee.object.property.name='notification'][callee.property.name=/^(create|createMany|update|updateMany|upsert|delete|deleteMany)$/]",
     message: MESSAGE_NOTIFICATION,
 };
 const SANS_VALIDATION_ECRITE_A_LA_MAIN = {
-    selector: `${ECRITURE_CHEF_ETAPE_STATUT} Property[key.name=/^(statut|origine|valideeAt|valideeParId)$/]`,
+    selector: `${DONNEES_ECRITES} ${cle("^(statut|origine|valideeAt|valideeParId|valideePar)$")}`,
     message: MESSAGE_VALIDATION,
 };
 const SANS_DONNEES_OPAQUES = [
-    ":not([value.type='ObjectExpression']):not([value.type='ArrayExpression'])",
-    " > ArrayExpression > :not(ObjectExpression)",
-    " SpreadElement",
-].map((suite) => ({
-    selector: `${ECRITURE_CHEF_ETAPE_STATUT}${suite}`,
-    message: MESSAGE_DONNEES_OPAQUES,
-}));
+    `${APPEL_CHEF_ETAPE_STATUT}[arguments.0.type!='ObjectExpression']`,
+    `${APPEL_CHEF_ETAPE_STATUT} > ObjectExpression > SpreadElement`,
+    `${DONNEES_ECRITES}:not([value.type='ObjectExpression']):not([value.type='ArrayExpression'])`,
+    `${DONNEES_ECRITES} > ArrayExpression > :not(ObjectExpression)`,
+    `${DONNEES_ECRITES} SpreadElement`,
+].map((selector) => ({ selector, message: MESSAGE_DONNEES_OPAQUES }));
 
 const SANS_ENVOI_D_EMAIL = { name: "@/services/email.service", message: MESSAGE_EMAIL };
 const SANS_PRISMA = { name: "@/lib/prisma", message: MESSAGE_PRISMA };

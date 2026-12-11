@@ -25,7 +25,7 @@ describe("lignesSelonHauteur", () => {
     expect(lignesSelonHauteur(() => false)).toBe(2);
   });
 
-  it("le premier rendu, avant de connaître la fenêtre, montre le plus de lignes", () => {
+  it("LIGNES_MAX vaut 4, le nombre de lignes du rendu serveur", () => {
     expect(LIGNES_MAX).toBe(4);
   });
 });

@@ -15,7 +15,7 @@
 - **`npx prisma generate` avant `tsc`** : le `package.json` n'a pas de `postinstall`. Le `Dockerfile` le fait aussi avant `npm run build`.
 - **`next build` n'a besoin d'aucune variable** : le `Dockerfile` construit sans environnement. `scripts/check-env.mjs` ne s'exécute qu'au démarrage du conteneur.
 - **Version de MySQL** : la base locale est en 9.7.1, la version de production est **inconnue** (décision 3 de la zone 7). Le service de CI doit prendre celle de la production : à demander. Le YAML ci-dessous met `8.0` faute de mieux.
-- **`prebuild`** (`scripts/build-icons.mjs`) lit le paquet local `@iconify-json/solar` : aucun accès réseau.
+- **`prebuild`** (`scripts/build-icons.mjs`) lit le paquet local `@iconify-json/solar` : aucun accès réseau. **Il ne s'exécute pas dans ce job** : `npm run check` appelle `next build` directement, pas `npm run build`. `src/lib/icons.generated.ts` est versionné, la CI construit donc à partir du fichier commité ; une icône ajoutée sans relancer `npm run build:icons` ne serait détectée qu'au `docker build`.
 
 ## Option A (recommandée pour commencer) : un workflow à part
 

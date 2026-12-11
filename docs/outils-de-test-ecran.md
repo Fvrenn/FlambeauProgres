@@ -4,13 +4,13 @@
 
 ## Le problème
 
-`vitest.config.ts` tourne en `environment: "node"`. Un composant sans état se teste (`renderToStaticMarkup`, modèle `components/ui/page-entete.test.ts`), mais **rien de ce qui dépend d'un effet, d'un clic ou du CSS** : la `key` d'une fenêtre, l'ouverture A puis B, le rafraîchissement, une couleur, une largeur, une hauteur de fenêtre. `npm run check` ne prouve donc aucune de ces choses ; la règle 9 de `docs/refacto-qualite.md` y répond par une passe manuelle à chaque zone (`docs/fonctionnalites.md`, 396 cases au 11/12/2026).
+`vitest.config.ts` tourne en `environment: "node"`. Un composant sans état se teste (`renderToStaticMarkup`, modèle `components/ui/page-entete.test.ts`), mais **rien de ce qui dépend d'un effet, d'un clic ou du CSS** : la `key` d'une fenêtre, l'ouverture A puis B, le rafraîchissement, une couleur, une largeur, une hauteur de fenêtre. `npm run check` ne prouve donc aucune de ces choses ; la règle 9 de `docs/refacto-qualite.md` y répond par une passe manuelle à chaque zone (`docs/fonctionnalites.md`, plusieurs centaines de cases).
 
 ## Option (a) : Vitest + Testing Library
 
 - **Ce qu'il faudrait ajouter** : `jsdom` ou `happy-dom` pour les seuls fichiers `*.test.tsx`, `@testing-library/react`, `@testing-library/user-event`, une configuration Vitest à deux environnements, des doublures pour `next/navigation`, `next/image` et ce que HeroUI demande au navigateur (`matchMedia`, `ResizeObserver`). **Non vérifié** : que les fenêtres, les menus et les info-bulles de HeroUI (animées par framer-motion) se rendent correctement dans jsdom ; à essayer sur un composant avant de s'engager.
 - **Ce qui deviendrait automatique** : une fenêtre qui s'ouvre sur A puis sur B ne garde rien de A (`key`, `useOuvertureModal`) ; un état vide qui s'affiche ; un `<h1>` unique ; un bouton désactivé tant qu'il manque un champ ; un message d'erreur d'action qui s'affiche à côté de l'action.
-- **Ce qui resterait manuel** : tout ce que jsdom ne calcule pas, c'est-à-dire **le CSS**. jsdom n'applique pas Tailwind : ni couleur, ni taille, ni anneau de focus, ni requête `min-height`, ni animation. Les passes de la 7c, de la 7d et de la 7e portaient surtout là-dessus (carrousel à 700, 800 et 900 px de haut, couleur d'un fond, anneau de focus d'un bouton). Resteraient aussi les Server Components asynchrones, la session WordPress et le rafraîchissement venu du serveur.
+- **Ce qui resterait manuel** : tout ce que jsdom ne calcule pas, c'est-à-dire **le CSS**. jsdom n'applique pas Tailwind : ni couleur, ni taille, ni anneau de focus, ni requête `min-height`, ni animation. Les passes de la 7c et de la 7d portaient surtout là-dessus, et les cases de la 7e aussi (carrousel à 700, 800 et 900 px de haut, couleur d'un fond, anneau de focus d'un bouton). Resteraient aussi les Server Components asynchrones, la session WordPress et le rafraîchissement venu du serveur.
 
 ## Option (b) : Playwright
 
