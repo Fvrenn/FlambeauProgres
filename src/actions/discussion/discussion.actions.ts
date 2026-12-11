@@ -100,7 +100,7 @@ async function autoriserEnvoi(
   return { success: true as const, user, saisie: parsed.data };
 }
 
-export async function validateRealisation(justificationId: string) {
+export async function validerRealisation(justificationId: string) {
   return modifierValidation({
     justificationId,
     erreurJournalisee: "Erreur lors de la validation:",

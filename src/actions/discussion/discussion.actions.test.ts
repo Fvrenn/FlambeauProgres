@@ -19,7 +19,7 @@ import {
   annulerValidationRealisation,
   getThread,
   postMessage,
-  validateRealisation,
+  validerRealisation,
 } from "./discussion.actions";
 
 import { getUser } from "@/lib/auth-server";
@@ -190,7 +190,7 @@ describe("getThread", () => {
 });
 
 describe.each([
-  ["validateRealisation", validateRealisation, validerJustification],
+  ["validerRealisation", validerRealisation, validerJustification],
   [
     "annulerValidationRealisation",
     annulerValidationRealisation,

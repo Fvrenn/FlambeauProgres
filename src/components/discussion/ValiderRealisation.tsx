@@ -5,17 +5,17 @@ import { Button, Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
 
-interface ValidateRealisationProps {
+interface ValiderRealisationProps {
   libelle: string;
   disabled?: boolean;
   onValidate: () => Promise<void>;
 }
 
-export default function ValidateRealisation({
+export default function ValiderRealisation({
   libelle,
   disabled,
   onValidate,
-}: ValidateRealisationProps) {
+}: ValiderRealisationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 

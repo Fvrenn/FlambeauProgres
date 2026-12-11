@@ -124,7 +124,7 @@ zone 5 en lisant le code : voir « Précisions de la zone 5 ».
 - **« Bug 1 » de la zone, réécrit.** « Une justification soumise n'est revalidée que sur `/` alors qu'elle s'affiche
   sur 5 écrans de suivi » confondait deux choses. Ces cinq écrans sont ceux **d'autres personnes** : les revalider ne
   change rien dans leur navigateur (décisions 2 et 4 pour eux). Pour le chef qui soumet, `/` est son seul écran qui
-  change. Les vrais écarts sont les lignes 3 à 5 (`postMessage`, `validateRealisation` et
+  change. Les vrais écarts sont les lignes 3 à 5 (`postMessage`, `validerRealisation` et
   `annulerValidationRealisation` ne revalident rien, et `ReferentDashboardClient` compense par un `router.refresh()` à
   la fermeture de la modale) et les lignes 13 à 16 (`/admin/dashboard` n'est jamais revalidé).
 - **« 17 montages manuels » devient 16 sites** : `SuiviValidations` et `DossierEtape3` couvrent chacun plusieurs

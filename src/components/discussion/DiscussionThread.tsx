@@ -6,7 +6,7 @@ import { Button } from "@heroui/react";
 
 import MessageList from "./MessageList";
 import MessageComposer from "./MessageComposer";
-import ValidateRealisation from "./ValidateRealisation";
+import ValiderRealisation from "./ValiderRealisation";
 import { useDiscussionThread } from "./useDiscussionThread";
 
 import { Icon } from "@/lib/icons";
@@ -118,7 +118,7 @@ export default function DiscussionThread({
           <>
             {peutValider && (
               <>
-                <ValidateRealisation
+                <ValiderRealisation
                   disabled={!viewerId}
                   libelle={libelle}
                   onValidate={validate}

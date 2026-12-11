@@ -10,7 +10,7 @@ import {
   annulerValidationRealisation,
   getThread,
   postMessage,
-  validateRealisation,
+  validerRealisation,
 } from "@/actions/discussion/discussion.actions";
 import { REGLES_JUSTIFICATION, validerFichier } from "@/lib/fichiers";
 import { estJustificationValidee } from "@/lib/justification";
@@ -175,7 +175,7 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
       return;
     }
 
-    const result = await validateRealisation(justificationId).catch(() => ({
+    const result = await validerRealisation(justificationId).catch(() => ({
       success: false as const,
       error: "Validation non enregistrée : vérifie ta connexion puis réessaie",
     }));
