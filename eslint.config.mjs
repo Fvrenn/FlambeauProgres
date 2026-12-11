@@ -30,7 +30,7 @@ const MESSAGE_REVALIDATION = "Seul lib/revalidation.ts appelle revalidatePath : 
 
 const MESSAGE_NOTIFICATION = "Seuls services/prevenir.service.ts et services/notification.service.ts écrivent dans prisma.notification : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).";
 const MESSAGE_VALIDATION = "Seul services/chef-etape-statut.service.ts écrit la validation d'un ChefEtapeStatut (statut, origine, valideeAt, valideeParId) : appeler enregistrerSiPasDejaValidee, qui ne laisse pas deux validations s'écraser (GUIDE-CODE-PROPRE.md §4).";
-const MESSAGE_DONNEES_OPAQUES = "L'écriture d'un ChefEtapeStatut hors de services/chef-etape-statut.service.ts passe un objet littéral comme data, create ou update : une variable pourrait y cacher une validation, que la règle ne verrait pas (GUIDE-CODE-PROPRE.md §4).";
+const MESSAGE_DONNEES_OPAQUES = "L'écriture d'un ChefEtapeStatut hors de services/chef-etape-statut.service.ts passe un objet littéral comme data, create ou update, sans variable ni « ... » : une validation cachée dans une variable ou dans un « ... » échapperait à la règle (GUIDE-CODE-PROPRE.md §4).";
 
 const ECRITURE_CHEF_ETAPE_STATUT = "CallExpression[callee.object.property.name='chefEtapeStatut'][callee.property.name=/^(create|createMany|update|updateMany|upsert)$/] > ObjectExpression > Property[key.name=/^(data|create|update)$/]";
 
@@ -42,10 +42,14 @@ const SANS_VALIDATION_ECRITE_A_LA_MAIN = {
     selector: `${ECRITURE_CHEF_ETAPE_STATUT} Property[key.name=/^(statut|origine|valideeAt|valideeParId)$/]`,
     message: MESSAGE_VALIDATION,
 };
-const SANS_DONNEES_OPAQUES = {
-    selector: `${ECRITURE_CHEF_ETAPE_STATUT}:not([value.type='ObjectExpression']):not([value.type='ArrayExpression'])`,
+const SANS_DONNEES_OPAQUES = [
+    ":not([value.type='ObjectExpression']):not([value.type='ArrayExpression'])",
+    " > ArrayExpression > :not(ObjectExpression)",
+    " SpreadElement",
+].map((suite) => ({
+    selector: `${ECRITURE_CHEF_ETAPE_STATUT}${suite}`,
     message: MESSAGE_DONNEES_OPAQUES,
-};
+}));
 
 const SANS_ENVOI_D_EMAIL = { name: "@/services/email.service", message: MESSAGE_EMAIL };
 const SANS_PRISMA = { name: "@/lib/prisma", message: MESSAGE_PRISMA };
@@ -280,7 +284,7 @@ export default defineConfig([globalIgnores([
             "error",
             SANS_ECRITURE_DE_NOTIFICATION,
             SANS_VALIDATION_ECRITE_A_LA_MAIN,
-            SANS_DONNEES_OPAQUES,
+            ...SANS_DONNEES_OPAQUES,
         ],
     },
 }, {
@@ -293,7 +297,7 @@ export default defineConfig([globalIgnores([
         "no-restricted-syntax": [
             "error",
             SANS_VALIDATION_ECRITE_A_LA_MAIN,
-            SANS_DONNEES_OPAQUES,
+            ...SANS_DONNEES_OPAQUES,
         ],
     },
 }, {

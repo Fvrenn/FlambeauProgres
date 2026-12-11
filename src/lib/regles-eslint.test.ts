@@ -70,6 +70,43 @@ describe("règle ESLint : toute écriture de validation d'un ChefEtapeStatut pas
     expect(messages[0]).toContain(PHRASE_DONNEES_OPAQUES);
   });
 
+  it.each([
+    [
+      "un « ... » dans l'objet (la forme de creerSansDoublon)",
+      `prisma.chefEtapeStatut.create({ data: { ...validation, chefId: id } })`,
+    ],
+    [
+      "un tableau qui contient une variable",
+      `prisma.chefEtapeStatut.createMany({ data: [validation] })`,
+    ],
+    [
+      "un « ... » dans l'objet d'un tableau",
+      `prisma.chefEtapeStatut.createMany({ data: [{ ...validation, chefId: id }] })`,
+    ],
+    [
+      "un « ... » dans le create d'un upsert",
+      `prisma.chefEtapeStatut.upsert({ where: { id }, create: { ...validation }, update: {} })`,
+    ],
+  ])("refuse %s : la validation y serait cachée", async (_cas, appel) => {
+    const messages = await refus(ecriture(appel), SERVICE_QUELCONQUE);
+
+    expect(messages.length).toBeGreaterThan(0);
+    expect(
+      messages.every((message) => message.includes(PHRASE_DONNEES_OPAQUES)),
+    ).toBe(true);
+  });
+
+  it("laisse un tableau d'objets littéraux sans validation", async () => {
+    const messages = await refus(
+      ecriture(
+        `prisma.chefEtapeStatut.createMany({ data: [{ chefId: id, remiseId: id }] })`,
+      ),
+      SERVICE_QUELCONQUE,
+    );
+
+    expect(messages).toEqual([]);
+  });
+
   it("laisse la remise des écussons : remiseId seul n'est pas une validation", async () => {
     const messages = await refus(
       ecriture(
