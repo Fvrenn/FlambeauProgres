@@ -55,7 +55,7 @@ const CONFIGS: Record<number, typeof ALLUME_FEU> = {
   [NIVEAU_PROFILS]: SERVIR,
 };
 
-export default function JalonBadge({ jalon }: { jalon: EtapeAvecObjectifs }) {
+export default function CarteJalon({ jalon }: { jalon: EtapeAvecObjectifs }) {
   const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
   const [isPending, startTransition] = useTransition();
   const [pdfOpened, setPdfOpened] = useState(false);

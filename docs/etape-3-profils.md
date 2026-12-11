@@ -57,7 +57,7 @@ validée en base mais invisible à l'écran.
 ### Le jalon « Servir »
 
 Comme l'Allume-feu et l'Étape 1 « Découvrir », l'étape 3 s'ouvre en lisant son livret : l'étape `3`
-(`niveau 3`, `type JALON`) affiche le même `JalonBadge` — illustration, PDF, puis « J'ai lu le
+(`niveau 3`, `type JALON`) affiche le même `CarteJalon` — illustration, PDF, puis « J'ai lu le
 livret » qui appelle `validerJalon`.
 
 Le déblocage par niveau **ne peut pas** exprimer ce verrou : `niveauMaxDebloque` renverrait 3, et
@@ -78,7 +78,7 @@ Deux conséquences côté écran :
 - Le sélecteur `Étape 2 | Étape 3` apparaît dès que l'étape 3 est atteignable — profils déverrouillés
   **ou** livret à lire. Sinon le livret serait inatteignable, puisque c'est lui qui déverrouille les
   profils qui font apparaître le sélecteur. Sur l'onglet « Étape 3 », tant que le livret n'est pas
-  validé, c'est le `JalonBadge` (variante `compact`, à la taille des écussons) qui occupe la bande.
+  validé, c'est le `CarteJalon` (variante `compact`, à la taille des écussons) qui occupe la bande.
 
 L'illustration `public/livrets/servir/illustration.png` est extraite du PDF du livret
 (`pdfimages` puis application du masque alpha), pour suivre la convention des deux autres livrets.

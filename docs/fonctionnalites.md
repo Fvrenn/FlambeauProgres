@@ -136,7 +136,7 @@ Ne s'affiche que si `accueilTermineAt` est vide.
       (`/api/files/[id]` : un autre chef reçoit une erreur).
 - [ ] Répondre à une demande de précision remet la justification en « soumise ».
 
-### 1.5 Valider un jalon (`JalonBadge`, `validerJalon`)
+### 1.5 Valider un jalon (`CarteJalon`, `validerJalon`)
 
 - [ ] Un jalon (étape de type jalon) se valide depuis le tableau de bord.
 - [ ] Un jalon déjà validé n'est plus validable (zone 4 : l'appel direct répond « Tu as déjà validé cette
@@ -503,7 +503,7 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 - [ ] **Zone 7e (11/12/2026)** — renommages et clôture. **Les cases décrivent l'écran d'AVANT la zone (commit `0891ae6`,
       relevé le 11/12/2026 avec les trois instances Playwright MCP, captures `avant-7e-*.png` dans
       `.playwright-mcp/<instance>/`), que le refacto doit reproduire à l'identique**, sauf le bloc « Ce qui change » en fin
-      de liste. Les renommages (`getUser`, `etapesReferent`, `JalonBadge`, `referentName`, `validateRealisation`,
+      de liste. Les renommages (`getUser`, `etapesReferent`, `CarteJalon`, `referentName`, `validateRealisation`,
       `BADGE_HALF_WIDTH`) ne changent rien à l'écran : `tsc` les verrouille, aucune case propre ; **toute page qui ne
       s'ouvre plus après la zone est une régression** (un appel de `getUser` oublié lèverait au chargement). Les quatre
       remarques de la 7d (5 à 8) et le libellé « Admins » sont les seuls points visibles.
@@ -539,7 +539,7 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
           par 2 px blancs, de couleur **`rgb(15, 21, 17)`** (le noir du texte, `ring-foreground`).
     - [ ] « Enregistrer » (pas 2/2) : mêmes valeurs, **136 × 40 px**, icône de coche devant le texte, même anneau de
           focus `rgb(15, 21, 17)`.
-    - [ ] **Carte d'un Jalon** (`JalonBadge`, deux boutons « Ouvrir le livret (PDF) » et « J'ai lu le livret… ») —
+    - [ ] **Carte d'un Jalon** (`CarteJalon`, deux boutons « Ouvrir le livret (PDF) » et « J'ai lu le livret… ») —
           **non rejouable** : aucun chef de la base de développement n'a de Jalon à franchir ni de livret « Servir » à
           lire (l'onglet « Étape 3 » du chef affiche la grille des profils). Mêmes classes vertes que les deux boutons
           ci-dessus : leur rendu se déduit des deux cases précédentes.

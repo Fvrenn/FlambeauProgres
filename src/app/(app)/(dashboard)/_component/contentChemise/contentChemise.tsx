@@ -17,7 +17,7 @@ import { EtapeAvecObjectifs } from "../DashboardClient";
 import "./CardEtapes.css";
 import ObjectifPanel from "../contentAction/panels/ObjectifPanel";
 import NotificationDrawer from "../contentAction/NotificationDrawer";
-import JalonBadge from "../JalonBadge";
+import CarteJalon from "../CarteJalon";
 
 import ApercuChemise from "./ApercuChemise";
 import GrilleEcussons from "./GrilleEcussons";
@@ -193,7 +193,7 @@ export default function ContentChemise({
             niveau: NIVEAU_PROFILS,
             contenu: livretProfils ? (
               <div className="hidden items-center justify-center py-2 md:flex">
-                <JalonBadge jalon={livretProfils} />
+                <CarteJalon jalon={livretProfils} />
               </div>
             ) : (
               renderGrille(profils)
@@ -233,7 +233,7 @@ export default function ContentChemise({
         {currentJalon ? (
           <div className="grid flex-1">
             <div className="[grid-area:1/1] flex items-center justify-center py-2">
-              <JalonBadge key={currentJalon.id} jalon={currentJalon} />
+              <CarteJalon key={currentJalon.id} jalon={currentJalon} />
             </div>
             <div
               aria-hidden
@@ -287,7 +287,7 @@ export default function ContentChemise({
         )}
         {!currentJalon && livretAffiche && (
           <div className="flex flex-1 items-center justify-center py-2 md:hidden">
-            <JalonBadge key={livretAffiche.id} jalon={livretAffiche} />
+            <CarteJalon key={livretAffiche.id} jalon={livretAffiche} />
           </div>
         )}
         {!currentJalon && !livretAffiche && (
