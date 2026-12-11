@@ -110,7 +110,7 @@ Tirées de *Clean Code* (R. C. Martin), traduites pour TypeScript / Next.
 - **Un mot par concept, partout** :
   | Préfixe / suffixe | Sens | Exemple |
   |---|---|---|
-  | `get…` | renvoie une valeur, **sans effet de bord** | `ouvrirSession`, `getProgressForChef` |
+  | `get…` | renvoie une valeur, **sans effet de bord** | `getProgressForChef`, `getStats` |
   | `est… / a… / peut…` (ou `is… / has… / can…` dans un fichier anglais) | booléen, formulé **au positif** | `estEncadrant`, `peutTraiterDossierDe`, `aChange`, `isPending` |
   | `handle…` | gestionnaire d'événement défini dans un composant | `handleCreate`, `handleDelete` |
   | `on…` | prop qui reçoit un gestionnaire | `onClose`, `onValidate` |

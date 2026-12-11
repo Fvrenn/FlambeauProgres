@@ -3240,13 +3240,19 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       les deux `incompatible-library` (`ObjectifModal`, `FormationModal`, React Compiler) ; `construireCsp` et `layout` de
       `email-templates.ts` (un tableau de directives, un gabarit HTML).
 
-- [ ] **7e** — Renommages et clôture
-      - [ ] Règle de guide (a), reportée de 7b : §5 « Tests », un module issu d'un éclatement emporte tous ses tests
+- [ ] **7e** — Renommages et clôture — code fait le 11/12/2026 ; **passe de regroupement du guide en attente de
+      l'approbation du mainteneur** (liste des fusions et suppressions montrée, rien d'appliqué) ; **passe manuelle à
+      faire** (cases : `fonctionnalites.md` §6 « Zone 7e », écrites **avant** le code d'après l'écran d'avant, commit
+      `a5c9a17`). Rejouée par Claude le 11/12/2026 avec les trois instances Playwright MCP : aucun écart, compte rendu
+      plus bas ; le jugement visuel reste celui du mainteneur. **La case se coche et la note devient « ✅ Fait » après
+      cette passe et l'application de la passe du guide**, comme en 7c et 7d.
+      - [x] Règle de guide (a), reportée de 7b : §5 « Tests », un module issu d'un éclatement emporte tous ses tests
             dans son propre `.test.ts` ; seul un scénario d'ADR qui traverse plusieurs modules reste dans le fichier du
-            point d'entrée, et son `describe` le dit.
-      - [ ] Règle de guide (b), reportée de 7b : §3.2 ou §3.5, un message de refus partagé par plusieurs services est
-            une constante exportée de `lib/`, et le test de refus la compare.
-      - [ ] Règle de guide (c), reportée de 7b, **verrouillage décidé par le mainteneur le 07/12/2026** : §4, toute
+            point d'entrée, et son `describe` le dit. **Écrite** (guide §5, « Tests »).
+      - [x] Règle de guide (b), reportée de 7b : §3.2 ou §3.5, un message de refus partagé par plusieurs services est
+            une constante exportée de `lib/`, et le test de refus la compare. **Écrite** (guide §3.2, « Pas de valeur
+            magique »).
+      - [x] Règle de guide (c), reportée de 7b, **verrouillage décidé par le mainteneur le 07/12/2026** : §4, toute
             écriture de validation d'un `ChefEtapeStatut` passe par `chef-etape-statut.service.ts`. **Pourquoi** : c'est
             là que vit `enregistrerSiPasDejaValidee` (`updateMany` sur les lignes pas encore `VALIDE`, puis `create`, la
             P2002 étant lue comme « déjà validée »), la correction du bug 1 de la zone 4 : deux encadrants ou un
@@ -3258,7 +3264,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             (`statut`, `origine`, `valideeAt`, `valideeParId`), pas tout le modèle : `suivi.service.ts` écrit
             `chefEtapeStatut.updateMany` pour `remiseId` seul (remise des écussons, `retirerDeRemise` et
             `rattacherEcussons`) et doit rester libre. Exemptions : `chef-etape-statut.service.ts` et les `.test.ts`.
-      - [ ] **Reste de la 7d, remarque (5) : `setLignes` appelé dans le corps d'un effet** (`GrilleEcussons.tsx`,
+      - [x] **Reste de la 7d, remarque (5) : `setLignes` appelé dans le corps d'un effet** (`GrilleEcussons.tsx`,
             `useLignesSelonHauteur` : `sync()` s'exécute juste après l'abonnement aux `matchMedia`). Décidé par le
             mainteneur le 11/12/2026 : **corriger si c'est simple, sinon l'inscrire aux « Écarts connus » du guide §1.**
             ESLint ne le voit pas (l'appel passe par une fonction), mais c'est le motif que le guide §5 interdit (« `setState`
@@ -3269,7 +3275,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             (`fonctionnalites.md` §6 « Zone 7d », « Carrousel d'écussons » : 12, 9 et 6 écussons par page à 900, 800 et 700 px
             de haut, retour à la première page quand la hauteur change). Les `sync()` de `chemiseModel.tsx` et de
             `contentChemise.tsx` (branche `feature/chemise-3d`, décision 8) n'ont pas été regardés.
-      - [ ] **Reste de la 7d, remarque (6) : `RevisionClient`, `<h1>` écrit à la main et titres de section en `<h5>`**
+      - [x] **Reste de la 7d, remarque (6) : `RevisionClient`, `<h1>` écrit à la main et titres de section en `<h5>`**
             (`RevisionClient.tsx`). Même décision. **Simple** : `<h5>` → `<h2>` avec les mêmes classes sur « Compétences (N) »
             et « Réalisations (N) » (la page saute de `<h1>` à `<h5>`) ; la taille et la graisse viennent des classes, à
             constater sur les trois dossiers. **Pas simple** : remplacer le `<h1>` par `PageEntete`. La pastille « Dossier
@@ -3277,14 +3283,14 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             écran de hauteur fixe avec sa barre du bas, pas une `PageEnveloppe`. Lui donner une place pour une pastille
             serait une abstraction à un seul usage (guide §2) : **écart connu, inscrit au guide §1 le 11/12/2026, que la 7e
             porte** ; il se corrige si un second usage apparaît (et sa ligne quitte alors le tableau), sinon il reste.
-      - [ ] **Reste de la 7d, remarque (7) : `#FAF6EB` écrit en dur** (`admin/etapes/_components/PanneauEcusson.tsx` : le
+      - [x] **Reste de la 7d, remarque (7) : `#FAF6EB` écrit en dur** (`admin/etapes/_components/PanneauEcusson.tsx` : le
             fond ; `admin/assignations/ClientPage.tsx` : le fond de la carte et deux `ring-[#FAF6EB]` d'avatar). Même
             décision. **Simple** : le thème a `dashboard-panel` (`tailwind.config.mjs`, `#faf6ea`), qui ne diffère que d'**un
             point sur le bleu** (`EA` au lieu de `EB`) : `bg-dashboard-panel` et `ring-dashboard-panel`. C'est pourtant **un
             changement de rendu** (invisible à l'œil, mais réel), **validé d'avance par le mainteneur le 11/12/2026** : le
             faire sans redemander, et l'écrire dans « Ce qui change » pour que la passe manuelle ne le prenne pas pour une
             régression (règle 1). Les deux `#FAF6EB` de `lib/email-templates.ts` restent : un courriel ne lit pas le thème.
-      - [ ] **Reste de la 7d, remarque (8) : boutons verts écrits à la main.** Même décision. Relevé du 11/12/2026 : le
+      - [x] **Reste de la 7d, remarque (8) : boutons verts écrits à la main.** Même décision. Relevé du 11/12/2026 : le
             vert (`bg-nav-active text-white` et le survol `nav-hover`) est écrit **à dix endroits, dans six fichiers**, alors
             que le guide §5 fait d'un ensemble de classes répété trois fois un composant, ici `color="accent"` du bouton
             partagé. **Deux familles.** (1) *Bouton partagé* (`@/components/ui`) : `PiedAccueil.tsx` (« Suivant »,
