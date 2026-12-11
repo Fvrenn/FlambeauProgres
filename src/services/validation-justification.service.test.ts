@@ -101,7 +101,7 @@ describe("validerJustification - dossier", () => {
 
     const result = await validerJustification({
       acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 
@@ -114,7 +114,7 @@ describe("validerJustification - dossier", () => {
 
   const validationParLaCommission = {
     acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-    referentName: "Commission",
+    valideurName: "Commission",
     justificationId: "j1",
   } as const;
 
@@ -164,7 +164,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -189,7 +189,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -214,7 +214,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -243,7 +243,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -272,7 +272,7 @@ describe("validerJustification", () => {
     expect(prevenirDe).toHaveBeenCalledWith({
       nom: "OBJECTIF_VALIDE",
       justification: expect.objectContaining({ id: "j1", chefId: "c1" }),
-      referentName: "Ref",
+      valideurName: "Ref",
     });
     expect(prevenirSiDe).not.toHaveBeenCalled();
   });
@@ -295,7 +295,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -324,7 +324,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 
@@ -355,7 +355,7 @@ describe("validerJustification", () => {
 
     const result = await validerJustification({
       acteur: { id: "cn1", role: "COORDINATEUR_NATIONAL" },
-      referentName: "Coordinateur",
+      valideurName: "Coordinateur",
       justificationId: "j1",
     });
 
@@ -476,7 +476,7 @@ describe("validerJustification — la Commission assignée à une Étape 2 (ADR-
 
     const result = await validerJustification({
       acteur: { id: commission.id, role: commission.role },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 
@@ -488,7 +488,7 @@ describe("validerJustification — la Commission assignée à une Étape 2 (ADR-
 
     const result = await validerJustification({
       acteur: { id: commission.id, role: commission.role },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 

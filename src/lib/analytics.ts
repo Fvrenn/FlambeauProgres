@@ -48,7 +48,7 @@ export type ValidationEvent = {
   type: TypeValidation;
   date: Date;
   referentId: string;
-  referentName: string;
+  valideurName: string;
   referentRole: UserRole;
   chefId: string;
   chefName: string;
@@ -98,7 +98,7 @@ function toEvenement(validation: ValidationLue) {
   return {
     date: validation.valideeAt ?? new Date(0),
     referentId: validation.valideeParId ?? "",
-    referentName: validation.valideePar?.name ?? "Inconnu",
+    valideurName: validation.valideePar?.name ?? "Inconnu",
     referentRole: validation.valideePar?.role ?? "REFERENT",
     chefId: validation.chefId,
     chefName: validation.chef.name,
@@ -138,7 +138,7 @@ export function agregerParReferent(
 ): StatComptee[] {
   return compter(evenements, (evenement) => ({
     id: evenement.referentId,
-    label: evenement.referentName,
+    label: evenement.valideurName,
   }));
 }
 
@@ -188,7 +188,7 @@ export function versCsv(evenements: ValidationEvent[]): string {
     evenements.map((evenement) => [
       evenement.date.toISOString(),
       evenement.type,
-      evenement.referentName,
+      evenement.valideurName,
       evenement.referentRole,
       evenement.chefName,
       evenement.etapeName,
@@ -199,7 +199,7 @@ export function versCsv(evenements: ValidationEvent[]): string {
 
 export type FiltreTypeJournal = "TOUT" | TypeValidation;
 
-export type ColonneJournal = "date" | "referentName" | "chefName" | "etapeName";
+export type ColonneJournal = "date" | "valideurName" | "chefName" | "etapeName";
 
 export function filtrerJournal(
   evenements: ValidationEvent[],
@@ -217,7 +217,7 @@ export function filtrerJournal(
     }
 
     return [
-      evenement.referentName,
+      evenement.valideurName,
       evenement.chefName,
       evenement.etapeName,
       evenement.objet,

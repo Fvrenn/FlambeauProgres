@@ -454,7 +454,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
 
     const result = await validerJustification({
       acteur: { id: admin.id, role: admin.role },
-      referentName: "Admin",
+      valideurName: "Admin",
       justificationId: "j1",
     });
 
@@ -479,7 +479,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
 
     const result = await validerJustification({
       acteur: { id: admin.id, role: admin.role },
-      referentName: "Admin",
+      valideurName: "Admin",
       justificationId: "j1",
     });
 
@@ -492,7 +492,7 @@ describe("DiscussionService - droits de l'admin (ADR-0001)", () => {
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -642,7 +642,7 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
 
     const result = await validerJustification({
       acteur: { id: "ref1", role: "REFERENT" },
-      referentName: "Ref",
+      valideurName: "Ref",
       justificationId: "j1",
     });
 
@@ -665,7 +665,7 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
 
     const result = await validerJustification({
       acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 
@@ -683,7 +683,7 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
 
     const result = await validerJustification({
       acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 
@@ -756,7 +756,7 @@ describe("lecture seule d'une Étape 2 par la Commission et la Coordination (ADR
     async ({ id, role, nom }) => {
       const validation = await validerJustification({
         acteur: { id: id, role: role },
-        referentName: nom,
+        valideurName: nom,
         justificationId: "j1",
       });
       const annulation = await annulerValidation({
@@ -795,7 +795,7 @@ describe("lecture seule d'une Étape 2 par la Commission et la Coordination (ADR
 
     const result = await validerJustification({
       acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      referentName: "Commission",
+      valideurName: "Commission",
       justificationId: "j1",
     });
 

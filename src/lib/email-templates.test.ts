@@ -119,7 +119,7 @@ describe("validationEmail", () => {
   it("met une majuscule au type validé dans le sujet", () => {
     const email = validationEmail({
       chefName: "Chef",
-      referentName: "Ref",
+      valideurName: "Ref",
       etapeName: "Cuisine",
       objectifCode: "G8",
       objectifDescription: "Cuisiner un repas",

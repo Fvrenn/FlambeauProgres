@@ -169,7 +169,7 @@ export function dossierAValiderEmail(opts: {
 
 export function validationEmail(opts: {
   chefName: string;
-  referentName: string;
+  valideurName: string;
   etapeName: string;
   objectifCode: string;
   objectifDescription: string;
@@ -184,13 +184,13 @@ export function validationEmail(opts: {
       iconGlyph: "✓",
       iconTone: "success",
       heading: `${titre} !`,
-      bodyHtml: `Bravo ${escapeHtml(opts.chefName)}, ${escapeHtml(opts.referentName)} vient de valider ta ${escapeHtml(opts.libelle)}.`,
+      bodyHtml: `Bravo ${escapeHtml(opts.chefName)}, ${escapeHtml(opts.valideurName)} vient de valider ta ${escapeHtml(opts.libelle)}.`,
       extraHtml: contextCard(opts.etapeName, opts.objectifDescription),
       buttonUrl: opts.viewUrl,
       buttonLabel: "Voir la conversation",
       footNote: `Continue comme ça, ${opts.chefName} !`,
     }),
-    text: `Bravo ${opts.chefName}, ${opts.referentName} vient de valider ta ${opts.libelle} « ${opts.objectifDescription} » (étape ${opts.etapeName}).\n\nVoir : ${opts.viewUrl}`,
+    text: `Bravo ${opts.chefName}, ${opts.valideurName} vient de valider ta ${opts.libelle} « ${opts.objectifDescription} » (étape ${opts.etapeName}).\n\nVoir : ${opts.viewUrl}`,
   };
 }
 

@@ -75,7 +75,7 @@ const messageDEvaluateur: Evenement = {
 const objectifValide: Evenement = {
   nom: "OBJECTIF_VALIDE",
   justification: justificationEtape2,
-  referentName: "Ref",
+  valideurName: "Ref",
 };
 
 const etapeValidee: Evenement = {

@@ -170,7 +170,7 @@ export type Evenement =
   | {
       nom: "OBJECTIF_VALIDE";
       justification: JustificationAnnoncee;
-      referentName: string;
+      valideurName: string;
     }
   | {
       nom: "ETAPE_VALIDEE";

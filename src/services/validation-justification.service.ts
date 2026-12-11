@@ -38,10 +38,10 @@ const STATUT_APRES_ANNULATION = {
 
 export async function validerJustification(input: {
   acteur: Acteur;
-  referentName: string;
+  valideurName: string;
   justificationId: string;
 }): Promise<ServiceResult<ThreadMessage>> {
-  const { acteur, referentName, justificationId } = input;
+  const { acteur, valideurName, justificationId } = input;
   const justification = await getJustificationANotifier(justificationId);
 
   if (!justification) {
@@ -57,7 +57,7 @@ export async function validerJustification(input: {
   const message = await ecrireValidation(acteur, justification);
 
   await marquerTraiteePourEvaluateurs(justificationId, justification.chefId);
-  await prevenir({ nom: "OBJECTIF_VALIDE", justification, referentName });
+  await prevenir({ nom: "OBJECTIF_VALIDE", justification, valideurName });
   await prevenirSiDossierAValider(justification);
 
   return { success: true, data: message };

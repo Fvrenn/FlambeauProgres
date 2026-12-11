@@ -20,7 +20,7 @@ function evenement(surcharge: Partial<ValidationEvent> = {}): ValidationEvent {
     type: "REALISATION",
     date: new Date("2026-07-01T10:00:00Z"),
     referentId: "ref1",
-    referentName: "Martin",
+    valideurName: "Martin",
     referentRole: "REFERENT",
     chefId: "c1",
     chefName: "Chef A",
@@ -129,7 +129,7 @@ describe("construireJournal", () => {
     expect(inconnue).toMatchObject({
       date: new Date(0),
       referentId: "",
-      referentName: "Inconnu",
+      valideurName: "Inconnu",
       referentRole: "REFERENT",
     });
   });
@@ -140,7 +140,7 @@ describe("agregerParReferent", () => {
     const stats = agregerParReferent([
       evenement({ id: "a" }),
       evenement({ id: "b", type: "ETAPE" }),
-      evenement({ id: "c", referentId: "ref2", referentName: "Claire" }),
+      evenement({ id: "c", referentId: "ref2", valideurName: "Claire" }),
     ]);
 
     expect(stats).toEqual([
@@ -151,8 +151,8 @@ describe("agregerParReferent", () => {
 
   it("départage les ex aequo par ordre alphabétique", () => {
     const stats = agregerParReferent([
-      evenement({ id: "a", referentId: "ref2", referentName: "Zoé" }),
-      evenement({ id: "b", referentId: "ref1", referentName: "Alice" }),
+      evenement({ id: "a", referentId: "ref2", valideurName: "Zoé" }),
+      evenement({ id: "b", referentId: "ref1", valideurName: "Alice" }),
     ]);
 
     expect(stats.map((stat) => stat.label)).toEqual(["Alice", "Zoé"]);
@@ -187,7 +187,7 @@ describe("calculerKpis", () => {
         id: "c",
         type: "ETAPE",
         referentId: "ref2",
-        referentName: "Claire",
+        valideurName: "Claire",
         etapeId: "et2",
         etapeName: "Nature",
       }),
@@ -221,7 +221,7 @@ describe("versCsv", () => {
     type: "REALISATION" as const,
     date: new Date("2026-09-01T10:00:00.000Z"),
     referentId: "ref1",
-    referentName: "Référent",
+    valideurName: "Référent",
     referentRole: "REFERENT" as const,
     chefId: "c1",
     chefName: "Jean",

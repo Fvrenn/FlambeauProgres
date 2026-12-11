@@ -159,7 +159,7 @@ function redigerMessageDEvaluateur(
 function redigerObjectifValide(
   evenement: EvenementNomme<"OBJECTIF_VALIDE">,
 ): AvisRedige {
-  const { justification, referentName } = evenement;
+  const { justification, valideurName } = evenement;
   const { type, code, description } = justification.objectif;
   const libelle = LIBELLE_TYPE_OBJECTIF[type];
 
@@ -173,7 +173,7 @@ function redigerObjectifValide(
     email: {
       contenu: validationEmail({
         chefName: justification.chef.name,
-        referentName,
+        valideurName,
         etapeName: justification.etape.name,
         objectifCode: code,
         objectifDescription: description,

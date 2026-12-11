@@ -107,7 +107,7 @@ export async function validateRealisation(justificationId: string) {
     ecrire: (user, id) =>
       validerJustification({
         acteur: user,
-        referentName: user.name,
+        valideurName: user.name,
         justificationId: id,
       }),
   });

@@ -39,7 +39,7 @@ const LIGNES_PAR_PAGE = 20;
 
 const COLONNES = [
   { key: "date", label: "Date", sortable: true },
-  { key: "referentName", label: "Validé par", sortable: true },
+  { key: "valideurName", label: "Validé par", sortable: true },
   { key: "chefName", label: "Chef", sortable: true },
   { key: "etapeName", label: "Étape", sortable: true },
   { key: "objet", label: "Objet", sortable: false },
@@ -191,8 +191,8 @@ function CelluleJournal({ cle, evenement, espace }: CelluleJournalProps) {
           {formatteurDate.format(evenement.date)}
         </span>
       );
-    case "referentName":
-      return <span className="font-medium">{evenement.referentName}</span>;
+    case "valideurName":
+      return <span className="font-medium">{evenement.valideurName}</span>;
     case "chefName":
       return evenement.chefName;
     case "etapeName":

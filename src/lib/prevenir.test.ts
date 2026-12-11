@@ -178,7 +178,7 @@ describe("redigerAvis : objectif validé", () => {
   const evenement: Evenement = {
     nom: "OBJECTIF_VALIDE",
     justification: justificationEtape2,
-    referentName: "Ref",
+    valideurName: "Ref",
   };
 
   it("félicite le chef de la validation de sa réalisation", () => {
@@ -244,7 +244,7 @@ describe("identifiantDe", () => {
       identifiantDe({
         nom: "OBJECTIF_VALIDE",
         justification: justificationEtape2,
-        referentName: "Ref",
+        valideurName: "Ref",
       }),
     ).toBe("justification j1");
     expect(
