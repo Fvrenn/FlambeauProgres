@@ -79,6 +79,8 @@ export type ServiceResult<T = void> =
   | ([T] extends [void] ? { success: true } : { success: true; data: T })
   | { success: false; error: string };
 
+export type ResultatAction = { success: boolean; error?: string };
+
 export type EmailContent = {
   subject: string;
   html: string;

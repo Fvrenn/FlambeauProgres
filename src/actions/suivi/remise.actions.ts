@@ -1,5 +1,7 @@
 "use server";
 
+import type { ResultatAction } from "@/types";
+
 import { z } from "zod";
 
 import { authorizeRole } from "@/lib/auth-guards";
@@ -64,7 +66,7 @@ export async function supprimerRemise(remiseId: string) {
 
 async function gererRemise(
   id: string,
-  operation: (id: string) => Promise<{ success: boolean; error?: string }>,
+  operation: (id: string) => Promise<ResultatAction>,
 ) {
   try {
     const user = await authorizeRole(...ROLES_GESTION_REMISES);

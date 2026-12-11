@@ -1,6 +1,7 @@
 "use client";
 
 import type { EtatSaisieJustification } from "@/lib/saisie-justification";
+import type { ResultatAction } from "@/types";
 
 import { Button, ModalFooter } from "@heroui/react";
 
@@ -18,7 +19,7 @@ type PiedJustificationProps = {
   isPending: boolean;
   onFermer: () => void;
   onSoumettre: () => void;
-  onAnnuler: () => Promise<{ success: boolean; error?: string }>;
+  onAnnuler: () => Promise<ResultatAction>;
 };
 
 export function PiedJustification({

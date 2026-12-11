@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import type { ResultatAction } from "@/types";
 
-type ResultatAction = { success: boolean; error?: string };
+import { useState, useTransition } from "react";
 
 export function useSoumissionModal(onSucces: () => void) {
   const [isPending, startTransition] = useTransition();

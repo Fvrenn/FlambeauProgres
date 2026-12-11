@@ -1,6 +1,7 @@
 "use client";
 
 import type { ThreadObjectif } from "./types";
+import type { ResultatAction } from "@/types";
 
 import { Button } from "@heroui/react";
 
@@ -18,8 +19,6 @@ export type DiscussionViewer = {
   name: string;
   image: string | null;
 } | null;
-
-type ResultatAction = { success: boolean; error?: string };
 
 interface DiscussionThreadProps {
   justificationId: string;

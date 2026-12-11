@@ -1,5 +1,7 @@
 "use client";
 
+import type { ResultatAction } from "@/types";
+
 import { useState } from "react";
 import {
   Button,
@@ -16,7 +18,7 @@ import { Icon } from "@/lib/icons";
 export type ValiderEtapeAction = (
   chefId: string,
   etapeId: string,
-) => Promise<{ success: boolean; error?: string } | void>;
+) => Promise<ResultatAction | void>;
 
 type ValidationFinaleButtonProps = {
   chefId: string;

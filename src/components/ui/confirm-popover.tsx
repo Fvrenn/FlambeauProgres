@@ -1,9 +1,9 @@
 "use client";
 
+import type { ResultatAction } from "@/types";
+
 import React, { useState, useTransition } from "react";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
-
-type ResultatAction = { success: boolean; error?: string };
 
 type ConfirmPopoverProps = {
   titre: string;

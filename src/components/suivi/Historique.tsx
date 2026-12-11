@@ -1,5 +1,7 @@
 "use client";
 
+import type { ResultatAction } from "@/types";
+
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Accordion, AccordionItem, Button, Chip } from "@heroui/react";
@@ -39,17 +41,15 @@ export function Historique({
 }: HistoriqueProps) {
   const router = useRouter();
 
-  const executer =
-    (action: () => Promise<{ success: boolean; error?: string }>) =>
-    async () => {
-      const result = await action();
+  const executer = (action: () => Promise<ResultatAction>) => async () => {
+    const result = await action();
 
-      if (result.success) {
-        router.refresh();
-      }
+    if (result.success) {
+      router.refresh();
+    }
 
-      return result;
-    };
+    return result;
+  };
 
   return (
     <div className="flex flex-col gap-10">
