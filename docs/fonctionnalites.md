@@ -500,6 +500,56 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
 ## 6. Transverse — à vérifier sur au moins deux rôles
 
+- [ ] **Zone 7e (11/12/2026)** — renommages et clôture. **Les cases décrivent l'écran d'AVANT la zone (commit `0891ae6`,
+      relevé le 11/12/2026 avec les trois instances Playwright MCP, captures `avant-7e-*.png` dans
+      `.playwright-mcp/<instance>/`), que le refacto doit reproduire à l'identique**, sauf le bloc « Ce qui change » en fin
+      de liste. Les renommages (`getUser`, `etapesReferent`, `JalonBadge`, `referentName`, `validateRealisation`,
+      `BADGE_HALF_WIDTH`) ne changent rien à l'écran : `tsc` les verrouille, aucune case propre ; **toute page qui ne
+      s'ouvre plus après la zone est une régression** (un appel de `getUser` oublié lèverait au chargement). Les quatre
+      remarques de la 7d (5 à 8) et le libellé « Admins » sont les seuls points visibles.
+
+  **Comptes** : **A** `CHEF` ; **F** `ADMIN`. **Largeurs** : 1280 px. **Hauteurs de fenêtre** : 700, 800 et 900 px
+  (carrousel).
+
+  - [ ] **Carrousel d'écussons (remarque 5 de la 7d : `useLignesSelonHauteur` passe à `useSyncExternalStore`)** — **A** sur
+        `/`, onglet « Étape 2 » (12 écussons), fenêtre de 1280 px de large
+    - [ ] **900 px de haut** : une seule page de 12 écussons, ni flèches ni points (un emplacement vide de chaque côté).
+    - [ ] **800 px de haut** : deux pages (9 puis 3), flèche « Étapes précédentes » **désactivée**, « Étapes suivantes »
+          **active**, deux points (le premier plus large, actif). Un clic sur « Étapes suivantes » défile jusqu'à la page 2
+          (précédente **active**, suivante **désactivée**, point actif à droite).
+    - [ ] **700 px de haut** : deux pages de 6, mêmes flèches et points qu'à 800 px.
+    - [ ] **Redimensionner** de 800 à 700 px de haut, étant sur la page 2, **ramène à la première page** (défilement à 0,
+          flèche précédente désactivée, point de gauche actif).
+    - [ ] Sous 768 px de large : une seule bande qui défile à l'horizontale, sans flèches ni points (inchangé).
+  - [ ] **Dossier d'un chef (remarque 6 : `<h5>` → `<h2>`)** — **F** sur `/referent/revision?chefId=…&etapeId=…` (chef
+        `test3plateforme`, « Branche Petits Flambeaux » : étape validée ; chef « Timothé Chef », « Cuisine » : dossier
+        incomplet) et `/commission/dossier?chefId=…&etapeId=…` (chef `test3plateforme`, « Formateur »)
+    - [ ] Les titres de section « Compétences (N) » et « Réalisations (N) » sont **sur une ligne de 20 px**, en 14 px
+          demi-gras (graisse 500), **12 px de marge dessous**, couleur du texte (`rgb(15, 21, 17)`). Relevé avant : balise
+          `<h5>` ; la page saute du `<h1>` (« Revue finale » ou « Progression du chef », 30 px, graisse 800) au `<h5>`.
+    - [ ] Le `<h1>` reste écrit à la main (`CLASSES_TITRE_PAGE`) : écart connu du guide §1, **non traité par la 7e**.
+  - [ ] **Fonds `#FAF6EB` (remarque 7)** — **F**
+    - [ ] `/admin/etapes/<id>` : le panneau « Écusson de l'étape » a le fond `rgb(250, 246, 235)` et des coins de 22 px.
+    - [ ] `/admin/assignations` : les 12 cartes d'étape ont le fond `rgb(250, 246, 235)` ; l'anneau de 2 px des avatars
+          (référents assignés, pastille « +N ») a la même couleur `rgb(250, 246, 235)`, donc se confond avec la carte.
+  - [ ] **Boutons verts du bouton partagé (remarque 8, première famille)** — **A** sur `/profil`, bouton « Modifier » à
+        côté du groupe. **Ne jamais « Enregistrer »** : l'écriture part vers le profil réel de la plateforme.
+    - [ ] « Suivant » (pas 1/2) : fond `rgb(47, 74, 53)`, texte blanc, **86 × 40 px**, 14 px graisse 500, pilule (coins
+          totalement arrondis), pleine largeur sous 768 px. Au clavier (Tab), l'anneau de focus fait 2 px, séparé du bouton
+          par 2 px blancs, de couleur **`rgb(15, 21, 17)`** (le noir du texte, `ring-foreground`).
+    - [ ] « Enregistrer » (pas 2/2) : mêmes valeurs, **136 × 40 px**, icône de coche devant le texte, même anneau de
+          focus `rgb(15, 21, 17)`.
+    - [ ] **Carte d'un Jalon** (`JalonBadge`, deux boutons « Ouvrir le livret (PDF) » et « J'ai lu le livret… ») —
+          **non rejouable** : aucun chef de la base de développement n'a de Jalon à franchir ni de livret « Servir » à
+          lire (l'onglet « Étape 3 » du chef affiche la grille des profils). Mêmes classes vertes que les deux boutons
+          ci-dessus : leur rendu se déduit des deux cases précédentes.
+  - [ ] **Compteurs du tableau de bord d'admin** — **F** sur `/admin/dashboard`, carte « Utilisateurs »
+    - [ ] « 8 Utilisateurs », puis trois pastilles : « 2 Chefs », « 1 Référents », **« 5 Admins »**. Le 5 compte les
+          rôles `ADMIN`, `COMMISSION_FORMATION` et `COORDINATEUR_NATIONAL` (`ROLES_ADMIN`), pas seulement les
+          administrateurs : **libellé trompeur** (zone 1, « Restent ouverts » (b)).
+
+  - [ ] **Ce qui change à l'écran dans cette zone (tout le reste doit être identique)** : à remplir avec le code.
+
 - [ ] **Zone 7d (09/12/2026)** — grosses modales et tableaux. **Les cases décrivent l'écran d'AVANT la zone (commit
       `f369e40`, relevé le 09/12/2026 avec les trois instances Playwright MCP, captures `avant-7d-*.png` dans
       `.playwright-mcp/<instance>/`), que le refacto doit reproduire à l'identique**, sauf le bloc « Ce qui change » en fin
