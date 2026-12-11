@@ -3176,9 +3176,12 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       est l'idiome ; non touché, un composant de plus à tester à l'écran. (6) `RevisionClient` écrit son `<h1>` à la main
       (`CLASSES_TITRE_PAGE`) au lieu de `PageEntete`, et ses titres de section en `<h5>` : la page est un écran de hauteur
       fixe avec sa barre du bas, pas une page d'`PageEnveloppe`. (7) `#FAF6EB` écrit en dur dans `PanneauEcusson` et dans
-      la grille des assignations (aucun jeton du thème n'a été relevé à cette valeur). (8) Les boutons verts d'`AccueilModal`
-      et de `PiedJustification` gardent leurs classes écrites à la main : `color="accent"` changerait la couleur de
-      l'anneau de focus au clavier.
+      la grille des assignations (le jeton le plus proche, `dashboard-panel`, vaut `#faf6ea` : un point de bleu de moins).
+      (8) Les boutons verts d'`AccueilModal` (`PiedAccueil`, bouton partagé : `color="accent"` changerait la couleur de
+      l'anneau de focus au clavier) et de `PiedJustification` (bouton de HeroUI : passer au bouton partagé en change aussi
+      la forme) gardent leurs classes écrites à la main ; le même ensemble de classes est écrit à dix endroits, dans six
+      fichiers. **(5) à (8) reportées à la sous-zone 7e** (décidé par le mainteneur le 11/12/2026) : corriger si c'est
+      simple, sinon les inscrire aux « Écarts connus » du guide §1.
 
       **Passe rejouée par Claude (09/12/2026, instances `playwright-admin`, `playwright-chef`, `playwright-encadrant`,
       `docs/tests-navigateur.md`).** Méthode : avant de toucher au code, le HTML de `main` et des fenêtres ouvertes de
@@ -3253,6 +3256,42 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
             (`statut`, `origine`, `valideeAt`, `valideeParId`), pas tout le modèle : `suivi.service.ts` écrit
             `chefEtapeStatut.updateMany` pour `remiseId` seul (remise des écussons, `retirerDeRemise` et
             `rattacherEcussons`) et doit rester libre. Exemptions : `chef-etape-statut.service.ts` et les `.test.ts`.
+      - [ ] **Reste de la 7d, remarque (5) : `setLignes` appelé dans le corps d'un effet** (`GrilleEcussons.tsx`,
+            `useLignesSelonHauteur` : `sync()` s'exécute juste après l'abonnement aux `matchMedia`). Décidé par le
+            mainteneur le 11/12/2026 : **corriger si c'est simple, sinon l'inscrire aux « Écarts connus » du guide §1.**
+            ESLint ne le voit pas (l'appel passe par une fonction), mais c'est le motif que le guide §5 interdit (« `setState`
+            seulement dans un callback asynchrone ») et que le plan (§3) fait corriger avant le React Compiler. **Probablement
+            simple** : `React.useSyncExternalStore` (abonnement aux requêtes, instantané = le nombre de lignes, instantané
+            serveur = `LIGNES_MAX`, la valeur initiale d'aujourd'hui) ; aucun usage dans le dépôt, ce serait le premier.
+            L'effet du `scrollTo` à gauche reste : il parle au DOM. **Coût réel : revoir le carrousel à l'écran**
+            (`fonctionnalites.md` §6 « Zone 7d », « Carrousel d'écussons » : 12, 9 et 6 écussons par page à 900, 800 et 700 px
+            de haut, retour à la première page quand la hauteur change). Les `sync()` de `chemiseModel.tsx` et de
+            `contentChemise.tsx` (branche `feature/chemise-3d`, décision 8) n'ont pas été regardés.
+      - [ ] **Reste de la 7d, remarque (6) : `RevisionClient`, `<h1>` écrit à la main et titres de section en `<h5>`**
+            (`RevisionClient.tsx`). Même décision. **Simple** : `<h5>` → `<h2>` avec les mêmes classes sur « Compétences (N) »
+            et « Réalisations (N) » (la page saute de `<h1>` à `<h5>`) ; la taille et la graisse viennent des classes, à
+            constater sur les trois dossiers. **Pas simple** : remplacer le `<h1>` par `PageEntete`. La pastille « Dossier
+            complet » est posée **à côté** du titre alors que `PageEntete` ne prend qu'un `titre` en texte, et la page est un
+            écran de hauteur fixe avec sa barre du bas, pas une `PageEnveloppe`. Lui donner une place pour une pastille
+            serait une abstraction à un seul usage (guide §2) : **écart connu** du guide §1, sauf si un second usage apparaît.
+      - [ ] **Reste de la 7d, remarque (7) : `#FAF6EB` écrit en dur** (`admin/etapes/_components/PanneauEcusson.tsx` : le
+            fond ; `admin/assignations/ClientPage.tsx` : le fond de la carte et deux `ring-[#FAF6EB]` d'avatar). Même
+            décision. **Simple** : le thème a `dashboard-panel` (`tailwind.config.mjs`, `#faf6ea`), qui ne diffère que d'**un
+            point sur le bleu** (`EA` au lieu de `EB`) : `bg-dashboard-panel` et `ring-dashboard-panel`. C'est pourtant **un
+            changement de rendu** (invisible à l'œil, mais réel) : l'écrire dans « Ce qui change » et le faire valider par le
+            mainteneur (règle 1). Les deux `#FAF6EB` de `lib/email-templates.ts` restent : un courriel ne lit pas le thème.
+      - [ ] **Reste de la 7d, remarque (8) : boutons verts écrits à la main.** Même décision. Relevé du 11/12/2026 : le
+            vert (`bg-nav-active text-white` et le survol `nav-hover`) est écrit **à dix endroits, dans six fichiers**, alors
+            que le guide §5 fait d'un ensemble de classes répété trois fois un composant, ici `color="accent"` du bouton
+            partagé. **Deux familles.** (1) *Bouton partagé* (`@/components/ui`) : `PiedAccueil.tsx` (« Suivant »,
+            « Enregistrer ») et `JalonBadge.tsx` (deux boutons) : **simple**, `color="accent"` ; seul changement visible,
+            l'anneau de focus au clavier, aujourd'hui `ring-foreground` (bouton sans couleur), devient `ring-nav-active`, comme
+            « Nouvelle formation » en 7c (accepté par le mainteneur). (2) *Bouton de HeroUI* (`data-[hover=true]:bg-nav-hover`) :
+            `PiedJustification.tsx`, `ValidateRealisation.tsx` (deux), `MessageComposer.tsx` et `ValidationFinaleButton.tsx`
+            (deux) : **pas simple**, passer au bouton partagé change la forme (pilule, 40 px, 14 px), l'effet d'appui et les
+            props (`onPress`, `isDisabled`, `startContent` deviennent `onClick`, `disabled`, `startIcon`). Six boutons dont
+            l'écran change : à faire avec l'accord du mainteneur, comme les deux boutons de la 7d, sinon **écart connu** du
+            guide §1.
 - [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)
 
 ---
@@ -3452,3 +3491,21 @@ un compte de chaque rôle, sur la version en ligne quand c'est précisé.
       Non rejoué : aucun compte neuf dans la base de développement, et « Enregistrer » écrit en base et sur le profil réel
       de la plateforme. La fenêtre d'accueil **hors** première connexion a été comparée avant et après la zone, pas 1 et 2
       (la 7d a découpé son contenu en `ChoixEtapes`, `ChoixGroupe` et `PiedAccueil`).
+- [ ] **Zone 7d — rôle B (`REFERENT`)** : la passe rejouée du 09/12/2026 n'a pas changé le rôle du compte d'encadrement,
+      et le mainteneur ne l'a pas cité à la passe manuelle du 10/12/2026. À rejouer avec un référent assigné à une étape
+      (méthode : `docs/tests-navigateur.md` §4 : relever le rôle d'origine, ne jamais passer par `CHEF`, le remettre à la
+      fin), d'après `fonctionnalites.md` §6 « Zone 7d » : (1) le tableau cliquable de `/referent/dashboard?etapeId=…`
+      (onglet « Réalisations à valider » : un clic ouvre le dossier ou la fenêtre de la justification, le pointeur est une
+      main), comparé avec un autre rôle que **B** ; (2) « À remettre » en lecture : texte d'introduction, sélecteur de groupe,
+      recherche, « Export CSV », **aucune case ni « Marquer comme remis »** (`peutGerer` faux, `ROLES_GESTION_REMISES`) ;
+      (3) le dossier d'une Étape 2 (`/referent/revision?…`) : mêmes cases que pour **F**, et « Valider l'étape » si le dossier
+      est complet (voir la case « Valider l'étape » plus haut).
+- [ ] **Zone 7d — rôle E (`COORDINATEUR_NATIONAL`)** : même situation que **B** (rôle non changé le 09/12/2026, non cité à
+      la passe manuelle du 10/12/2026), même méthode. À rejouer d'après `fonctionnalites.md` §6 « Zone 7d » : (1) « En attente »
+      sur `/coordination/suivi` : les cinq cases (deux sections « Par étape » et « Détail », clic sur une ligne de « Par
+      étape », filtres, 15 lignes par page et pagination, flèche de fin de ligne), vues avec **F** et **D** ; (2) « À remettre »
+      **avec cases** (`peutGerer` vrai) : cocher une ligne active « Marquer comme remis (1) », changer de groupe vide la
+      sélection, « Marquer comme remis » ouvre « Remise d'écussons » (**ne pas confirmer** : la remise écrit en base), et
+      l'erreur d'hydratation connue au chargement direct de `?onglet=a-remettre` (`ameliorations-ergonomie.md`, D7) ;
+      (3) le dossier d'une Étape 3 (`/coordination/dossier?…`) : le Coordinateur National valide l'étape 3, donc « Valider
+      l'étape » s'y trouve si le dossier est complet (case « Valider l'étape » plus haut).
