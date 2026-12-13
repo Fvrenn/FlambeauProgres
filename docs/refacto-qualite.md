@@ -3335,12 +3335,13 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       - **Remarque (8).** `PiedAccueil` et `CarteJalon` (quatre boutons) passent à `Button color="accent"` ; seul
         l'anneau de focus au clavier change (`rgb(15, 21, 17)` → `rgb(47, 74, 53)`). **Les six boutons de HeroUI restent**
         (guide §1) : les passer au bouton partagé change forme, effet d'appui et props, six écrans à faire valider.
-      - **Libellé.** « Admins » devient **« Commission, Coordination et admins »** (libellé choisi par le mainteneur le
-        13/12/2026 ; `stats.admins` → `stats.autresEncadrants`, le champ garde ce nom : un encadrant qui n'est ni chef ni
-        référent) : il compte `ROLES_ADMIN`, pas les administrateurs seuls ; un test verrouille la requête et un autre le
-        texte de la pastille. **Constaté à l'écran le 13/12/2026** : plus longue, elle débordait sur la pastille voisine à
-        375 px (le `Badge` a une hauteur fixe) ; elle grandit maintenant avec son texte (`h-auto min-h-5 py-0.5` sur cette
-        seule pastille, le composant partagé ne change pas ; 20 px de haut inchangés quand le texte tient sur une ligne).
+      - **Libellé.** « Admins » devient **« Autres encadrants »** (`stats.admins` → `stats.autresEncadrants`) : il compte
+        `ROLES_ADMIN` (administrateur, Commission, Coordination), pas les administrateurs seuls ; un test verrouille la
+        requête et un autre le texte de la pastille. **Choisi par le mainteneur le 13/12/2026, après un essai écarté** :
+        « Commission, Coordination et admins » (plus explicite) passait sur trois lignes à 375 px et le texte débordait
+        sur la pastille voisine, le `Badge` ayant une hauteur fixe ; une exception de hauteur sur cette seule pastille
+        l'aurait corrigé, le mainteneur a préféré garder « Autres encadrants » et la hauteur fixe. **Mesuré à l'écran le
+        13/12/2026** : une ligne, 20 px de haut, 116 à 132 px de large, dans sa carte, à 375, 600, 768 et 1280 px.
       - **Renommages**, un commit chacun, vérifiés par `tsc`. `JalonBadge` → `CarteJalon` ; `BADGE_HALF_WIDTH` →
         `DEMI_LARGEUR_PASTILLE` ; `referentName` → `valideurName` (et, pour le journal, `referentId` → `valideurId`,
         `referentRole` → `valideurRole` : le filtre `referentId` de l'adresse, public, ne change pas) ;
@@ -3416,13 +3417,15 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       `no-restricted-syntax` liste ses limites (§6). *Ajouts du plan* : trois lignes de référence au §1 (`prevenir`,
       `dossier.service`, `regles-eslint.test.ts`), le renvoi à `GLOSSARY.md` au §3.2, et une ligne d'écart connu (la
       règle « annulable » recopiée côté client, §3.4).
-      **Taille** : 49 477 octets avant la passe, 47 801 après (47 534 au début de la 7e). **Le gain est bien plus faible
+      **Taille** : 49 477 octets avant la passe, 47 872 après (47 534 au début de la 7e). **Le gain est bien plus faible
       que les 15 à 22 % annoncés** : l'essentiel du guide est des règles denses, que la consigne « aucune règle perdue »
       interdit de réduire ; seuls la checklist (−1,4 Ko) et les exceptions déplacées (−3,3 Ko) pèsent, et les huit règles,
-      les trois lignes de référence et l'écart ajoutent environ 3 Ko.
-      **Une règle citée par le mainteneur n'a jamais été dans le guide** : « un bug se corrige d'abord par un test qui
-      échoue » n'existe qu'ici, règle 2 du plan (au guide, ni avant ni après la passe).
-      **Décisions du mainteneur, 13/12/2026** : libellé « Commission, Coordination et admins » ; les six boutons de
+      les trois lignes de référence et l'écart ajoutent environ 3 Ko. Pas de passage de reformulation (décision du
+      mainteneur).
+      **Une règle citée par le mainteneur n'était pas dans le guide** : « un bug se prouve d'abord par un test qui
+      échoue, puis se corrige » n'existait que dans ce plan (règle 2). Le mainteneur l'a validée le 13/12/2026 ; elle est
+      écrite au guide, §5 « Tests », en une ligne (+71 octets).
+      **Décisions du mainteneur, 13/12/2026** : libellé « Autres encadrants » (voir « Libellé ») ; les six boutons de
       HeroUI, le `<h1>` de `RevisionClient` et la règle « annulable » côté client restent, propriétaire « à décider »,
       après la mise en ligne (guide §1).
 - [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)

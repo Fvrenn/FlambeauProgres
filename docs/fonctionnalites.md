@@ -551,13 +551,11 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
 
   - [ ] **Ce qui change à l'écran dans cette zone (tout le reste doit être identique)** :
     - [ ] **Libellé « Admins »** (`/admin/dashboard`) : la troisième pastille de la carte « Utilisateurs » s'appelle
-          **« Commission, Coordination et admins »** (« 5 Commission, Coordination et admins » pour la même base, libellé
-          choisi par le mainteneur le 13/12/2026) : elle compte l'administrateur, la Commission Formation et la
-          Coordination nationale, pas les référents (comptés à part). Le nombre ne change pas. **La pastille est plus
-          longue** : elle tient dans sa carte à toutes les largeurs. À 1280 px et à 768 px elle passe seule sur une deuxième
-          ligne (20 px de haut, comme « 2 Chefs » et « 1 Référents ») ; à 375 px son texte passe sur trois lignes et la
-          pastille **grandit avec lui** (52 px de haut), au lieu de laisser le texte déborder sur la pastille voisine
-          (`h-auto min-h-5 py-0.5`, constaté à l'écran le 13/12/2026).
+          **« Autres encadrants »** (« 5 Autres encadrants » pour la même base, libellé choisi par le mainteneur le
+          13/12/2026) : elle compte l'administrateur, la Commission Formation et la Coordination nationale, pas les
+          référents (comptés à part). Le nombre ne change pas. La pastille garde la hauteur fixe des deux autres
+          (20 px) : « Autres encadrants » tient sur une ligne à 375, 600, 768 et 1280 px de large (116 à 132 px de large
+          pour 20 px de haut, dans sa carte, sans défilement horizontal ; mesuré le 13/12/2026).
     - [ ] **Anneau de focus au clavier des boutons verts du bouton partagé** (« Suivant » et « Enregistrer » de la
           fenêtre d'accueil, deux boutons de la carte d'un Jalon) : de `rgb(15, 21, 17)` (noir du texte) à
           `rgb(47, 74, 53)` (le vert du bouton, `ring-nav-active`), comme « Nouvelle formation » en 7c. Taille, couleur,
