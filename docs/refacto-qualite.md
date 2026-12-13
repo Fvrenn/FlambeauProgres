@@ -3563,97 +3563,322 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
 
 ## 4. À vérifier à la passe finale (phase 3)
 
-Ce qui n'a pas pu être vérifié zone par zone et que la revue finale (`docs/prompts-refacto.md`, phase 3) reprend, avec
-un compte de chaque rôle, sur la version en ligne quand c'est précisé.
+Ce que les passes manuelles de chaque zone n'ont pas pu vérifier et que la revue finale (`docs/prompts-refacto.md`,
+phase 3) reprend. **Regroupé le 13/12/2026 par compte, puis par écran** : les 19 cases de l'ancienne liste (par zone)
+y figurent chacune une fois, scindées quand leurs parties ne se rejouent pas de la même façon (27 lignes ci-dessous,
+voir « Correspondance » en fin de section). **Rien n'est coché ici** : le jugement final est celui du mainteneur
+(`docs/tests-navigateur.md` §6).
 
-- [ ] **Zone 5 — accueil avec des étapes déclarées** (ADR-0007 ligne 10) : terminer l'accueil en déclarant des étapes met à
-      jour `/progression` et `/profil` sans recharger ; passer l'accueil le ferme sans rechargement. Non couvert par la
-      passe manuelle de la zone 5.
-- [ ] **Zone 5 — « Validations » (Coordination)** : avec le compte Coordination et un dossier d'Étape 3 complet, la
-      première visite de « Validations » depuis la barre latérale affiche un compteur égal au nombre de lignes de la
-      liste (même cas que « Évaluations », `fonctionnalites.md` §6 « Compteur et liste », point 5). Non revérifié
-      après la correction du 01/12/2026 (rafraîchissement à chaque navigation).
-- [ ] **Zone 5 — menu du référent et lien profond** : passer d'une étape à une autre du menu « Étapes suivies »
-      (`?etapeId=A`, puis `B`, puis `A`) affiche chaque fois la bonne liste ; un lien profond vers
-      `/?justification=…` après une visite de `/` garde la fenêtre ouverte, l'étape et le sous-onglet sélectionnés (le
-      nettoyage de l'adresse déclenche maintenant un rafraîchissement). Constatés conformes à la passe manuelle du
-      01/12/2026, **avant** la correction ; non revérifiés après.
+**Comptes** (mêmes lettres que `fonctionnalites.md` §6) : **A** `CHEF` (instance `playwright-chef`) ; **B**
+`REFERENT`, **D** `COMMISSION_FORMATION`, **E** `COORDINATEUR_NATIONAL` (une seule instance, `playwright-encadrant` :
+un rôle à la fois, changé depuis `playwright-admin`, **rôle d'origine `COMMISSION_FORMATION`**, 3 étapes assignées) ;
+**F** `ADMIN` (instance `playwright-admin`, le compte réel du mainteneur).
 
-- [ ] **Zone 4 — anomalie connue non reproduite** : la fenêtre d'une justification se rouvre après « Précédent » sur le
-      tableau de bord du chef (observée une fois en mode téléphone, sans effet sur les données). **À vérifier sur un vrai
-      téléphone, sur la version en ligne** : notification (tiroir), ouverture de la justification, fermeture, autre
-      page tapée dans la barre d'adresse, « Précédent ». Noter si la page est restituée (l'étape reste sélectionnée) ou
-      rechargée, et si la fenêtre se rouvre. Voir la note de la zone 4.
-- [ ] **Zone 3 bis — Commission et Coordinateur National** : le clic sur un message du chef d'une Étape 3 (espace
-      Commission), le clic sur « Dossier prêt à valider » (dossier de la Coordination), « Validé par X » et le lien de
-      l'email d'étape validée n'ont été vérifiés que par les tests (voir la note de la zone 3 bis).
-- [ ] **Zone 6 — rattachement refusé d'un encadrant** (ADR-0008, décision 4, lignes 19 à 23 et 27) : avec un compte de test
-      dont l'adresse est celle d'un encadrant déjà lié à un autre compte de la plateforme, la personne se connecte en
-      `CHEF` **sans aucun droit**, ne voit rien de l'encadrant, qui ne perd ni son rôle ni son travail. Prouvé par les
-      tests, **non testé à la main** (demande du mainteneur, 02/12/2026).
-- [ ] **Zone 6 — adresse provisoire** (lignes 28 et 29), faite après la passe manuelle : sur ce même compte, **aucun email ne
-      part** (les notifications restent visibles dans l'app) et « Adresse en attente de vérification » remplace l'adresse
-      dans `/profil`, `/admin/users` (liste et fiche), les assignations, les dossiers du référent et le CSV des écussons à
-      remettre.
-- [ ] **Zone 6 — alertes de `/admin/dashboard`** : « L'email de N personnes n'a pas pu être mis à jour » (décision 5) et
-      « Une personne porte l'adresse d'un encadrant déjà lié à un autre compte » (décision 4), avec chaque rôle ; le
-      coordinateur voit les noms, jamais les adresses ni le lien. Non citées par la passe manuelle.
-- [ ] **Zone 6 — migrations en ligne** : `npx prisma migrate deploy` applique les deux migrations dans l'ordre, `migrate
-      diff` répond « empty migration », et `users` ne porte que la colonne `emailPlateformeEnConflit` de plus.
-- [ ] **Zone 7c — référent sans aucune assignation** (case **C**) : avec un `REFERENT` qui n'a aucune assignation, le
-      lien « Justifications à valider » n'a pas d'`etapeId`, et il ouvre « Dashboard Référent » avec « Veuillez
-      sélectionner une étape dans le menu de gauche pour commencer. ». Non testé : il aurait fallu retirer les
-      assignations du compte d'encadrement.
-- [ ] **Zone 7c — étape sans écusson** : dans « Étapes suivies » une icône de repli remplace l'écusson, et sur
-      `/referent/dashboard?etapeId=<l'étape>` le bouton du sélecteur garde l'avatar. Non testé : les 12 étapes de la
-      base de développement ont un écusson.
-- [ ] **Zone 7c — `/referent/revision?…`** : « Justifications à valider » reste sélectionnée quand on ouvre un dossier
-      d'Étape 2 depuis « Voir son étape ». Non testé : aucun dossier d'Étape 2 en attente dans la base de développement
-      (l'adresse sans paramètres renvoie vers le dashboard).
-- [ ] **Zone 7c — erreur en plein écran** : arrêter la base, recharger une page : « Une erreur est survenue » et
-      « Réessayer » sur fond du tableau de bord, sans barre latérale ; une fois la base relancée, « Réessayer »
-      recharge la page. Non testé : il faut arrêter MySQL.
-- [ ] **Zone 7c — « Déconnexion »** : le clic termine la session et renvoie vers la connexion WordPress. Non cliqué :
-      se déconnecter peut invalider la connexion capturée (`docs/tests-navigateur.md` §5) ; à faire avec un compte dont on
-      accepte de recapturer la connexion, ou à la main.
-- [ ] **Zone 7c — petits restes de la passe** : cliquer l'entrée déjà sélectionnée du menu (sa surbrillance disparaît-elle ?,
-      identique avant et après la zone d'après le code, jamais vu à l'écran) ; la couleur orange des pastilles ; « Page introuvable » et « Non-membre » : mêmes
-      position, tailles et couleurs qu'avant (textes et fond relevés, pas comparés à l'ancien code, jugement visuel du
-      mainteneur) ; un clic sur « Profil » du sélecteur, juste après l'ouverture du menu, s'est perdu une fois
-      (non reproduit en quatre essais ensuite).
-- [ ] **Zone 7d — « Valider l'étape »** (`fonctionnalites.md` §6 « Zone 7d », « Dossier d'un chef ») : avec un compte qui
-      peut valider l'étape et le dossier **complet** d'une étape pas encore validée (`/referent/revision?chefId=…&etapeId=…`,
-      `/commission/dossier?…` ou `/coordination/dossier?…`) : titre « Revue finale », pastille « Dossier complet », barre du
-      bas « Validez l'étape pour notifier le chef. » avec le bouton « Valider l'étape » ; le clic ouvre « Confirmation de la
-      validation » (« Cette action est définitive et enverra une notification au chef »), « Annuler » la ferme sans rien
-      écrire, « Confirmer la validation » valide l'étape et le chef reçoit sa notification. À constater : la barre passe à
-      « Cette étape est déjà validée pour ce chef » sans recharger la page. Non rejoué : aucun dossier complet à valider
-      dans la base de développement, et la validation est définitive. La barre elle-même (`BarreValidationEtape`, refus
-      du serveur affiché, bouton absent quand on ne peut pas valider) est couverte par ses tests et vue à l'écran avec
-      un dossier incomplet et un dossier déjà validé.
-- [ ] **Zone 7d — première connexion** (`AccueilPremiereConnexion`) : avec un **compte neuf** (jamais connecté), la fenêtre
-      s'ouvre seule sur « Bienvenue sur Flambeaux Progrès », « 1/2 · Étapes déjà obtenues », avec la phrase « Tu pourras
-      modifier ces informations plus tard depuis ton profil. » ; **pas de croix**, ni Échap ni clic à côté ne la ferment ;
-      « Passer » remplace « Annuler » et ferme la fenêtre ; « Suivant » puis « Enregistrer » la ferme aussi. Complète
-      « Zone 5 — accueil avec des étapes déclarées » (mêmes écrans : `/progression` et `/profil` à jour sans recharger).
-      Non rejoué : aucun compte neuf dans la base de développement, et « Enregistrer » écrit en base et sur le profil réel
-      de la plateforme. La fenêtre d'accueil **hors** première connexion a été comparée avant et après la zone, pas 1 et 2
-      (la 7d a découpé son contenu en `ChoixEtapes`, `ChoixGroupe` et `PiedAccueil`).
-- [ ] **Zone 7d — rôle B (`REFERENT`)** : la passe rejouée du 09/12/2026 n'a pas changé le rôle du compte d'encadrement,
-      et le mainteneur ne l'a pas cité à la passe manuelle du 10/12/2026. À rejouer avec un référent assigné à une étape
-      (méthode : `docs/tests-navigateur.md` §4 : relever le rôle d'origine, ne jamais passer par `CHEF`, le remettre à la
-      fin), d'après `fonctionnalites.md` §6 « Zone 7d » : (1) le tableau cliquable de `/referent/dashboard?etapeId=…`
-      (onglet « Réalisations à valider » : un clic ouvre le dossier ou la fenêtre de la justification, le pointeur est une
-      main), comparé avec un autre rôle que **B** ; (2) « À remettre » en lecture : texte d'introduction, sélecteur de groupe,
-      recherche, « Export CSV », **aucune case ni « Marquer comme remis »** (`peutGerer` faux, `ROLES_GESTION_REMISES`) ;
-      (3) le dossier d'une Étape 2 (`/referent/revision?…`) : mêmes cases que pour **F**, et « Valider l'étape » si le dossier
-      est complet (voir la case « Valider l'étape » plus haut).
-- [ ] **Zone 7d — rôle E (`COORDINATEUR_NATIONAL`)** : même situation que **B** (rôle non changé le 09/12/2026, non cité à
-      la passe manuelle du 10/12/2026), même méthode. À rejouer d'après `fonctionnalites.md` §6 « Zone 7d » : (1) « En attente »
-      sur `/coordination/suivi` : les cinq cases (deux sections « Par étape » et « Détail », clic sur une ligne de « Par
-      étape », filtres, 15 lignes par page et pagination, flèche de fin de ligne), vues avec **F** et **D** ; (2) « À remettre »
-      **avec cases** (`peutGerer` vrai) : cocher une ligne active « Marquer comme remis (1) », changer de groupe vide la
-      sélection, « Marquer comme remis » ouvre « Remise d'écussons » (**ne pas confirmer** : la remise écrit en base), et
-      l'erreur d'hydratation connue au chargement direct de `?onglet=a-remettre` (`ameliorations-ergonomie.md`, D7) ;
-      (3) le dossier d'une Étape 3 (`/coordination/dossier?…`) : le Coordinateur National valide l'étape 3, donc « Valider
-      l'étape » s'y trouve si le dossier est complet (case « Valider l'étape » plus haut).
+**Rejeu** (chaque ligne porte l'une de ces quatre marques) :
+
+- 🟢 **Playwright maintenant** : les données de la base de développement suffisent et rien n'est écrit (hors le
+  changement de rôle de l'encadrant, rétabli à la fin, `tests-navigateur.md` §4).
+- 🟡 **Playwright après préparation d'un état** : l'état n'existe pas dans la base de développement ; il faut le
+  fabriquer (UPDATE ou INSERT SQL sur la base locale, ou écriture de l'app) puis le rétablir. **À ne lancer qu'avec ton
+  accord**, donné une fois pour tout le groupe, après avoir vu ce qui sera écrit.
+- ✋ **Ta main** : écriture sur la plateforme réelle, courriel, compte qu'aucune instance n'incarne, jugement visuel.
+- 📱 **Vrai téléphone ou version en ligne**.
+
+**État de la base de développement relevé le 13/12/2026** (lecture seule, comptages sans donnée personnelle) : 8 comptes
+(2 `ADMIN`, 2 `CHEF`, 1 `REFERENT`, 2 `COMMISSION_FORMATION`, 1 `COORDINATEUR_NATIONAL`), dont **3 seulement ont une
+connexion à la plateforme** (l'administrateur du mainteneur, le chef de test, l'encadrant de test) ; **aucun dossier
+complet en attente de validation** (estimation par comptage des objectifs validés : Étape 2, 2 dossiers validés et 1
+commencé ; Étape 3, 2 commencés) ; **aucun compte avec une
+adresse provisoire ni une adresse en conflit** ; aucune remise d'écussons ; les trois Jalons sont les seules étapes sans
+écusson ; l'accueil du chef de test est terminé ; la Commission a 23 notifications de dépôt d'Étape 3 non lues.
+**`SMTP_HOST` est vide dans le `.env` local** : aucun courriel ne part, contrairement à ce que dit `fonctionnalites.md`
+(« `SMTP_HOST` est défini en développement ») ; à reconfirmer avant d'écrire en base. Le serveur de développement
+répondait (HTTPS, port 3000) ; les trois instances n'ont pas été lancées pour ce classement (`tests-navigateur.md` §7 est
+la première étape d'un rejeu).
+
+**Ordre de rejeu proposé.** (1) 🟢 avec `playwright-chef` et `playwright-admin` : A3, B6, X3. (2) 🟢 avec
+`playwright-encadrant`, un rôle à la fois : `REFERENT` (B1, B2, B5, B7), puis `COORDINATEUR_NATIONAL` (E3, E4, E5), puis
+**remise en `COMMISSION_FORMATION`** et vérification des 3 assignations. (3) 🟡 après accord : A1, B4, D1, E1, E2, F1, F2,
+F3. (4) ✋ et 📱 : à ta main.
+
+### Compte A — `CHEF` (`playwright-chef`)
+
+**`/` — fenêtre d'accueil**
+
+- [ ] **A1 · 🟡 · Zone 7d « première connexion » et zone 5 « passer l'accueil »** — mettre `accueilTermineAt` du chef de
+      test à `NULL` (noter la valeur d'origine, la remettre à la fin), recharger `/` : la fenêtre « Bienvenue sur
+      Flambeaux Progrès » s'ouvre seule sur « 1/2 · Étapes déjà obtenues », avec « Tu pourras modifier ces informations
+      plus tard depuis ton profil. » ; **pas de croix**, ni Échap ni un clic à côté ne la ferment ; « Passer » remplace
+      « Annuler », ferme la fenêtre **sans recharger la page** (ADR-0007 ligne 10) et n'écrit que `accueilTermineAt` ;
+      « Suivant » mène au pas 2/2. Un vrai compte neuf n'existe pas : les cinq comptes sans accueil terminé n'ont aucune
+      connexion à la plateforme.
+- [ ] **A2 · ✋ · Zone 7d « Enregistrer » et zone 5 « accueil avec des étapes déclarées »** — « Enregistrer » appelle
+      `terminerAccueil`, qui écrit sur le **profil réel de la plateforme** (`declarerSurPlateforme`, `changerGroupe`,
+      `AccueilService.terminer`) : avec un compte neuf, terminer l'accueil en déclarant des étapes met à jour
+      `/progression` et `/profil` **sans recharger** ; « Suivant » puis « Enregistrer » ferment la fenêtre. La fenêtre
+      d'accueil hors première connexion a été comparée avant et après la zone 7d (`ChoixEtapes`, `ChoixGroupe`,
+      `PiedAccueil`), pas la première connexion elle-même.
+
+**`/?justification=…` — lien profond**
+
+- [ ] **A3 · 🟢 · Zone 5 « lien profond »** — après une visite de `/`, ouvrir `/?justification=<une justification du
+      chef>` : la fenêtre reste ouverte, l'étape et le sous-onglet restent sélectionnés, l'adresse est nettoyée ensuite
+      (ce nettoyage déclenche maintenant un rafraîchissement). Constaté conforme le 01/12/2026, **avant** la correction
+      du rafraîchissement.
+
+**`/` — navigation « Précédent »**
+
+- [ ] **A4 · 📱 · Zone 4 « anomalie connue non reproduite »** — la fenêtre d'une justification se rouvre après
+      « Précédent » (observée une fois en mode téléphone, sans effet sur les données). **Sur un vrai téléphone, sur la
+      version en ligne** : notification (tiroir), ouverture de la justification, fermeture, autre page tapée dans la
+      barre d'adresse, « Précédent ». Noter si la page est restituée (l'étape reste sélectionnée) ou rechargée, et si la
+      fenêtre se rouvre. Un essai en fenêtre étroite (`browser_resize`, `browser_navigate_back`) est possible mais ne
+      prouve rien : le cache de navigation d'un téléphone n'est pas celui de Chrome sur ordinateur.
+
+### Compte B — `REFERENT` (l'encadrant, passé en `REFERENT` depuis `playwright-admin`)
+
+**`/referent/dashboard`**
+
+- [ ] **B1 · 🟢 · Zone 5 « menu du référent »** — dans « Étapes suivies » (3 étapes), passer de `?etapeId=A` à `B`, puis
+      `A` : la bonne liste s'affiche chaque fois. Constaté conforme le 01/12/2026, **avant** la correction.
+- [ ] **B2 · 🟢 · Zone 7d « rôle B » (1)** — onglet « Réalisations à valider » de `?etapeId=…` : un clic sur une ligne
+      ouvre le dossier ou la fenêtre de la justification (ne rien valider), le pointeur est une main ; comparer avec F.
+      Si aucune des 3 étapes n'a de réalisation soumise (2 seulement en Étape 2 dans la base), lire la case sur F.
+- [ ] **B3 · ✋ · Zone 7c « référent sans aucune assignation » (case C)** — avec un `REFERENT` sans assignation, le
+      lien « Justifications à valider » n'a pas d'`etapeId` et ouvre « Dashboard Référent » avec « Veuillez sélectionner
+      une étape dans le menu de gauche pour commencer. ». Demande de retirer les 3 assignations de l'encadrant puis de
+      les remettre : Playwright peut le faire (`/admin/assignations`), mais `tests-navigateur.md` §4 exige des
+      assignations intactes et une liste relevée avant ; **à ne faire qu'avec ton accord explicite**, sinon à ta main.
+- [ ] **B4 · 🟡 · Zone 7c « étape sans écusson »** — dans « Étapes suivies » une icône de repli remplace l'écusson, et sur
+      `/referent/dashboard?etapeId=<l'étape>` le bouton du sélecteur garde l'avatar. Seuls les trois Jalons n'ont pas
+      d'écusson : mettre `image_src` à `NULL` pour une des 3 étapes assignées (noter la valeur, la remettre ensuite).
+
+**`/referent/suivi?onglet=a-remettre`**
+
+- [ ] **B5 · 🟢 · Zone 7d « rôle B » (2)** — « À remettre » en lecture : texte d'introduction, sélecteur de groupe,
+      recherche, « Export CSV », **aucune case ni « Marquer comme remis »** (`peutGerer` faux,
+      `ROLES_GESTION_REMISES`).
+
+**`/referent/revision?chefId=…&etapeId=…`**
+
+- [ ] **B6 · 🟢 · Zone 7c « `/referent/revision?…` »** — « Justifications à valider » reste sélectionnée dans le menu
+      quand on ouvre un dossier d'Étape 2. L'adresse avec ses paramètres s'ouvre sans dossier « en attente » (chef
+      `test3plateforme`, « Branche Petits Flambeaux », déjà validée) ; le chemin par « Voir son étape » n'est pas
+      reproduit. Rejouable avec F aussi.
+- [ ] **B7 · 🟢 · Zone 7d « rôle B » (3)** — le dossier d'une Étape 2 : mêmes cases que pour F (`fonctionnalites.md` §6
+      « Zone 7d », « Dossier d'un chef »). « Valider l'étape » si le dossier est complet : voir F3.
+
+### Compte D — `COMMISSION_FORMATION` (le rôle d'origine de l'encadrant)
+
+**`/commission/evaluations` et tiroir des notifications**
+
+- [ ] **D1 · 🟡 · Zone 3 bis « clic sur un message du chef d'une Étape 3 »** — espace Commission : le clic mène au fil
+      de la justification (ADR-0006). Aucune notification « nouveau message » d'Étape 3 n'existe pour D (les 23
+      notifications d'Étape 3 non lues sont des dépôts ; les deux messages existants sont en Étape 2) : insérer une
+      `NOUVEAU_COMMENTAIRE` pour D sur une justification d'Étape 3 existante (la supprimer ensuite). Le clic sur un
+      dépôt d'Étape 3 (🟢, 23 disponibles) vérifie la même destination pour un autre type.
+
+*Alertes de `/admin/dashboard` avec ce compte : voir F1. Dossier d'une Étape 3 (`/commission/dossier`) : « Valider
+l'étape » n'y est jamais proposé à D (« Seuls le Coordinateur National et un administrateur valident l'étape 3 »).*
+
+### Compte E — `COORDINATEUR_NATIONAL` (l'encadrant, passé en `COORDINATEUR_NATIONAL`)
+
+**`/coordination/validations`**
+
+- [ ] **E1 · 🟡 · Zone 5 « Validations »** — avec un dossier d'Étape 3 complet, la première visite de « Validations »
+      depuis la barre latérale affiche un compteur égal au nombre de lignes de la liste (même cas que « Évaluations »,
+      `fonctionnalites.md` §6 « Compteur et liste », point 5). Non revérifié après la correction du 01/12/2026
+      (rafraîchissement à chaque navigation). **Aucun dossier d'Étape 3 complet** dans la base (2 commencés) : sans lui
+      le rejeu se réduit à « 0 » et ne prouve presque rien.
+- [ ] **E2 · 🟡 · Zone 3 bis « Dossier prêt à valider » et « Validé par X »** — le clic sur la notification « Dossier
+      prêt à valider » ouvre le dossier de la Coordination ; « Validé par X » s'affiche une fois le dossier validé.
+      Aucune notification de ce type pour E : même dossier complet
+      qu'en E1, et la validation qui fait apparaître « Validé par X » est définitive (voir F3).
+
+**`/coordination/suivi`**
+
+- [ ] **E3 · 🟢 · Zone 7d « rôle E » (1)** — « En attente » : les cinq cases de `fonctionnalites.md` §6 « Suivi — En
+      attente » (deux sections « Par étape » et « Détail », clic sur une ligne de « Par étape », filtres, 15 lignes par
+      page avec pagination, flèche de fin de ligne), comparées avec F et D.
+- [ ] **E4 · 🟢 · Zone 7d « rôle E » (2)** — « À remettre » **avec cases** (`peutGerer` vrai) : cocher une ligne active
+      « Marquer comme remis (1) », changer de groupe vide la sélection, « Marquer comme remis » ouvre « Remise
+      d'écussons » (**ne pas confirmer** : la remise écrit en base) ; l'erreur d'hydratation connue au chargement direct
+      de `?onglet=a-remettre` (`ameliorations-ergonomie.md`, D7) se lit dans la console.
+
+**`/coordination/dossier?chefId=…&etapeId=…`**
+
+- [ ] **E5 · 🟢 · Zone 7d « rôle E » (3)** — le dossier d'une Étape 3 : le Coordinateur National valide l'étape 3, donc
+      « Valider l'étape » s'y trouve si le dossier est complet (voir F3) ; sinon le texte de refus vient du serveur.
+
+*Alertes de `/admin/dashboard` avec ce compte (noms sans adresses ni lien) : voir F1.*
+
+### Compte F — `ADMIN` (`playwright-admin`, le compte réel du mainteneur)
+
+**`/admin/dashboard`**
+
+- [ ] **F1 · 🟡 · Zone 6 « alertes »** — avec **F**, **D** et **E** : « L'email de N personnes n'a pas pu être mis à
+      jour » (ADR-0008, décision 5 : `emailPlateformeEnConflit` renseigné) et « Une personne porte l'adresse d'un
+      encadrant déjà lié à un autre compte » (décision 4 : adresse provisoire). **F** voit les noms, les adresses et le
+      lien ; **D** et **E** voient les noms, jamais les adresses ni le lien. Aucun des deux états n'existe : poser
+      `emailPlateformeEnConflit` sur un compte sans connexion (et l'adresse annoncée sur un autre compte), puis une
+      adresse `attente-<id>@email-provisoire.invalid` sur un autre (rétablir ensuite).
+
+**`/admin/users` (liste et fiche), `/admin/assignations`, dossiers du référent, CSV des écussons à remettre**
+
+- [ ] **F2 · 🟡 · Zone 6 « adresse provisoire » (écrans admin)** — « Adresse en attente de vérification » remplace
+      l'adresse dans `/admin/users` (liste et fiche), les assignations, les dossiers du référent et le CSV des écussons à
+      remettre ; une vraie adresse s'affiche telle quelle. Même état que F1 (compte sans connexion avec une adresse
+      provisoire ; pour le CSV, une ligne « à remettre » de ce compte). Le côté `/profil` et « aucun email ne part » :
+      voir X5.
+
+**`/referent/revision`, `/commission/dossier`, `/coordination/dossier`**
+
+- [ ] **F3 · 🟡 puis ✋ · Zone 7d « Valider l'étape »** — avec le dossier **complet** d'une étape pas encore validée :
+      titre « Revue finale », pastille « Dossier complet », barre du bas « Validez l'étape pour notifier le chef. » avec
+      « Valider l'étape » ; le clic ouvre « Confirmation de la validation » (« Cette action est définitive et enverra une
+      notification au chef »), « Annuler » la ferme sans rien écrire (🟡). **« Confirmer la validation » (✋)** valide pour
+      de bon, notifie le chef, et la barre passe à « Cette étape est déjà validée pour ce chef » sans recharger : la
+      synchronisation à l'ouverture de session (`auth-server.ts`, `WpProgressionService.synchroniserSiNecessaire`) peut
+      renvoyer cette validation vers la plateforme réelle pour le chef de test. Aucun dossier complet à valider dans la
+      base ; fabriquer un dossier complet en supprimant une validation existante n'est pas fiable (la synchronisation
+      peut la réimporter). La barre elle-même (refus du serveur, bouton absent quand on ne peut pas valider) est couverte
+      par ses tests et vue avec un dossier incomplet et un dossier validé.
+
+### Hors compte précis, ou sans instance qui l'incarne
+
+- [ ] **X1 · ✋ · Zone 7c « erreur en plein écran »** — arrêter la base, recharger une page : « Une erreur est survenue »
+      et « Réessayer » sur le fond du tableau de bord, sans barre latérale ; la base relancée, « Réessayer » recharge la
+      page. Il faut arrêter MySQL : c'est ta main (CLAUDE.md : ne pas relancer par un autre outil une commande
+      refusée) ; une fois la base arrêtée, je peux constater le rendu avec n'importe quelle instance.
+- [ ] **X2 · ✋ · Zone 7c « Déconnexion »** — le clic termine la session et renvoie vers la connexion WordPress. Se
+      déconnecter peut invalider la connexion capturée (`docs/tests-navigateur.md` §5) : avec un compte dont tu acceptes
+      de recapturer `.auth/…`, ou à la main.
+- [ ] **X3 · 🟢 pour les relevés, ✋ pour le jugement · Zone 7c « petits restes »** — (a) cliquer l'entrée déjà
+      sélectionnée du menu : sa surbrillance disparaît-elle ? (identique avant et après la zone d'après le code, jamais
+      vu à l'écran) ; (b) la couleur orange des pastilles ; (c) « Page introuvable » (n'importe quelle URL inexistante) et
+      « Non-membre » (la route `/non-membre` n'a pas de garde : elle s'ouvre en direct) : mêmes position, tailles et
+      couleurs qu'avant (textes et fond relevés, pas comparés à l'ancien code : **jugement visuel du mainteneur**) ; (d)
+      un clic sur « Profil » du sélecteur, juste après l'ouverture du menu, s'est perdu une fois (non reproduit en quatre
+      essais ensuite : quelques essais de plus avec `browser_click`).
+- [ ] **X4 · ✋ · Zone 6 « rattachement refusé d'un encadrant »** (ADR-0008, décision 4, lignes 19 à 23 et 27) — avec un
+      compte de test dont l'adresse est celle d'un encadrant déjà lié à un autre compte de la plateforme, la personne se
+      connecte en `CHEF` **sans aucun droit**, ne voit rien de l'encadrant, qui ne perd ni son rôle ni son travail.
+      Prouvé par les tests, jamais à la main (demande du mainteneur, 02/12/2026). Il faut un **quatrième compte de la
+      plateforme** : aucune instance ne l'incarne et une instance = un compte.
+- [ ] **X5 · ✋ · Zone 6 « adresse provisoire » (compte concerné, courriel)** (lignes 28 et 29) — sur ce même compte :
+      « Adresse en attente de vérification » dans `/profil`, et **aucun email ne part** (les notifications restent
+      visibles dans l'app) ; les écrans d'admin sont en F2. Le courriel se constate dans une boîte, et `SMTP_HOST` est vide
+      en local (aucun courriel ne part de toute façon) : à faire en ligne ou avec un SMTP de test.
+- [ ] **X6 · ✋ · Zone 3 bis « lien de l'email d'étape validée »** — le lien du courriel d'étape validée mène au dossier
+      (vérifié par les tests seulement) : il faut lire le courriel, donc une boîte.
+- [ ] **X7 · 📱 · Zone 6 « migrations en ligne »** — sur la version en ligne : `npx prisma migrate deploy` applique les deux
+      migrations dans l'ordre (`20261202120000_email_en_conflit_et_derniere_connexion`, puis
+      `20261202190000_retrait_derniere_connexion`), `migrate diff` répond « empty migration », et `users` ne porte que la
+      colonne `emailPlateformeEnConflit` de plus. **Rejoué sur la base locale le 13/12/2026 : « empty migration »** ;
+      reste la base en ligne, à la charge de la personne qui déploie.
+
+**Correspondance avec l'ancienne liste (19 cases → 27 lignes).** Zone 5 : accueil → A1, A2 ; « Validations » → E1 ; menu
+et lien profond → B1, A3. Zone 4 → A4. Zone 3 bis → D1, E2, X6. Zone 6 : rattachement → X4 ; adresse provisoire → F2, X5 ;
+alertes → F1 ; migrations → X7. Zone 7c : case C → B3 ; étape sans écusson → B4 ; `/referent/revision` → B6 ; erreur en plein
+écran → X1 ; « Déconnexion » → X2 ; petits restes → X3. Zone 7d : « Valider l'étape » → F3 ; première connexion → A1, A2 ;
+rôle B → B2, B5, B7 ; rôle E → E3, E4, E5.
+**Par mode** : 🟢 10 lignes (A3, B1, B2, B5, B6, B7, E3, E4, E5, X3) ; 🟡 8 (A1, B4, D1, E1, E2, F1, F2, F3) ; ✋ 7 (A2, B3,
+X1, X2, X4, X5, X6) ; 📱 2 (A4, X7). S'y ajoutent, à ta main, la confirmation de la validation dans F3 et le jugement
+visuel de X3.
+
+---
+
+## 5. Phase 3 — revue finale (13/12/2026)
+
+- [x] **Phase 3 faite** (les sept étapes de `docs/prompts-refacto.md`) ; **aucun fichier de `src/` n'est modifié** : les
+      constats ci-dessous relèvent de la règle 1 (« on ne corrige que les bugs listés ») et attendent la décision du
+      mainteneur. Reste la passe manuelle du §4, puis la mise en ligne. Rien n'est mergé.
+
+✅ Fait — **Quoi.** `npm run check` vert ; aucun avertissement non justifié ; revue de tout `src/` par `relecteur-qualite` ;
+comparaison des pages ; section « Après » dans `docs/audit-qualite.md` (§8) ; guide à jour ; §4 regroupé par compte et par
+écran avec le mode de rejeu de chaque ligne.
+
+**`npm run check`** : `tsc` OK ; ESLint **0 erreur, 17 avertissements** (tous justifiés, liste en `audit-qualite.md` §8.7) ;
+Knip **0** ; Vitest **1 395 verts** (109 fichiers, les 5 tests d'intégration exécutés : aucun `IGNORÉ`) ; `next build` OK,
+28 routes. **Directives** : 10 commentaires en `src/` (3 `eslint-disable-next-line` et 1 `@ts-expect-error` avec leur raison après
+`--`, 1 `eslint-disable` de fichier pour React Three Fiber avec sa raison, 5 `/*turbopackIgnore: true*/`, une directive de
+Turbopack dont la syntaxe ne peut pas porter de raison). `docs/exceptions-outillage.md` ne déclarait pas les
+`globalIgnores` d'ESLint : déclarés, dont **quatorze entrées sans effet** (résidu du gabarit HeroUI) à retirer avec
+l'accord du mainteneur.
+
+**Comparaison des pages.** Matrice de recherche sur chaque `page.tsx`, `ClientPage.tsx` et `*Client.tsx` (enveloppe, titre,
+état vide, `<h1>`, `<main>`, `useTransition`, `result.error`, `confirm`, `useEffect`), puis lecture des pages qui s'écartent
+de la matrice. **Aucun écart non documenté dans les pages** : les pages du chef et de l'admin passent par `PageEnveloppe`,
+`PageEntete` et `EtatVide` ; suivi, évaluations, validations et dossiers délèguent à des composants qui le font ;
+`RevisionClient` (`<h1>` à la main) et le tableau de bord du chef (écran de hauteur fixe) sont des écarts déjà décidés ;
+les `router.refresh()` après une action sont ceux de l'ADR-0007 ; chaque page appelle `exigerRole` (rôle restreint) ou
+`ouvrirSession` (tous les rôles). **Un écart non documenté trouvé** : un **septième** bouton vert écrit à la main,
+`NotificationDrawer.tsx:54` (la cloche ronde) ; inscrit au guide §1 avec les six autres, sans correction (changement
+d'écran, décision du mainteneur du 13/12/2026).
+
+**Relecture.** `relecteur-qualite` en trois tranches parallèles (lib, services, actions, config, types ; components ; app),
+chacune lue en entier. **0 GRAVE, aucune faille de droits** (toutes les pages et actions ont leur garde, les écritures
+passent par leurs modules propriétaires, aucun composant client n'importe un service ni Prisma par valeur). **20 MOYEN**,
+dont un **vrai trou du serveur** (M1) ; un nombre plus grand de MINEUR (cités plus bas par thème). Aucun n'est un
+constat de régression de la branche ; ceux que les relecteurs ont comparés à `main` y existaient déjà (M1 vérifié ici).
+
+### Les 20 MOYEN, avec ma recommandation
+
+*Recommandé avant la mise en ligne* (un comportement faux, ou un garde-fou absent) :
+
+| # | Où | Constat | Correction proposée |
+| --- | --- | --- | --- |
+| M1 | `services/validation-justification.service.ts:115-136`, `services/discussion.service.ts:180-195` | **Le serveur ne vérifie que « pas déjà `VALIDEE` ».** Un évaluateur peut valider une justification `BROUILLON` (le chef l'avait retirée : fenêtre restée ouverte, ancien lien d'email) ou `AUTO_VALIDEE` (une compétence d'Étape 2 repasse en `VALIDEE`, donc `estJustificationValidante` ne la compte plus et le dossier redevient incomplet) ; un message d'évaluateur sur un `BROUILLON` le passe en `DEMANDE_PRECISION` et prévient le chef. Aucun test. **Vérifié dans le code, présent sur `main`** (`statut === "VALIDEE"` seul). | refuser quand `!STATUTS_EN_ATTENTE.includes(statut)` (le prédicat existe, `annulation-justification.service.ts` s'en sert) ; test de refus par statut (`BROUILLON`, `AUTO_VALIDEE`, `VALIDEE`) qui compare le motif à une constante ; test d'abord (règle 2) |
+| M2 | `components/application/referent/ValidationFinaleButton.tsx:34-47`, `admin/etapes/_components/PanneauEcusson.tsx:21-43`, `admin/assignations/_components/AssignationModal.tsx:62-83` | `isLoading` / `isPending` posés à la main, sans `try/finally` : si l'appel de l'action est rejeté (réseau, déploiement décalé), le bouton tourne ou la case reste bloquée ; `AssignationModal` n'annule pas non plus son état optimiste. | `useTransition` + `startTransition(async () => …)` comme `ProgressionPlateforme.tsx` |
+| M3 | `components/application/accueil/AccueilModal.tsx:70-73` | `passer()` ignore le résultat de `passerAccueil` : en cas d'échec la fenêtre se ferme sans rien dire et revient à la connexion suivante. | lire `result.success`, afficher `result.error` comme `terminer()` |
+| M4 | `components/suivi/MarquerRemisModal.tsx:35-40` | modale montée en permanence : la remise suivante s'ouvre **pré-remplie** (nom, date, mode) et `remiseId` est figé au montage. | `useOuvertureModal` + `key={modale.cle}` dans `ARemettre` |
+| M5 | `src/actions/{etape,suivi,profil,notification,dashboard}/*` (six fichiers) | **aucun test d'action** : les gardes `ROLES_ENCADRANT` (`validerEtape2`, `validerEtape3`, `validerJalon`) et `ROLES_GESTION_REMISES` (trois actions de remise) ne sont verrouillées par aucun test de refus. | un `.test.ts` par fichier sur le modèle de `discussion.actions.test.ts` |
+| M6 | `services/referent.service.test.ts` (six cas), `accueil.service.test.ts:142` | six tests de refus de `chargerDossier` ne vérifient que `success === false` ; `MESSAGE_DOSSIER_INACCESSIBLE` n'est pas exporté ; deux refus de `justification.service.ts` (`TEXTE_OBLIGATOIRE`, compétence d'Étape 3 vide) n'ont aucun test. | exporter les messages, comparer le motif, ajouter les deux tests |
+| M7 | `lib/wordpress-auth.ts:164-166` | `lireSessionWp` transforme toute panne réseau en « anonyme », **sans journal** : une panne de WordPress ressemble à une session absente (redirection vers la connexion, aucune trace). | `console.error` avec contexte ; test « `fetch` lève » |
+
+*À décider, de préférence après la mise en ligne* (règle écrite deux fois, couleurs ou noms, sans effet visible ou déjà
+« à décider ») :
+
+| # | Où | Constat |
+| --- | --- | --- |
+| M8 | `components/analyse/ClassementGroupes.tsx:25` | `useMemo` autour d'un filtre et d'un tri (guide §3.3 et §5, le React Compiler est désactivé). Le retirer change l'identité de `data` à chaque rendu et peut relancer l'animation du graphique : à vérifier à l'écran. |
+| M9 | `ClassementGroupes.tsx`, `FiltresBar.tsx`, `ui/filtre-segmente.tsx` | le sélecteur à boutons existe en trois copies ; `FiltreSegmente` n'a pas d'`aria-label` (rendu un peu différent : `flex-wrap`, `w-fit`). |
+| M10 | `components/discussion/MessageComposer.tsx:109-143` | « joindre », « envoyer » (boutons icône) et le champ de message sans nom accessible. **Inscrit au guide §1.** |
+| M11 | `JournalTable`, `ARemettre`, `EnAttente`, `AdminDataTable` | quatre champs de recherche identiques, sans `label` ni `aria-label` ; à extraire en un composant. **Inscrit au guide §1.** |
+| M12 | `admin/_actions/etape.actions.ts:19-20`, `schemas.ts:9` | le schéma du serveur est **plus lâche** que celui du client (description vide et `ordre` quelconque acceptés) ; dans l'autre sens le client n'a aucun `max`. Aucune faille (admin seulement). |
+| M13 | `(compte)/profil/page.tsx:28-34` | la page passe tout l'objet de `ouvrirSession()` à un composant client qui n'en affiche que cinq champs (§4). **Vérifié : c'est la liste blanche `sessionDe` et les données de la personne elle-même, aucune fuite** ; à resserrer pour la règle. |
+| M14 | `(dashboard)/_component/contentAction/panels/JustificationModal.tsx:64,77-84` | `handleSubmit` recopie la règle de `peutSoumettre` (`texteRequis` seul au lieu de `texteObligatoire`) et retape le retour en brouillon ; le bouton est de toute façon désactivé par `peutSoumettre`. |
+| M15 | `(dashboard)/formation/ClientPage.tsx`, `admin/formations/ClientPage.tsx`, `signaler-un-bug/ClientPage.tsx` | couleurs hexadécimales écrites à la main (`#2f4a35`, `#E06511` ×5, beiges) alors que les tokens existent ; le bouton « Accéder » du chef n'est client que pour ses `onMouseEnter`. |
+| M16 | `lib/navigation-par-role.ts:42-60`, `lib/espaces-suivi.ts:3-13` | adresses de destination d'un menu retapées dans `lib/` (guide §4). **Inscrit au guide §1.** |
+| M17 | `lib/groupes.ts`, `lib/suivi.ts` | « Sans groupe, en dernier » écrit deux fois, deux constantes `SANS_GROUPE` de valeurs différentes. |
+| M18 | `lib/suivi.ts:187`, `lib/links.ts:23`, `JournalTable.tsx:218` | « quel espace ouvre la discussion d'une étape » décidé à trois endroits, par deux critères (type, niveau). |
+| M19 | `lib/a11y.ts` (`clickable`), `NotificationPanel.tsx:123`, `AssignationModal.tsx:117` | un `div` / `li` cliquable qui contient un `Button` ou une `Checkbox` : contrôle interactif imbriqué. **Inscrit au guide §1.** |
+| M20 | `DiscussionThread.tsx:60-64` (et `CarteObjectifRevise.tsx:29`) | `peutRetirer` recopie la règle « annulable » côté navigateur, comme `peutAnnulerCompetence` ; `aUnFil` y est défini une seconde fois sans le cas `BROUILLON`. **Inscrit au guide §1.** |
+
+**MINEUR, par thème** (le détail est dans les rapports de la séance ; aucun n'est bloquant) : chaînes d'enum retapées
+(`"APP"`, `"JALON"`, `"ETAPE3"`, `z.enum([...])`) ; messages standard d'action retapés (`"Non autorisé"` ×22, `"Données
+invalides"` ×24, `"Erreur serveur"` ×14, `"Non authentifié"` ×5) au lieu de constantes de `lib/` ; `useMemo` sans raison
+(`ProgressionPlateforme`, `ClassementChart`) ; `ouvrirSession()` appelée hors du `try` dans `notification.actions.ts` et
+« tout utilisateur connecté » écrit de deux façons (`authorizeRole("CHEF", ...ROLES_ENCADRANT)` ou `ouvrirSession()`) ;
+`tls.rejectUnauthorized: false` de `email.service.ts` sans raison écrite ; langue mélangée (`thread`/`fil`,
+`isAssigned`/`estAssigne`) ; `export const metadata` absent de presque toutes les pages ; exports que Knip ne voit pas (lus seulement par un test) ;
+`type: string` au lieu de `TypeEtape` dans `parcours.ts` ; `"Close menu"` et autres textes en anglais ; `ProfilForm` : espace
+manquant avant le lien « Modifier sur WordPress » (rendu « WordPress.Modifier ») ; `createEtape` annonce un échec alors que
+l'étape existe quand seule l'icône échoue ; `progression/page.tsx` sans `EtatVide` pour une liste vide ; `color.ts` et
+`csv.ts` sans test propre ; fichiers `contentAction.tsx` / `tabsContentAction.tsx` en `camelCase`.
+
+**Règles proposées au guide, à décider** (rien n'est écrit : le guide ne s'allonge pas sans ton accord) : (1) un test de
+refus par fichier d'actions ; (2) une action lit la session **dans** le `try` et relance les redirections
+(`unstable_rethrow`) ; (3) une écriture qui change un statut vérifie le **statut de départ** attendu (M1) ; (4) le schéma
+client dérive du schéma serveur ; (5) un message de refus d'action est une constante de `lib/` ; (6) deux règles
+vérifiables par un outil : `no-restricted-syntax` sur les chaînes d'enum retapées et sur les couleurs `[#xxxxxx]` ;
+(7) chaque `page.tsx` exporte `metadata` (avec un test qui lit les sources) ou la règle est retirée.
+
+**Écarts d'outillage relevés, non modifiés.** (a) `max-lines-per-function` ne couvre ni un `.ts` de `components/` ni un Route
+Handler : `useDiscussionThread` (172 lignes, la plus longue fonction hors chemise) et le `GET` de `api/files/[id]` (61) n'ont
+aucun seuil ; guide §6, « Limite connue ». (b) Quatorze entrées sans effet dans `globalIgnores` (voir plus haut). (c) `.env`
+local : `SMTP_HOST` est **vide** (aucun courriel ne part en développement), alors que `fonctionnalites.md` et
+`tests-navigateur.md` disent qu'il est défini ; à reconfirmer avant de rejouer une case qui écrit. (d) Le §3 de ce plan
+décide d'activer le React Compiler **après** le refacto : il ne l'est pas, et deux composants que `watch()` empêche de
+compiler (`ObjectifModal`, `FormationModal` ; `UserModal`, le troisième de la phase 0, ne l'est plus) restent à revoir à ce
+moment-là.

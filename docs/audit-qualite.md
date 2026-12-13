@@ -1,7 +1,7 @@
-# Audit qualité — situation de départ
+# Audit qualité — situation de départ et après
 
-Phase 0 du refacto qualité (`docs/prompts-refacto.md`). Ce document fige l'état du code **avant**
-tout refacto, pour pouvoir mesurer l'écart à la fin (une section « Après » sera ajoutée en phase 3).
+Phase 0 du refacto qualité (`docs/prompts-refacto.md`). Les sections 1 à 7 figent l'état du code **avant**
+tout refacto, pour pouvoir mesurer l'écart à la fin ; la section 8 (« Après », phase 3) reprend les mêmes indicateurs.
 
 - Branche : `refacto/qualite`, créée depuis `main` au commit `538b01f` (« fix : v1.5.3 »).
 - Date de l'audit : 29 novembre 2026.
@@ -404,3 +404,134 @@ déjà actives et servent dès maintenant de garde-fou.
    `services/acces.service.ts` ?).
 3. **Enveloppe de page** : un seul composant paramétré, ou une enveloppe plus un composant de titre
    plus un composant d'état vide ? À décider en zone 0, puisque toutes les pages en dépendront.
+
+---
+
+## 8. Après — revue finale (phase 3)
+
+Mesuré le 13/12/2026 sur la branche `refacto/qualite` (code au commit `e416f7d`, avant la phase 3 : elle ne modifie aucun
+fichier de `src/`). **Même méthode qu'au départ**, pour que les nombres se comparent : les mêmes fichiers comptés
+(`src/**/*.ts` et `*.tsx`, tests et code généré compris, puis net), `eslint .` avec la config du dépôt, les seuils de
+fonction lus sur la même règle (`max-lines-per-function`, 30 lignes dans `lib/`, `services/`, `actions/` et les
+`_actions/` d'`app/`, 150 dans les `.tsx`). Les chiffres de départ ont été **reproduits** au commit de la phase 0
+(`13093c1`) avant la comparaison : 245 fichiers, 25 633 lignes, 5 756 de tests, 211 générées, et les sept dossiers à
+l'unité près.
+
+### 8.1 `npm run check`
+
+| Étape | Départ (29/11/2026) | Après (13/12/2026) |
+| --- | --- | --- |
+| `tsc --noEmit` | ✅ 0 erreur | ✅ 0 erreur |
+| `eslint .` | ❌ **19 erreurs**, 96 avertissements, 58 fichiers | ✅ **0 erreur, 17 avertissements**, 14 fichiers |
+| `knip` | ❌ 7 signalements | ✅ 0 |
+| `vitest run` | ✅ 378 tests, 39 fichiers | ✅ **1 395 tests, 109 fichiers**, dont les 5 d'intégration (exécutés, aucun `IGNORÉ`) |
+| `next build` | ✅ 29 routes | ✅ 28 routes (`/unauthorized` est supprimée : aucun code ne l'atteignait, zone 7c) |
+
+`npm run check` **passe**. Il ne reste aucun avertissement non justifié (voir 8.7).
+
+### 8.2 Outillage, règle par règle
+
+| Règle du guide (§6) | Départ | Après |
+| --- | --- | --- |
+| Typage strict, pas de `any` | 0 | **0** |
+| Règles des hooks et du React Compiler | **16 erreurs** (13 `set-state-in-effect`, `use-memo`, `immutability`, `refs`) | **0 erreur** ; `incompatible-library` : 3 avertissements → **2** (`watch()` de react-hook-form : `admin/etapes/_components/ObjectifModal.tsx`, `admin/formations/_components/FormationModal.tsx`) |
+| Directive sans raison | 3 | **0** |
+| `@ts-expect-error` sans description | 0 | **0** (une seule, `input.tsx`, avec sa raison) |
+| `TODO` / `FIXME`, `console.log`, `alert()` / `confirm()` | 0 / 0 / 0 | **0 / 0 / 0** |
+| `import "server-only"` | 23 fichiers | **38 fichiers** |
+| Page ou action qui importe `@/lib/prisma` | 0 | **0** |
+| Signaux d'alerte (`max-lines`, `max-params`, `max-lines-per-function`) | **92** (15 + 3 + 74) | **15** (2 + 0 + 13) |
+| Code mort (Knip) | 7 | **0** |
+| Forme (Prettier) | 1 | **0** |
+| Garde-fous ajoutés pendant le refacto | — | quatre règles `no-restricted-imports` / `no-restricted-syntax` (email hors `prevenir`, `revalidatePath` hors `revalidation`, écriture de `prisma.notification`, écriture de validation d'un `ChefEtapeStatut`), verrouillées par `lib/regles-eslint.test.ts` ; trois tests qui lisent les sources (`balise-main.test.ts`, `montage.test.ts`, `affichage-email.test.ts`) |
+
+### 8.3 Volume de code
+
+`src/` : **373 fichiers**, **41 026 lignes**, dont **18 364 de tests** et 211 générées (`lib/icons.generated.ts`), soit
+**22 451 lignes de code applicatif** (19 666 au départ, +14 %). Les tests passent de 5 756 à 18 364 lignes (×3,2) :
+c'est ce qui paie l'essentiel de la hausse.
+
+| Dossier | Fichiers (départ → après) | Lignes (départ → après) | Dont hors tests (départ → après) |
+| --- | --- | --- | --- |
+| `app/` | 76 → 106 | 6 793 → 8 638 | 6 793 → 7 052 |
+| `components/` | 61 → 84 | 6 355 → 6 843 | 6 355 → 6 304 |
+| `services/` | 37 → 68 | 6 109 → 12 679 | 3 108 → 3 970 |
+| `lib/` | 56 → 96 | 5 381 → 11 261 | 2 626 → 4 190 |
+| `actions/` | 9 → 13 | 724 → 1 197 | 724 → 738 |
+| `config/` | 3 → 3 | 157 → 161 | 157 → 161 |
+| `types/` | 1 → 1 | 60 → 193 | 60 → 193 |
+
+Les composants maigrissent (−51 lignes hors tests) pendant que `lib/` (+1 564) et `services/` (+862) grossissent : la
+logique est sortie des composants vers des fonctions pures et des services testés.
+
+### 8.4 Gros fichiers et longues fonctions
+
+- **Fichiers de plus de 250 lignes** (hors tests, hors `seed.ts`) : 15 → **2**, `chemiseModel.tsx` (352) et
+  `contentChemise.tsx` (316), que la branche `feature/chemise-3d` modifie (décision 8 de la zone 7).
+- **Fonctions au-dessus de leur seuil** : 74 → **13** (10 Server Actions de 31 à 38 lignes, `construireCsp` 45,
+  `layout` de `email-templates.ts` 48, `ContentChemise` 240).
+- **`max-params`** : 3 → **0**.
+- **Les 15 plus gros fichiers** : 352 `chemiseModel.tsx`, 316 `contentChemise.tsx`, 250 `lib/justification.ts`, 250
+  `services/suivi.service.ts`, 247 `services/justification.service.ts`, 244 `lib/analytics.ts`, 241
+  `services/discussion.service.ts`, 232 `components/analyse/JournalTable.tsx`, 221 `lib/prevenir.ts`, 220
+  `JustificationsPanel.tsx`, 219 `useDiscussionThread.ts`, 219 `lib/email-templates.ts`, 205
+  `services/wp-progression.service.ts`, 204 `DashboardClient.tsx`, 204 `lib/suivi.ts` (au départ : 430 à 253).
+- **Les 15 plus longues fonctions** : 240 `ContentChemise`, 172 `useDiscussionThread`, 148 `DashboardClient`, 142
+  `JustificationModal`, 140 `AccueilModal`, 140 `ARemettre`, 135 `ReferentDashboardClient`, 135 `DiscussionThread`, 134
+  `Historique`, 130 `ChemiseGLB`, 129 `ClientPage` (signaler un bug), 129 `ObjectifPanel`, 129 `MessageComposer`, 128
+  `CarteJalon`, 124 `AssignationsClientPage` (au départ : de 326 à 160).
+- **Écart de l'outillage, non corrigé** : `max-lines-per-function` ne couvre ni un `.ts` de `components/` ni un Route
+  Handler. `useDiscussionThread` (172 lignes, le plus long hors chemise) et le `GET` de `api/files/[id]/route.ts` (61)
+  n'ont donc aucun seuil. Étendre le seuil les ferait avertir : à décider avec le mainteneur (guide §6, « Limite connue »).
+
+### 8.5 Écarts au guide relevés au départ
+
+| Écart (audit §4) | Départ | Après |
+| --- | --- | --- |
+| 4.1 `useEffect` pour autre chose qu'une synchronisation externe | 13 erreurs | **0** : `key` des modales (`useOuvertureModal`), valeurs dérivées au rendu, `useSyncExternalStore` ; les effets restants sont les cas admis du §5 |
+| 4.2 `use-memo`, `immutability`, `refs` | 3 erreurs | **0** |
+| 4.3 Garde de rôle recopiée dans les 4 layouts, `"role" in user` | 4 + 3 occurrences | **0** : `exigerRole` partout, `SessionUser` resserré |
+| 4.4 Statut d'une justification recalculé dans un composant | 1 | **0** : `justificationALaSoumission` (`lib/`) |
+| 4.5 Titres de page en `<h4>` / `<h1>` aux classes différentes | 3 `<h4>`, 7 `<h1>` | **0 `<h4>`** ; un seul titre par `PageEntete` ; seul `RevisionClient` écrit son `<h1>` (écart connu, guide §1) |
+| 4.5 États vides écrits à la main | 18 fichiers | **0** hors `emptyContent` d'un tableau et replis d'un champ (règle du guide §5) |
+| 4.5 Pages de liste d'admin sans enveloppe commune | 4 | **0** : `PageEnveloppe`, `PageEntete`, `EtatVide`, `FormModal` |
+| 4.5 `error.tsx` / `loading.tsx` | 1 / 2 | **2 / 2** (`app/error.tsx`, `(app)/error.tsx` par `ErreurPage` ; pas de `loading.tsx` ajouté, zone 2) |
+| 4.6 Actions importées par chemin relatif | 6 fichiers | **0** |
+| 4.6 Deux `ObjectifModal.tsx` pour deux choses | 2 homonymes | **0** (celui du chef s'appelle `JustificationModal`) |
+| 4.6 `'standalone'` (Prettier) | 1 | **0** |
+| 4.8 Code mort Knip | 7 | **0** |
+
+### 8.6 Points de sécurité
+
+- **Actions** : 31 Server Actions exportées au départ, 31 aujourd'hui, **toutes derrière un contrôle** (`authorizeRole`,
+  `exigerRole` ou `ouvrirSession`, ce dernier pour les deux soumissions du chef, par `autoriserSoumission`), toutes avec
+  `safeParse` quand elles reçoivent une donnée. Aucune page ni action n'importe `@/lib/prisma` (règle ESLint).
+- **`select` Prisma** (mêmes lectures `find*` comptées au départ et aujourd'hui, 77 → 76) : sans `select` ni `include` au
+  premier niveau **13 → 2** (les deux lectures de `compte.service.ts`, qui restent côté serveur) ; avec `include` sans
+  `select` **16 → 14**, relues une par une en zone 7b (colonnes que le lecteur a le droit d'ouvrir, jamais une donnée
+  d'un tiers).
+- **Gardes de rôle** : une seule fonction (`exigerRole`), 4 layouts + 15 pages ; `lib/auth-guards.ts` ne contient plus de
+  requête Prisma (`services/acces.service.ts`).
+- **`BUG_REPORT_EMAIL`** reste une constante de `config/navigation.ts` : décision du 02/12/2026 (fonction temporaire).
+- **React Compiler** : toujours désactivé (`next.config.ts` sans `reactCompiler`), comme décidé en phase 0 : à activer
+  après le refacto, donc à décider.
+
+### 8.7 Directives et avertissements restants
+
+**Directives** (10 commentaires en `src/`, regroupés en 6 lignes ; chacun porte sa raison, sauf `turbopackIgnore`) :
+
+| Fichier | Directive | Raison |
+| --- | --- | --- |
+| `components/ui/avatar.tsx:50` | `eslint-disable-next-line @next/next/no-img-element` | URL d'avatar variable (externe ou OAuth), domaine absent de `next.config` |
+| `components/ui/file-dropzone.tsx:155` | `eslint-disable-next-line @next/next/no-img-element` | aperçu d'une URL `blob:` locale ou de l'icône actuelle : `next/image` n'optimise pas un `blob:` |
+| `components/discussion/FileAttachment.tsx:33` | `eslint-disable-next-line @next/next/no-img-element` | fichier servi par la route authentifiée `/api/files/[id]` (`no-store`) : `next/image` le redemanderait sans session et recevrait 403 |
+| `components/ui/input.tsx:32` | `@ts-expect-error` | `HTMLHeroUIProps` est polymorphe (prop `as`) : étaler le tout dépasse la limite d'union de TS (TS2590) |
+| `contentChemise/chemiseModel.tsx:3` | `eslint-disable react/no-unknown-property` | props React Three Fiber (`position`, `intensity`…) inconnues du plugin React |
+| `services/storage.service.ts` (×5) | `/*turbopackIgnore: true*/` | directive de Turbopack : cette syntaxe ne peut pas porter de raison après `--` |
+
+**17 avertissements ESLint**, tous justifiés dans les notes de la zone 7 : `max-lines-per-function` ×13 (dix Server
+Actions de 31 à 38 lignes qui suivent l'ordre du guide §3.6 : `submitCompetence`, `annulerJustification`,
+`submitRealisation`, `postMessage`, `tenterValidation`, `terminerAccueil`, `marquerEcussonsRemis`, `createEtape`,
+`updateEtape`, `updateEtapeEcusson` ; `construireCsp`, un tableau de directives ; `layout` de `email-templates.ts`, un
+gabarit HTML ; `ContentChemise`) ; `max-lines` ×2 (`chemiseModel.tsx`, `contentChemise.tsx` : la branche
+`feature/chemise-3d`) ; `react-hooks/incompatible-library` ×2 (`watch()`, à revoir à l'activation du React Compiler).

@@ -91,7 +91,7 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | `GUIDE-CODE-PROPRE.md` | Règles de code, où ranger quoi, conventions Next.js |
 | `GLOSSARY.md` | Vocabulaire métier : le mot du code = le mot du schéma = le mot de l'écran |
 | `docs/adr/` | Décisions d'architecture, une par fichier numéroté |
-| `docs/audit-qualite.md` | Refacto qualité : outillage, indicateurs et écarts au guide au départ |
+| `docs/audit-qualite.md` | Refacto qualité : outillage, indicateurs et écarts au guide, au départ (§1 à 7) et après la revue finale (§8) |
 | `docs/fonctionnalites.md` | Toutes les fonctionnalités par rôle, en cases à cocher (tests manuels) |
 | `docs/tests-navigateur.md` | Tests dans le navigateur avec Playwright MCP : trois comptes, capture et renouvellement des connexions, règles d'usage |
 | `docs/refacto-qualite.md` | Refacto qualité : plan des zones, avancement et revue d'architecture |
