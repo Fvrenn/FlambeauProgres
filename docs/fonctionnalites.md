@@ -507,7 +507,9 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       `referentName` → `valideurName`, `validateRealisation` → `validerRealisation`, `BADGE_HALF_WIDTH` →
       `DEMI_LARGEUR_PASTILLE`) ne changent rien à l'écran : `tsc` les verrouille, aucune case propre ; **toute page qui ne
       s'ouvre plus après la zone est une régression** (un appel de `ouvrirSession` oublié lèverait au chargement). Les quatre
-      remarques de la 7d (5 à 8) et le libellé « Admins » sont les seuls points visibles.
+      remarques de la 7d (5 à 8) et le libellé « Admins » sont les seuls points visibles. **Passe manuelle faite par le mainteneur le 13/12/2026 : tout est conforme** (carrousel,
+      anneau de focus de l'accueil, pastille « Autres encadrants » sur ordinateur et sur téléphone, fonds). La carte d'un
+      Jalon n'a pas pu être vérifiée (aucun compte de la base de développement ne l'affiche).
 
   **Comptes** : **A** `CHEF` ; **F** `ADMIN`. **Largeurs** : 1280 px. **Hauteurs de fenêtre** : 700, 800 et 900 px
   (carrousel).
