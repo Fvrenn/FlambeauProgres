@@ -228,6 +228,26 @@ describe("tableau de bord de /admin et espace /admin (ADR-0005)", () => {
     },
   );
 
+  it("zone 1, restes ouverts (b) : la pastille qui compte ROLES_ADMIN nomme la Commission, la Coordination et les admins", async () => {
+    connecterEn("ADMIN");
+    vi.mocked(AdminDashboardService.getStats).mockResolvedValueOnce({
+      chefs: 40,
+      referents: 6,
+      autresEncadrants: 5,
+      etapes: 0,
+      objectifs: 0,
+      formations: 0,
+      justificationsEnAttente: 0,
+    });
+
+    const html = renderToStaticMarkup(await AdminDashboardPage());
+
+    expect(html).toContain("40 Chefs");
+    expect(html).toContain("6 Référents");
+    expect(html).toContain("5 Commission, Coordination et admins");
+    expect(html).not.toContain("Autres encadrants");
+  });
+
   it("ADR-0004 cas 5 : le tableau de bord n'affiche aucune alerte quand toutes les étapes ont un destinataire", async () => {
     connecterEn("ADMIN");
 

@@ -107,8 +107,11 @@ export default async function AdminDashboardPage() {
               <Badge color={roleColorMap.REFERENT}>
                 {stats.referents} Référents
               </Badge>
-              <Badge color={roleColorMap.ADMIN}>
-                {stats.autresEncadrants} Autres encadrants
+              <Badge
+                className="h-auto min-h-5 py-0.5"
+                color={roleColorMap.ADMIN}
+              >
+                {stats.autresEncadrants} Commission, Coordination et admins
               </Badge>
             </div>
           </CardBody>
