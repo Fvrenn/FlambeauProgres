@@ -1,0 +1,17 @@
+# Exceptions déclarées à l'outillage
+
+Règle (`GUIDE-CODE-PROPRE.md` §6, « Exceptions déclarées ») : un fichier de configuration JSON ne peut pas porter de commentaire, donc **toute exception à une règle d'outillage est justifiée ici**, et la ligne de config comme sa justification se retirent dans la même modification que ce qui la rendait nécessaire. Une règle désactivée localement dans le code porte, elle, sa raison après `--` (guide §3.1).
+
+| Exception | Où | Pourquoi |
+|---|---|---|
+| `max-lines` désactivé sur `prisma/seed.ts` | `eslint.config.mjs` | C'est un jeu de données (~1 300 lignes), pas du code à découper. L'exemption vise ce seul fichier, pas tout `prisma/`. |
+| `max-lines` et `max-lines-per-function` désactivés sur `*.test.ts` | `eslint.config.mjs` | `max-lines-per-function` compte chaque `describe` comme une fonction : tous les fichiers de test avertiraient sans rien dire de leur qualité. |
+| `@gltf-transform/cli` dans `ignoreDependencies` | `knip.json` | Utilisé par `scripts/optimize-glb.sh`, un script shell que Knip ne lit pas (détaillé dans `docs/chemise.md`). |
+| `@react-types/shared` dans `ignoreDependencies` | `knip.json` | Utilisé par le `declare module "@react-types/shared"` de `src/app/providers.tsx`, qui type `RouterConfig` pour le `navigate` de HeroUI. Une augmentation de types ne compte pas comme un import pour Knip, mais la dépendance est nécessaire au typecheck. |
+| `ignores` des règles « Prévenir » (`no-restricted-imports` sur `@/services/email.service`, `no-restricted-syntax` sur les écritures de `prisma.notification`) : `services/prevenir.service.ts`, plus `services/notification.service.ts` pour la seconde, et les `.test.ts` | `eslint.config.mjs` | `prevenir.service.ts` est le module qui possède l'envoi et l'écriture ; `notification.service.ts` écrit le marquage « lue » de la personne elle-même ; les tests simulent la panne chez l'appelant. |
+| Règle « validation d'un `ChefEtapeStatut` » : `services/chef-etape-statut.service.ts` et les `.test.ts` exemptés ; trois blocs de config (tous les fichiers, `prevenir` et `notification`, `chef-etape-statut`) | `eslint.config.mjs` | `no-restricted-syntax` ne se fusionne pas d'un bloc à l'autre : chaque bloc porte les règles de ses fichiers (`chef-etape-statut` garde la règle `prisma.notification`, `prevenir` et `notification` gardent celle de la validation). Ce module possède les deux chemins d'écriture d'une validation (`enregistrerSiPasDejaValidee`, `ecrirePlanDeclaration`). |
+| `server-only` aliasé vers `test/server-only-stub.ts` | `vitest.config.ts` | Hors contexte React Server Components, le vrai paquet lève à l'import et tous les tests de `services/` échoueraient. |
+| `scripts/check-env.mjs` déclaré en `entry` | `knip.json` | Lancé par le `CMD` du `Dockerfile`, pas depuis le code. |
+| `src/lib/revalidation.ts` exempté de la restriction `revalidatePath`, `src/services/prevenir.service.ts` de celle de l'email | `eslint.config.mjs` | Un bloc par fichier : chaque exemption ne lève que **sa** restriction (le module de revalidation n'envoie pas d'email, `prevenir` ne revalide pas). |
+| Les `*.test.ts` de `src/app/` et `src/actions/` n'ont pas la restriction `next/cache` | `eslint.config.mjs` | Ils vérifient les appels à `revalidatePath` ; ils gardent les restrictions Prisma et email. |
+| `public/**` dans `ignore` | `knip.json` | Ce sont des fichiers statiques servis par URL (ex. `/draco/`), pas du code importé. |

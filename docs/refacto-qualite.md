@@ -3240,12 +3240,11 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       les deux `incompatible-library` (`ObjectifModal`, `FormationModal`, React Compiler) ; `construireCsp` et `layout` de
       `email-templates.ts` (un tableau de directives, un gabarit HTML).
 
-- [ ] **7e** — Renommages et clôture — code fait le 11/12/2026 ; **passe de regroupement du guide en attente de
-      l'approbation du mainteneur** (liste des fusions et suppressions montrée, rien d'appliqué) ; **passe manuelle à
-      faire** (cases : `fonctionnalites.md` §6 « Zone 7e », écrites **avant** le code d'après l'écran d'avant, commit
-      `a5c9a17`). Rejouée par Claude le 11/12/2026 avec les trois instances Playwright MCP : aucun écart, compte rendu
-      plus bas ; le jugement visuel reste celui du mainteneur. **La case se coche et la note devient « ✅ Fait » après
-      cette passe et l'application de la passe du guide**, comme en 7c et 7d.
+- [ ] **7e** — Renommages et clôture — code fait le 11/12/2026 ; **passe de regroupement du guide appliquée le
+      13/12/2026** (décisions du mainteneur, voir plus bas) ; **passe manuelle à faire** (cases : `fonctionnalites.md` §6
+      « Zone 7e », écrites **avant** le code d'après l'écran d'avant, commit `a5c9a17`). Rejouée par Claude le
+      11/12/2026 avec les trois instances Playwright MCP : aucun écart, compte rendu plus bas ; le jugement visuel reste
+      celui du mainteneur. **La case se coche et la note devient « ✅ Fait » après cette passe**, comme en 7c et 7d.
       - [x] Règle de guide (a), reportée de 7b : §5 « Tests », un module issu d'un éclatement emporte tous ses tests
             dans son propre `.test.ts` ; seul un scénario d'ADR qui traverse plusieurs modules reste dans le fichier du
             point d'entrée, et son `describe` le dit. **Écrite** (guide §5, « Tests »).
@@ -3306,8 +3305,8 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       **Compte rendu de la zone.** **Quoi.** Les trois règles de guide reportées de la 7b sont écrites, dont la règle
       ESLint qui verrouille l'écriture d'une validation ; les remarques (5) à (8) de la 7d sont traitées (les deux
       écarts du guide §1 qu'elles portaient restent, voir plus bas) ; six symboles ont leur nom définitif ; le compteur
-      d'admin dit ce qu'il compte ; l'évaluation des outils de test d'écran et la proposition de CI sont écrites. La
-      passe de regroupement du guide n'est **pas** appliquée : la liste est soumise au mainteneur.
+      d'admin dit ce qu'il compte ; l'évaluation des outils de test d'écran et la proposition de CI sont écrites ; la
+      passe de regroupement du guide est appliquée (13/12/2026, voir « Règles de guide »).
 
       **Où / comment.**
       - **Règle (c).** `eslint.config.mjs` : `no-restricted-syntax` refuse, hors de `chef-etape-statut.service.ts`,
@@ -3336,9 +3335,12 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       - **Remarque (8).** `PiedAccueil` et `CarteJalon` (quatre boutons) passent à `Button color="accent"` ; seul
         l'anneau de focus au clavier change (`rgb(15, 21, 17)` → `rgb(47, 74, 53)`). **Les six boutons de HeroUI restent**
         (guide §1) : les passer au bouton partagé change forme, effet d'appui et props, six écrans à faire valider.
-      - **Libellé.** « Admins » devient **« Autres encadrants »** (`stats.admins` → `stats.autresEncadrants`) : il compte
-        `ROLES_ADMIN` (administrateur, Commission, Coordination), pas les administrateurs seuls ; un test verrouille la
-        requête. **Libellé à valider par le mainteneur.**
+      - **Libellé.** « Admins » devient **« Commission, Coordination et admins »** (libellé choisi par le mainteneur le
+        13/12/2026 ; `stats.admins` → `stats.autresEncadrants`, le champ garde ce nom : un encadrant qui n'est ni chef ni
+        référent) : il compte `ROLES_ADMIN`, pas les administrateurs seuls ; un test verrouille la requête et un autre le
+        texte de la pastille. **Constaté à l'écran le 13/12/2026** : plus longue, elle débordait sur la pastille voisine à
+        375 px (le `Badge` a une hauteur fixe) ; elle grandit maintenant avec son texte (`h-auto min-h-5 py-0.5` sur cette
+        seule pastille, le composant partagé ne change pas ; 20 px de haut inchangés quand le texte tient sur une ligne).
       - **Renommages**, un commit chacun, vérifiés par `tsc`. `JalonBadge` → `CarteJalon` ; `BADGE_HALF_WIDTH` →
         `DEMI_LARGEUR_PASTILLE` ; `referentName` → `valideurName` (et, pour le journal, `referentId` → `valideurId`,
         `referentRole` → `valideurRole` : le filtre `referentId` de l'adresse, public, ne change pas) ;
@@ -3360,7 +3362,7 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       « Suivant » (86 × 40 px, 14 px, graisse 500, pilule, `rgb(47, 74, 53)`) et « Enregistrer » (136 × 40 px) de la
       fenêtre d'accueil : seul l'anneau de focus change, comme annoncé ; trois dossiers (`<h2>` 14 px, graisse 500, 12 px de
       marge, 20 px de haut, `rgb(15, 21, 17)`, identiques aux `<h5>`) ; panneau d'écusson, 12 cartes et anneaux
-      d'avatar à `rgb(250, 246, 234)` ; « 5 Autres encadrants » (même nombre) ; `/referent/suivi` de l'admin identique ;
+      d'avatar à `rgb(250, 246, 234)` ; « 5 Autres encadrants » (même nombre ; libellé changé depuis, voir « Libellé ») ; `/referent/suivi` de l'admin identique ;
       menu « Étapes suivies » de l'encadrant (Branche Petits Flambeaux, Animation, Communication) égal à ses
       assignations ; fenêtre d'un fil de discussion avec « Valider la réalisation » (non cliqué) ; pages du chef
       (`/`, `/progression`, `/formation`, `/profil`) et `/commission/suivi` s'ouvrent sans erreur. **Écarts** : aucun,
@@ -3394,12 +3396,35 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
       5 tests d'intégration (1362 au départ) ; `next build` OK.
 
       **Règles de guide.** *Écrites* (décidées le 02 et le 07/12/2026) : (a) §5 « Tests », (b) §3.2 « Pas de valeur
-      magique », (c) §4, §6 et « Exceptions déclarées ». *Soumises au mainteneur avec la passe de regroupement* : les cinq
-      règles proposées par la 7c et la 7d (voir leurs notes), plus trois que la relecture de la 7e propose : lire une valeur
-      du navigateur (`matchMedia`) par `useSyncExternalStore`, `getServerSnapshot` égal à la valeur du premier rendu
-      (§5 « Effets », modèle `GrilleEcussons`) ; une règle `no-restricted-syntax` liste ses limites connues (§6, fait pour
-      la règle de validation) ; une fonction qui change un état et renvoie une valeur prend un verbe d'action, jamais
-      `get…` (§3.2). **Décisions demandées** : voir le compte rendu de la session.
+      magique », (c) §4, §6 et « Exceptions déclarées ».
+
+      **Passe de regroupement du guide, appliquée le 13/12/2026** (décisions du mainteneur, liste montrée avant). Les
+      numéros de § ne changent pas (ESLint et `relecteur-qualite` les citent). *Fusions* : §1 deux puces sur la doc, §2
+      « on écrit une fois » dans « une règle = un seul endroit » et « le moins de code » dans « simple avant malin », §3.1
+      (tableau de six types en liste, « le pourquoi » dans la règle), §3.2 (intention et portée, mots vides et
+      `isPending`), Server Component par défaut (§3.4 → §5), mécanisme `useTransition` (§5 → §3.5), « toutes les pages se
+      ressemblent » (§4 → §5 « Pages »), checklist du §3.8 de 23 à 16 cases (un mot-clé gardé par case d'origine).
+      *Suppressions* : seuils du §3.4 (ils vivent au §6), répétitions de §4 et §5 (`revalidatePath`, « fait échouer le
+      build », ordre d'une Server Action), récits (« constaté en zone 5 », « exemple retiré »). *Déplacement* : le tableau
+      des exceptions déclarées passe dans `docs/exceptions-outillage.md` (le guide §6 garde la règle et le renvoi) ; le
+      tableau « Écarts connus » **reste** dans le guide (décision du mainteneur : il doit être lu à chaque session).
+      *Huit règles proposées*, fondues dans des règles existantes, une ligne chacune, aucune section nouvelle :
+      `default…` / `cle…` et verbe d'action en face de `get…` (§3.2) ; filtre, tri et pagination en fonctions pures
+      (§3.3) ; logique pure d'un écran à côté de lui (ligne « Calcul pur » du §4) ; adresses de menu en constantes de
+      `config/navigation.ts` (ligne « Constante de navigation » du §4) ; `useSyncExternalStore` pour `matchMedia` (§5
+      « Effets ») ; un test de composant essaie au moins deux valeurs de prop (§5 « Tests ») ; une règle
+      `no-restricted-syntax` liste ses limites (§6). *Ajouts du plan* : trois lignes de référence au §1 (`prevenir`,
+      `dossier.service`, `regles-eslint.test.ts`), le renvoi à `GLOSSARY.md` au §3.2, et une ligne d'écart connu (la
+      règle « annulable » recopiée côté client, §3.4).
+      **Taille** : 49 477 octets avant la passe, 47 801 après (47 534 au début de la 7e). **Le gain est bien plus faible
+      que les 15 à 22 % annoncés** : l'essentiel du guide est des règles denses, que la consigne « aucune règle perdue »
+      interdit de réduire ; seuls la checklist (−1,4 Ko) et les exceptions déplacées (−3,3 Ko) pèsent, et les huit règles,
+      les trois lignes de référence et l'écart ajoutent environ 3 Ko.
+      **Une règle citée par le mainteneur n'a jamais été dans le guide** : « un bug se corrige d'abord par un test qui
+      échoue » n'existe qu'ici, règle 2 du plan (au guide, ni avant ni après la passe).
+      **Décisions du mainteneur, 13/12/2026** : libellé « Commission, Coordination et admins » ; les six boutons de
+      HeroUI, le `<h1>` de `RevisionClient` et la règle « annulable » côté client restent, propriétaire « à décider »,
+      après la mise en ligne (guide §1).
 - [ ] Zone 7 terminée (les cinq sous-zones cochées, passe manuelle de chacune faite)
 
 ---
