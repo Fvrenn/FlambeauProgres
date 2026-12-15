@@ -695,8 +695,9 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
           un clic sélectionne l'étape (l'écusson sélectionné est marqué) et affiche ses objectifs.
     - [ ] Sous 768 px : une seule bande qui défile à l'horizontale, sans flèches ni points.
   - [ ] **Fenêtre d'un objectif du chef (`JustificationModal`)** — **A** sur `/`, étape « Cuisine » puis « Branche Petits
-        Flambeaux » ; lien profond depuis une notification. **Ne pas soumettre** : un envoi écrit en base et part par
-        courriel (`SMTP_HOST` est défini en développement).
+        Flambeaux » ; lien profond depuis une notification. **Ne pas soumettre** : un envoi écrit en base et crée les
+        notifications des évaluateurs. **En local, `SMTP_HOST` est vide dans `.env` : aucun courriel ne part** (vérifié le
+        13/12/2026) ; en ligne, cela dépend de la configuration du serveur.
     - [ ] **Réalisation sans justification** (Cuisine, « H9b ») : en-tête (code dans un cercle + description), consigne,
           champ « Description de ta réalisation » (compteur « 0 caractères »), zone « Fichier de preuve * », boutons
           « Fermer » et « Soumettre au référent » **désactivé** tant qu'il manque le texte (si requis) ou le fichier.
@@ -1012,8 +1013,29 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
       les journaux du serveur qu'aucune ligne « Notification impossible (…) » n'apparaît en usage normal,
       et qu'un message du chef n'est jamais posté deux fois après un « Erreur serveur ».
 - [ ] **Emails** : les emails de notification partent si `SMTP_HOST` et `EMAIL_FROM` sont
-      configurés, et leur absence ne casse rien.
+      configurés, et leur absence ne casse rien. **En local, `SMTP_HOST` est vide : aucun email ne part**, la case se
+      vérifie en ligne.
 - [ ] **Fichiers** : un fichier téléversé reste accessible après redémarrage (volume monté sur
       `/app/uploads`).
 - [ ] **Synchronisation plateforme** : la progression déclarée dans l'app remonte sur le profil
       WordPress, et inversement (`docs/sync-progression-plateforme.md`).
+- [ ] **Revue finale (15/12/2026) — corrections de la phase 3, à constater à la main** (chacune a été prouvée par un test, ou
+      rejouée à l'écran avec Playwright en bloquant ou en falsifiant la réponse du serveur ; le jugement reste le tien) :
+  - [ ] **« Annuler » n'envoie rien** (trouvé en rejeu, ancien défaut) : dans une fenêtre à formulaire (`FormModal` :
+        « Modifier l'Étape », « Remise d'écussons », utilisateurs, formations, objectifs), modifier un champ puis cliquer
+        « Annuler » **ferme sans enregistrer**. Avant, le bouton était un bouton d'envoi : la mise à jour partait. Les boutons
+        « Enregistrer » / « Mettre à jour » / « Marquer … comme remis » envoient toujours.
+  - [ ] **Remise d'écussons** (M4) : taper un nom, fermer par « Annuler » (ou Échap), rouvrir : le nom, la date et le mode sont
+        remis à zéro (la remise précédente ne reste pas pré-remplie).
+  - [ ] **Valider une justification (M1, serveur)** : un évaluateur ne peut plus valider une justification que le chef a retirée
+        (`BROUILLON`) ni repasser en « validée » une compétence auto-validée de l'Étape 2 ; il n'écrit plus dans le fil d'une
+        justification retirée. Message : « Cette réalisation n'est pas soumise » (ou « Cette compétence … »). Cas de l'écran : le
+        chef retire sa soumission pendant que le référent a le fil ouvert, le référent clique « Valider » : il lit ce message.
+        Valider une justification en attente (soumise ou « précision demandée ») marche comme avant.
+  - [ ] **Appel d'action rejeté (M2)** : si le réseau coupe pendant « Valider l'étape », « Enregistrer l'écusson » ou une
+        case d'assignation, l'écran affiche la page « Une erreur est survenue » avec « Réessayer », au lieu d'un bouton qui
+        tourne indéfiniment ou d'une case cochée à tort (essayer : onglet Réseau des outils du navigateur, « Hors connexion »). Dans la fenêtre des assignations, **pendant un appel toutes les cases se grisent** (avant : seule la case touchée) et un clic sur un autre référent est ignoré le temps de la réponse.
+  - [ ] **« Passer » l'accueil (M3)** : si l'enregistrement échoue (base arrêtée), la fenêtre reste ouverte et affiche
+        l'erreur ; avant, elle se fermait et l'accueil revenait à la connexion suivante.
+  - [ ] **Panne de WordPress (M7)** : les journaux du serveur portent « Lecture de la session WordPress impossible… » quand la
+        plateforme ne répond pas ; la personne est renvoyée vers la connexion comme avant.

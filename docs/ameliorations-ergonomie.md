@@ -18,6 +18,9 @@ corriger, décidé le 10/12/2026**) :
 - [ ] **D6. La pagination de « En attente » n'a pas l'aspect vert des autres tableaux**
 - [ ] **D7. Erreur d'hydratation sur « À remettre » pour qui gère les remises**
 
+Et, en fin de document, la section « Après la mise en ligne — constats de la revue finale » (M8 à M20, deux fonctions à
+découper, règles de guide proposées, décidé le 15/12/2026).
+
 ---
 
 ## 1. Le brouillon d'une réalisation retirée ne montre pas l'ancienne pièce jointe
@@ -239,3 +242,100 @@ différente sur le serveur et dans le navigateur.
 directement `/commission/suivi?onglet=a-remettre` avec F ou E… ».
 
 **Où.** `src/components/suivi/ARemettre.tsx` (`selectionMode`), la version de `@heroui/react` du `package.json`.
+
+---
+
+## Après la mise en ligne — constats de la revue finale (15/12/2026)
+
+Relevés par `relecteur-qualite` sur tout `src/` à la phase 3 (voir `docs/refacto-qualite.md` §5, qui garde les numéros M1
+à M20). **Décidé le 15/12/2026** : M1 à M7 sont corrigés **avant** la mise en ligne (ils sont dans les commits de la phase 3) ;
+**M8 à M20 et les règles proposées ci-dessous se font après**. Aucun n'est un constat de régression : ceux que les relecteurs
+ont comparés à `main` y existaient déjà. Quand on en traite un : écrire d'abord le test quand le code est testable, retourner
+la case de `docs/fonctionnalites.md` concernée, et le retirer d'ici.
+
+### Constats à traiter
+
+- [ ] **M8. `useMemo` autour d'un filtre et d'un tri** — `components/analyse/ClassementGroupes.tsx:25` (guide §3.3 et §5, le
+      React Compiler est désactivé). Retirer le `useMemo` change l'identité de `data` à chaque rendu et peut relancer
+      l'animation du graphique : **à vérifier à l'écran**. Même remarque, sans raison écrite, pour les trois `useMemo` de
+      `ClassementChart`, le `useCallback` de `FiltresBar` et le `useMemo` de `ProgressionPlateforme`.
+- [ ] **M9. Le sélecteur à boutons existe en trois copies** — `ClassementGroupes.tsx`, `FiltresBar.tsx` et
+      `ui/filtre-segmente.tsx`. Donner à `FiltreSegmente` un `aria-label` et l'utiliser dans les deux autres ; le rendu change
+      un peu (`flex-wrap` et `w-fit` ne sont pas dans l'ancien `FiltresBar`).
+- [ ] **M10. Trois contrôles sans nom accessible dans `MessageComposer`** — « joindre » et « envoyer » (boutons icône) et le
+      champ de message : `aria-label`. Inscrit au guide §1 (contrôles icône).
+- [ ] **M11. Quatre champs de recherche sans `label`** — `JournalTable`, `ARemettre`, `EnAttente`, `AdminDataTable` (même bloc
+      écrit quatre fois) : un composant `ChampRecherche` dans `components/ui` avec `aria-label` obligatoire. Inscrit au guide §1.
+- [ ] **M12. Le schéma du serveur est plus lâche que celui du client** — `admin/_actions/etape.actions.ts:19-20` et
+      `schemas.ts:9` acceptent une description vide et un `ordre` quelconque ; le client exige une description et `ordre >= 1`,
+      mais n'a aucun `max` (un dépassement donne « Données invalides » sans message sur le champ). Faire dériver le schéma du
+      client de celui du serveur (`.extend` / `.pick`) ou un test qui compare les contraintes. Aucune faille (admin seulement).
+- [ ] **M13. `profil/page.tsx` passe tout `ouvrirSession()` à un composant client** qui n'en affiche que le nom, l'image,
+      l'adresse, le rôle et le groupe (guide §4). C'est la liste blanche `sessionDe` et les données de la personne elle-même :
+      aucune fuite, mais à resserrer par un `Pick`. `ProfilUser` re-déclare `role?` (d'où le repli `?? "CHEF"` et les `user?.`).
+- [ ] **M14. `JustificationModal.handleSubmit` recopie la règle de `peutSoumettre`** — `texteRequis` seul au lieu de
+      `texteObligatoire`, `"REALISATION"` en chaîne brute, retour en brouillon retapé à la main (lignes 64 et 77-84). Le bouton
+      est de toute façon désactivé par `peutSoumettre` : retirer les deux gardes du gestionnaire et extraire une fonction pure
+      `justificationApresAnnulation()` dans `lib/justification.ts`.
+- [ ] **M15. Couleurs hexadécimales écrites à la main** — `(dashboard)/formation/ClientPage.tsx` (`#2f4a35`, `#4d634f` avec des
+      `onMouseEnter`, seule raison de son `"use client"`), `admin/formations/ClientPage.tsx` (beiges), `signaler-un-bug/ClientPage.tsx`
+      (`#E06511` ×5). Les tokens `bg-nav-active` / `hover:bg-nav-hover` existent ; ajouter des tokens pour l'orange et les beiges.
+- [ ] **M16. Adresses de menu retapées dans `lib/`** — `lib/navigation-par-role.ts` (`"/commission/evaluations"`…) et
+      `lib/espaces-suivi.ts` : des constantes `ROUTE_…` dans `config/navigation.ts` (guide §4). Inscrit au guide §1.
+- [ ] **M17. « Sans groupe, en dernier » écrit deux fois** — `lib/groupes.ts` (`SANS_GROUPE = "__sans-groupe"`) et
+      `lib/suivi.ts` (`SANS_GROUPE = "Sans groupe"`) : deux constantes de même nom, deux tris. Un seul module.
+- [ ] **M18. « Quel espace ouvre la discussion d'une étape » décidé à trois endroits** — `lib/suivi.ts:187`, `lib/links.ts:23`,
+      `JournalTable.tsx:218` (deux critères : le type, le niveau) : une fonction `espaceQuiOuvre` dans `lib/espaces-suivi.ts`.
+- [ ] **M19. `clickable()` fabrique des `div` cliquables qui contiennent un contrôle** — `NotificationPanel.tsx:123` (un `Button`
+      dans un `li role="button"`) et `AssignationModal.tsx:117` (une `Checkbox` dans un `div role="button"`) : un vrai `<button>`
+      ou un `ListboxItem`, puis supprimer l'helper. Inscrit au guide §1.
+- [ ] **M20. Deux copies côté navigateur de la règle « annulable » et de « a un fil »** — `DiscussionThread.tsx:60-64`
+      (`peutRetirer`, comme `peutAnnulerCompetence`) et `CarteObjectifRevise.tsx:29` (`aUnFil` sans le cas `BROUILLON`, alors que
+      `lib/saisie-justification.ts` l'exclut) : renvoyer le booléen calculé côté serveur. Inscrit au guide §1.
+
+### Découper `useDiscussionThread` et le `GET` d'un fichier joint
+
+Le seuil de longueur de fonction (30 lignes) couvre depuis le 15/12/2026 les hooks de `components/` et les Route Handlers.
+**Deux fonctions le dépassent et sont à découper après la mise en ligne** (décision du mainteneur, inscrites au guide §1) :
+`useDiscussionThread` (`components/discussion/useDiscussionThread.ts`, 172 lignes, dont l'effet de rechargement de 61 lignes)
+et le `GET` de `app/api/files/[id]/route.ts` (61 lignes). Pour le `GET`, compléter d'abord les tests de chaque réponse
+(401, 404 fichier absent, 403 droit refusé, 404 lecture impossible, 200 avec ses en-têtes) : seul le refus sans session en a un.
+
+### Règles de guide proposées, pas encore écrites
+
+Les règles liées à M1–M7 sont déjà dans le guide (statut de départ d'une écriture, un test de refus par fichier d'actions, la
+panne de l'authentification qui se journalise). Restent à décider :
+
+- le schéma du client dérive du schéma du serveur (`.extend` / `.pick`), ou un test compare les contraintes (M12) ;
+- un message de refus ou d'erreur d'une action est une constante de `lib/` (`MESSAGE_NON_AUTORISE`, `MESSAGE_DONNEES_INVALIDES`,
+  `MESSAGE_ERREUR_SERVEUR` : plus de soixante occurrences, et « Non autorisé » / « Non authentifié » pour le même refus) ;
+- une action lit la session **dans** le `try` et relance les redirections de `ouvrirSession` (`unstable_rethrow`,
+  `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/unstable_rethrow.md`) : `notification.actions.ts` la lit hors
+  du `try` ;
+- « tout utilisateur connecté » s'écrit d'une seule façon (`ROLES_CONNECTES` dans `lib/roles.ts`, ou `ouvrirSession()`) ;
+- deux règles qu'un outil peut vérifier (§6) : un `no-restricted-syntax` sur les chaînes d'enum retapées (`=== "APP"`,
+  `type: "ETAPE3"`, `z.enum([...])`) et sur les couleurs `[#xxxxxx]` des `className` ;
+- chaque `page.tsx` exporte `metadata` (avec un test qui lit les sources, sur le modèle de `app/balise-main.test.ts`), ou la règle
+  du §5 « Textes » est retirée : seules `profil`, `signaler-un-bug` et `non-membre` en ont une ;
+- un composant serveur asynchrone qui charge ses données par un service peut vivre dans `components/<domaine>/` s'il est monté
+  par au moins deux pages, chacune gardant son `exigerRole` (`SuiviValidations`, `AnalyseValidations`, `DossierEtape3`) ;
+- un élément cliquable qui n'est pas un `<button>` passe par `clickable()` et ne contient aucun contrôle (M19) ;
+- marquer « lu » à l'ouverture d'une fenêtre : dans le gestionnaire du clic, ou `ReferentValidationModal` est un second modèle
+  admis (guide §5, « Effets »).
+
+### Autres constats (MINEUR), par thème
+
+Chaînes d'enum retapées (`"APP"`, `"JALON"`, `"ETAPE3"`, `z.enum([...])` au lieu de `z.nativeEnum(TypeObjectif)`) ·
+`ouvrirSession()` appelée hors du `try` dans `notification.actions.ts` · `tls: { rejectUnauthorized: false }` de
+`email.service.ts` sans raison écrite dans `docs/` · langue mélangée dans un fichier (`thread` / `fil`, `isAssigned` /
+`estAssigne`, `appliquerSiLu` / `refresh`) · `export const metadata` absent de presque toutes les pages · exports que Knip ne
+voit pas (`stockerPieceJointe`, `getChefsAValider`, membres statiques lus seulement par un test) · `type: string` au lieu de
+`TypeEtape` dans `lib/parcours.ts` · textes en anglais (`"Close menu"`, `"Open menu"`, `aria-label="Admin Data Table"`,
+`aria-label="Etape Options"`, « Total … items ») · `ProfilForm` : espace manquant avant le lien « Modifier sur WordPress »
+(rendu « WordPress.Modifier ») · `createEtape` annonce un échec alors que l'étape existe quand seule l'icône échoue ·
+`progression/page.tsx` sans `EtatVide` pour une liste vide · `lib/color.ts` et `lib/csv.ts` sans test propre · fichiers
+`contentAction.tsx` et `tabsContentAction.tsx` en `camelCase` (dossiers `_component` et `tabs_content_action`) · deux
+constantes pour la frontière du niveau 3 (`NIVEAU_ETAPE_3`, `NIVEAU_PROFILS`) · `WORDPRESS_URL` lue de deux façons ·
+`24 * 60 * 60 * 1000` écrit trois fois · couleurs de teinte de `badge.tsx` et `button.tsx` en hexadécimal alors que les tokens
+existent · `useDiscussionThread` : les deux lectures n'ont pas de `catch` (le spinner reste si la première lève) et deux
+messages sont écrits en ligne.

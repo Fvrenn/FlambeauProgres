@@ -3777,6 +3777,81 @@ l'étape » n'y est jamais proposé à D (« Seuls le Coordinateur National et u
       colonne `emailPlateformeEnConflit` de plus. **Rejoué sur la base locale le 13/12/2026 : « empty migration »** ;
       reste la base en ligne, à la charge de la personne qui déploie.
 
+### Rejeu du 15/12/2026 (Playwright, base locale) — rien n'est coché
+
+**Méthode.** Les trois instances (`playwright-chef`, `playwright-admin`, `playwright-encadrant`), le serveur de développement
+en HTTPS lancé pour l'occasion puis arrêté. **Avant chaque écriture** : `DATABASE_URL` vérifiée locale (le script refuse
+sinon) ; un **instantané complet** de la base (9 tables) pris avant la première écriture, avec un script de retour et un
+`retour.sql` (hors dépôt). **À la fin** : base rétablie, **aucun écart avec l'instantané** ; l'encadrant est remis en
+`COMMISSION_FORMATION` avec ses 3 assignations (jamais passé par `CHEF`). MySQL (DBngin) était arrêté au début : démarré.
+Écritures faites (toutes rétablies) : accueil du chef de test remis « à faire » ; écusson de l'étape 2e retiré ; 5
+justifications créées pour le chef sans connexion plateforme (Étape 3, « Expert Branche Petits Flambeaux », dont 4
+validées, la cinquième validée **par l'app** pour qu'elle produise ses notifications) ; adresses en conflit et provisoire
+posées sur deux comptes de départ ; rôle de l'encadrant changé six fois (`COORDINATEUR_NATIONAL`, `COMMISSION_FORMATION`,
+`REFERENT`, d'un rôle d'encadrement à l'autre) ; un message du chef sur une Étape 3 posté par l'app. **Aucune validation d'étape, aucun « Enregistrer » de
+l'accueil, aucune remise confirmée**, aucun courriel (`SMTP_HOST` vide).
+
+**Conformes** (la case, avec ce qui a été constaté) :
+
+| Ligne | Constaté |
+| --- | --- |
+| **A1** | La fenêtre s'ouvre seule sur « 1/2 · Étapes déjà obtenues » avec la phrase « Tu pourras modifier ces informations plus tard depuis ton profil. » ; pas de croix nommée ; Échap et un clic à côté ne la ferment pas ; « Suivant » mène à « 2/2 · Ton groupe » (« Retour », « Enregistrer ») ; « Passer » (pas 1) la ferme **sans rechargement** (marqueur de page conservé). |
+| **A3** | Visite de `/`, puis `/progression`, puis lien profond par le routeur (sans rechargement) : la fenêtre s'ouvre et reste ouverte, le panneau de droite montre l'étape « Expert Branche Petits Flambeaux » et le sous-onglet « Compétences », l'adresse revient à `/`. *Observation* : la grille de gauche reste sur l'onglet « Étape 2 » alors que l'étape visée est un profil d'Étape 3 (capture `.playwright-mcp/chef/rejeu-a3-lien-profond.png`) ; à juger. |
+| **B1** | Le sélecteur et l'adresse suivent chaque choix (Animation, Communication, Animation) ; les trois étapes de l'encadrant n'ont aucune ligne à afficher, donc les listes ont aussi été comparées avec **F** par navigation sans rechargement : G8 Construction, puis H8 Cuisine, puis G8 de nouveau. |
+| **B2** | Avec **F** (aucune réalisation soumise dans les étapes de l'encadrant) : le pointeur est une main, un clic sur la ligne ouvre la fenêtre de la justification. |
+| **B4** | « Animation » (étape 2e sans écusson) : icône de repli dans « Étapes suivies » ; sur `?etapeId=…` le bouton du sélecteur garde l'avatar (image de la plateforme), alors qu'il montre l'écusson (`/etapes/2f-spe_communication.svg`) pour une étape qui en a un. |
+| **B5** | Texte d'introduction, sélecteur de groupe, recherche, « Export CSV », **aucune case ni « Marquer comme remis »**. |
+| **B6** | Sur `/referent/revision?chefId=…&etapeId=…`, « Justifications à valider » est l'entrée sélectionnée du menu. |
+| **B7** | Dossier d'Étape 2 déjà validé : « Revue finale », « Dossier complet », « Cette étape est déjà validée pour ce chef », « Retour », « Compétences (7) », « Réalisations (2) », « Ouvrir la discussion » ×2, pas de bouton « Valider l'étape ». *Non rejoué* : « Valider l'étape » sur un dossier d'Étape 2 complet non validé (aucun n'existe ; en fabriquer un demandait un second montage). |
+| **D1** | Un vrai message du chef posté par l'app sur une Étape 3 : notification « Nouveau message du chef … a répondu pour "E1" » ; le clic mène à `/commission/evaluations?justification=…` avec le fil ouvert. |
+| **E1** | Avec un dossier d'Étape 3 complet : « Validations 1 » dans la barre latérale, une ligne dans la liste, aussi après un clic depuis « Suivi » (stable 3 s plus tard). **À 929 px de large la barre latérale est compacte et masque les compteurs** (`sidebar.tsx` : pas de pastille en mode compact) : rejoué à 1280 px. |
+| **E3** | Deux sections « Par étape » (7 lignes) et « Détail » (15 + 5 lignes, deux pages) ; un clic sur une ligne de « Par étape » réduit le détail (15 → 1) et fait apparaître « Toutes les étapes », un second clic rend tout ; les quatre filtres de statut et la recherche (« Rien ne correspond ») réduisent le détail ; la flèche de fin de ligne ouvre la discussion dans l'espace du lecteur. |
+| **E4** | Cocher une ligne active « Marquer comme remis (1) » ; la recherche ne vide pas la sélection ; changer de groupe la vide ; « Marquer comme remis » ouvre « Remise d'écussons » (fermée par Échap, **jamais confirmée**) ; l'erreur d'hydratation connue (`ameliorations-ergonomie.md`, D7) s'écrit au chargement direct de `?onglet=a-remettre`. |
+| **E5** | Dossier d'Étape 3 complet : « Revue finale », « Dossier complet », barre « Validez l'étape pour notifier le chef. », « Valider l'étape ». |
+| **F1** | **F** voit les deux encadrés avec les adresses et les liens ; **E** voit les noms, aucune adresse, aucun lien, et un menu réduit à « Tableau de bord » ; **D** voit les adresses et les liens comme **F** (la Commission est dans `ROLES_GESTION_ADMIN`) : cohérent avec la case, qui ne restreint que le coordinateur. |
+
+**Partiellement rejouées** : **E2** : le clic sur « Dossier prêt à valider » (notification produite par l'app) ouvre le dossier
+de la Coordination ; « Validé par X » demande la validation définitive : non rejoué. **F2** : « Adresse en attente de
+vérification » remplace l'adresse dans `/admin/users` (liste), dans le dossier du chef et dans la liste du tableau de bord
+référent ; les assignations n'ont pas de ligne pour ce compte (c'est un chef), le CSV des écussons n'a pas de ligne pour lui,
+la fiche (fenêtre) n'a pas été ouverte. **F3** : titre « Revue finale », pastille, barre, fenêtre « Confirmation de la
+validation » (« Cette action est définitive… »), « Annuler » ne fait aucun appel au serveur ; **« Confirmer » n'a pas été cliqué**.
+**X3** : relevés pour ton jugement : (a) cliquer l'entrée déjà sélectionnée du menu ne fait pas disparaître sa surbrillance
+(fond `rgb(47, 74, 53)` avant et après) ; (b) la pastille de compteur « Validations 1 » : fond jaune-orangé à 20 %
+(`oklab(0.81 0.04 0.17 / 0.2)`), texte `rgb(166, 115, 0)`, 21 × 24 px ; (c) « Page introuvable » : chiffre 60 px graisse 700 en
+`rgb(178, 170, 217)`, titre 24 px graisse 600, bouton `rgb(252, 194, 38)` 213 × 40 px ; « Non-membre » : titre 24 px, texte
+16 px, bouton `rgb(252, 194, 38)` 146 × 40 px, un seul `<main>` ; (d) **six essais** de « Profil » juste après l'ouverture du
+menu : six fois `/profil` s'ouvre (non reproduit).
+
+**Droits par rôle** (priorité du plan, hors §4) : `CHEF` (9 adresses interdites), `REFERENT`, `COORDINATEUR_NATIONAL` et
+`COMMISSION_FORMATION` (9 adresses chacun) : chaque adresse interdite renvoie vers `/`, chaque adresse permise s'ouvre ;
+**F** ouvre tout. Aucun écart.
+
+**Écarts constatés au rejeu** (tous corrigés, voir le §5) : (1) **« Annuler » d'une fenêtre à formulaire envoyait le
+formulaire** (attendu : fermer sans rien enregistrer ; constaté : dans « Modifier l'Étape », un champ modifié puis « Annuler »
+fait partir la mise à jour, vérifié en bloquant les appels serveur ; dans « Remise d'écussons », mes deux clics sur « Annuler »
+ont **créé deux remises**, supprimées au retour de la base) ; (2) trois boutons figés si l'appel d'action est rejeté
+(`ValidationFinaleButton`, `PanneauEcusson`, `AssignationModal`) ; (3) « Passer » l'accueil se ferme malgré un échec ;
+(4) la fenêtre « Remise d'écussons » garde le nom précédent. Pas de capture pour (1) à (4) : la preuve est la requête
+interceptée, la ligne en base, ou la réponse du serveur falsifiée.
+
+**Restent à ta main (✋ et 📱), liste exacte** :
+
+| Ligne | Pourquoi |
+| --- | --- |
+| **A2** | « Enregistrer » de l'accueil écrit sur le profil réel de la plateforme ; terminer l'accueil avec des étapes déclarées et voir `/progression` et `/profil` à jour sans recharger. |
+| **A4** | « Précédent » sur un vrai téléphone, sur la version en ligne. |
+| **B3** | Référent sans aucune assignation : retirer les 3 assignations de l'encadrant puis les remettre ; non fait sans ton accord explicite. |
+| **E2 (« Validé par X »)** et **F3 (« Confirmer »)** | La validation d'une étape est définitive, notifie le chef, et peut repartir vers la plateforme réelle (`WpProgressionService.synchroniserSiNecessaire`). |
+| **X1** | Arrêter MySQL pour voir « Une erreur est survenue » / « Réessayer » en plein écran. |
+| **X2** | « Déconnexion » invalide la connexion capturée. |
+| **X3** | Le jugement visuel des relevés ci-dessus (et de la comparaison avec l'ancien code). |
+| **X4**, **X5** | Un quatrième compte de la plateforme ; le courriel (et `SMTP_HOST` est vide en local). |
+| **X6**, **X7** | Le courriel d'étape validée ; les migrations sur la base en ligne. |
+
+*Rejouables par moi avec un montage de plus, non faits* : **F2** (CSV des écussons et fiche d'un compte provisoire) et **B7**
+(« Valider l'étape » sur un dossier d'Étape 2 complet).
+
 **Correspondance avec l'ancienne liste (19 cases → 27 lignes).** Zone 5 : accueil → A1, A2 ; « Validations » → E1 ; menu
 et lien profond → B1, A3. Zone 4 → A4. Zone 3 bis → D1, E2, X6. Zone 6 : rattachement → X4 ; adresse provisoire → F2, X5 ;
 alertes → F1 ; migrations → X7. Zone 7c : case C → B3 ; étape sans écusson → B4 ; `/referent/revision` → B6 ; erreur en plein
@@ -3790,9 +3865,10 @@ visuel de X3.
 
 ## 5. Phase 3 — revue finale (13/12/2026)
 
-- [x] **Phase 3 faite** (les sept étapes de `docs/prompts-refacto.md`) ; **aucun fichier de `src/` n'est modifié** : les
-      constats ci-dessous relèvent de la règle 1 (« on ne corrige que les bugs listés ») et attendent la décision du
-      mainteneur. Reste la passe manuelle du §4, puis la mise en ligne. Rien n'est mergé.
+- [x] **Phase 3 faite** (les sept étapes de `docs/prompts-refacto.md`). Le 13/12/2026 aucun fichier de `src/` n'était modifié : les
+      constats attendaient la décision du mainteneur. **Le 15/12/2026 il a décidé** : M1 à M7 sont corrigés (voir « Suite du
+      15/12/2026 »), M8 à M20 sont dans `docs/ameliorations-ergonomie.md`. Reste la passe manuelle du §4 (cases ✋ et 📱), puis la
+      mise en ligne. Rien n'est mergé.
 
 ✅ Fait — **Quoi.** `npm run check` vert ; aucun avertissement non justifié ; revue de tout `src/` par `relecteur-qualite` ;
 comparaison des pages ; section « Après » dans `docs/audit-qualite.md` (§8) ; guide à jour ; §4 regroupé par compte et par
@@ -3874,11 +3950,81 @@ client dérive du schéma serveur ; (5) un message de refus d'action est une con
 vérifiables par un outil : `no-restricted-syntax` sur les chaînes d'enum retapées et sur les couleurs `[#xxxxxx]` ;
 (7) chaque `page.tsx` exporte `metadata` (avec un test qui lit les sources) ou la règle est retirée.
 
-**Écarts d'outillage relevés, non modifiés.** (a) `max-lines-per-function` ne couvre ni un `.ts` de `components/` ni un Route
-Handler : `useDiscussionThread` (172 lignes, la plus longue fonction hors chemise) et le `GET` de `api/files/[id]` (61) n'ont
-aucun seuil ; guide §6, « Limite connue ». (b) Quatorze entrées sans effet dans `globalIgnores` (voir plus haut). (c) `.env`
-local : `SMTP_HOST` est **vide** (aucun courriel ne part en développement), alors que `fonctionnalites.md` et
-`tests-navigateur.md` disent qu'il est défini ; à reconfirmer avant de rejouer une case qui écrit. (d) Le §3 de ce plan
-décide d'activer le React Compiler **après** le refacto : il ne l'est pas, et deux composants que `watch()` empêche de
-compiler (`ObjectifModal`, `FormationModal` ; `UserModal`, le troisième de la phase 0, ne l'est plus) restent à revoir à ce
-moment-là.
+**Écarts d'outillage relevés.** (a) Le seuil de longueur de fonction ne couvrait ni un `.ts` de `components/` ni un Route
+Handler, (b) quatorze entrées de `globalIgnores` n'avaient aucun effet, (c) `SMTP_HOST` est **vide** dans le `.env` local
+(aucun courriel ne part en développement) alors que `fonctionnalites.md` le disait défini : **les trois sont traités le
+15/12/2026** (voir « Suite du 15/12/2026 »). (d) Le §3 de ce plan décide d'activer le React Compiler **après** le refacto : il
+ne l'est pas, et deux composants que `watch()` empêche de compiler (`ObjectifModal`, `FormationModal` ; `UserModal`, le
+troisième de la phase 0, ne l'est plus) restent à revoir à ce moment-là.
+
+### Suite du 15/12/2026 — décisions du mainteneur appliquées
+
+Décisions reçues le 15/12/2026 : corriger M1 à M7 avant la mise en ligne (un test qui échoue d'abord), ranger M8 à M20 dans
+`docs/ameliorations-ergonomie.md`, retirer les quatorze `globalIgnores` sans effet, étendre le seuil de longueur de
+fonction, n'écrire au guide que les règles liées à M1–M7, corriger la phrase sur `SMTP_HOST`, puis rejouer les cases 🟢 et 🟡
+(accord d'écrire dans la base locale à trois conditions : base locale vérifiée, retour à l'état initial préparé avant,
+tout rétabli à la fin). **Tout est fait** ; le rejeu est au §4.
+
+**M1 à M7, chacun prouvé avant d'être corrigé.**
+
+- **M1** (le serveur ne vérifie pas le statut de départ). Quatre tests rouges d'abord : valider une justification `BROUILLON`,
+  valider une `AUTO_VALIDEE`, repasser en `VALIDEE` une compétence auto-validée de l'Étape 2, message d'évaluateur sur un
+  `BROUILLON` (qui le repassait en `DEMANDE_PRECISION`). Correction : `lib/statut-de-depart.ts` (`refusDeStatutDeDepart`,
+  `messageDejaValidee`, `messageNonSoumise`, + `.test.ts`) appelé par `validerJustification` et par `refusDEcriture` ;
+  le chef propriétaire écrit toujours dans son fil. **Interprétation à confirmer** : « qui n'est pas `SOUMISE` » est lu
+  « qui n'est pas **en attente** » (`STATUTS_EN_ATTENTE` : `SOUMISE` et `DEMANDE_PRECISION`) ; un évaluateur peut donc
+  toujours valider une justification où il a demandé une précision (comportement d'avant, conservé).
+- **M2** (trois boutons figés si l'appel d'action est rejeté). Pas de jsdom (règle 9) : rouge **à l'écran**, en bloquant
+  l'appel serveur (`ValidationFinaleButton` : bouton en `data-loading` et désactivé ; `PanneauEcusson` : « Enregistrement... »
+  sans fin ; `AssignationModal` : case cochée à tort, ni retour ni message). Correction par `useTransition`, comme
+  `ProgressionPlateforme` ; vert : l'appel rejeté mène à la page « Une erreur est survenue » avec « Réessayer » (React 19 remonte
+  l'erreur d'une action asynchrone à la frontière d'erreur) ; un refus du serveur (réponse falsifiée) annule la case et affiche
+  le message dans la fenêtre.
+- **M3** (`passer()` ignore l'échec). Rouge à l'écran avec une réponse `{ success: false }` synthétique (la fenêtre se ferme,
+  rien n'est dit) ; vert : elle reste ouverte et affiche « Erreur serveur ».
+- **M4** (modale de remise pré-remplie). Rouge à l'écran (le nom précédent revient) ; correction `useOuvertureModal` et
+  `key={modale.cle}` dans `ARemettre` ; vert : champs remis à zéro.
+- **M5** (six fichiers d'actions sans test). `etape`, `suivi/remise`, `profil/accueil`, `profil/progression`,
+  `notification`, `dashboard/justification` : rôle refusé (par rôle), session absente, données invalides, ni service ni
+  revalidation en cas de refus, identifiant de la session passé au service, panne du service. Ils passent tout de suite
+  (le code était juste, il n'était pas verrouillé) : **mutation vérifiée** sur quatre gardes (rôle de `validerEtape2`,
+  `ROLES_GESTION_REMISES`, `markAllAsRead`, `chefId` de l'annulation), chacune fait échouer le test.
+- **M6** (refus sans motif). `MESSAGE_DOSSIER_INACCESSIBLE`, `MESSAGE_GROUPE_INCONNU`, `MESSAGE_TEXTE_OBLIGATOIRE` et
+  `MESSAGE_COMPETENCE_A_DECRIRE` exportés et comparés ; deux tests ajoutés (texte obligatoire vide, compétence d'Étape 3
+  vide), rouges tant que les constantes n'étaient pas exportées.
+- **M7** (panne de WordPress prise pour une session absente). Deux tests rouges (exception, réponse ≥ 500) ; `lireSessionWp`
+  journalise puis répond « anonyme » ; un troisième garde le silence pour une session simplement absente ou expirée.
+
+**Trouvé en rejeu, hors liste, corrigé : « Annuler » envoyait le formulaire.** Le `Button` partagé n'avait pas de `type` : dans
+le seul `<form>` de l'app (`FormModal`), « Annuler » était un bouton d'envoi. Dans « Modifier l'Étape », modifier un champ puis
+« Annuler » faisait partir la mise à jour (constaté en bloquant les appels serveur) ; dans « Remise d'écussons », mes deux clics
+sur « Annuler » ont créé deux remises. **Présent sur `main`.** Test rouge d'abord (`button.test.ts`), puis `type="button"` par
+défaut ; rejoué à l'écran : « Annuler » ne fait aucun appel, « Mettre à jour » en fait un. C'est un commit à part, pour qu'il se
+retire d'un geste si tu n'en veux pas.
+
+**Outillage et docs.** (1) Les quatorze `globalIgnores` sans effet sont **retirés** d'`eslint.config.mjs` (ESLint rend les
+mêmes 17 avertissements) et leur ligne de `docs/exceptions-outillage.md`. (2) `max-lines-per-function` couvre maintenant
+`src/app/**/route.ts` et `src/components/**/*.ts` : **trois avertissements nouveaux**, `useDiscussionThread` (172 lignes) et
+son effet de rechargement (61), et le `GET` de `api/files/[id]/route.ts` (61) ; inscrits au guide §1, « à découper après la mise
+en ligne » (le `GET` d'abord avec un test par réponse). (3) Guide : trois règles fusionnées dans des puces existantes (§3.5
+la panne de session, §5 « Tests » un test par fichier d'actions et le statut de départ d'une écriture) ; les autres règles
+sont dans `docs/ameliorations-ergonomie.md`. (4) `fonctionnalites.md` et `tests-navigateur.md` disent que `SMTP_HOST` est vide en
+local. (5) M8 à M20, les deux fonctions à découper et les règles proposées : `docs/ameliorations-ergonomie.md`, section « Après
+la mise en ligne ». (6) `fonctionnalites.md` §6 : un bloc « Revue finale » de cases à constater à la main.
+
+**Chiffres.** `npm run check` : `tsc` OK ; ESLint **0 erreur, 20 avertissements** (17 d'avant, justifiés, plus les 3 ci-dessus) ;
+Knip 0 ; Vitest **1 527 verts** (116 fichiers) **dont les 5 d'intégration** (la base locale était démarrée) ; `next build` OK,
+28 routes. 
+
+**Relecture des corrections (`relecteur-qualite`)** : aucun GRAVE, aucun trou de droits. **Deux MOYEN, traités.** (1) Rien ne verrouillait
+que le chef écrit toujours dans le fil de sa justification `BROUILLON`, ni qu'un évaluateur qui écrit sur une justification
+validée lit toujours « fil clôturé » : deux tests ajoutés, mutation vérifiée (la règle appliquée à tout le monde fait échouer le
+premier). (2) Les tests d'action ne vérifiaient que « `revalidatePath` a été appelé » : ils comparent maintenant aux écrans de
+l'écriture attendue (`test/ecrans-revalides.ts`, `verifierRevalidation`), mutation vérifiée sur deux clés. **MINEUR traités** :
+fixtures de refus remplacées par les vraies constantes (`MESSAGE_DOSSIER_INCOMPLET`, `MESSAGE_JALON_INTROUVABLE`,
+`MESSAGE_ECUSSONS_PLUS_A_REMETTRE`, `MESSAGE_REMISE_INTROUVABLE`, `MESSAGE_GROUPE_INCONNU`, `MESSAGE_RETOUR_EN_ARRIERE_REFUSE`,
+`MESSAGE_PLATEFORME_INJOIGNABLE`) ; `justification.service` appelle `messageDejaValidee` ; la ligne irréaliste « `AUTO_VALIDEE`
+d'une réalisation » est retirée ; le verrou global de `AssignationModal` (toutes les cases se grisent pendant un appel) est
+inscrit à la case de `fonctionnalites.md` ; guide §5 et §6 corrigés (les `_actions/` de l'admin n'ont qu'un test de droits, la
+limite du seuil est de nouveau nommée). Vérifié par le relecteur : aucun autre `<form>` ni `Button` ne dépend du type « submit » par
+défaut.

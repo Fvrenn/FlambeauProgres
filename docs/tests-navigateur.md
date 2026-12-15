@@ -142,6 +142,10 @@ pendant une série de tests.
 - **Base de dev uniquement, jamais la production.** Avant une série, vérifier que `DATABASE_URL` de `.env` désigne
   `localhost` ou `127.0.0.1` (les tests d'intégration refusent déjà tout autre hôte). Rejouer les cases écrit en base :
   validations, messages, suppressions, changements de rôle.
+- **En local, `SMTP_HOST` est vide dans `.env` : aucun courriel ne part** (vérifié le 13/12/2026 ; l'app le dit au
+  démarrage : « Configuration SMTP incomplète »). Rejouer une case qui « envoie un courriel » crée les notifications dans
+  l'app mais n'envoie rien : le courriel lui-même ne se constate pas en local, et une case qui le demande reste à la main
+  du mainteneur (en ligne ou avec un SMTP de test). Relire `.env` avant une série : la valeur peut changer.
 - **Jamais le compte réel d'un membre.** Les trois comptes sont des comptes de test, créés pour cet usage. Un fichier
   capturé avec un vrai compte donnerait à tout outil qui le lit la session de cette personne.
 - **Écart connu (08/12/2026) : `playwright-admin` utilise le compte réel du mainteneur**, administrateur dans l'app.

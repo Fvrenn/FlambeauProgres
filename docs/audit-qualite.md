@@ -409,8 +409,8 @@ déjà actives et servent dès maintenant de garde-fou.
 
 ## 8. Après — revue finale (phase 3)
 
-Mesuré le 13/12/2026 sur la branche `refacto/qualite` (code au commit `e416f7d`, avant la phase 3 : elle ne modifie aucun
-fichier de `src/`). **Même méthode qu'au départ**, pour que les nombres se comparent : les mêmes fichiers comptés
+Mesuré le 13/12/2026 sur la branche `refacto/qualite` (code au commit `e416f7d`), **puis remesuré le 15/12/2026** après les
+corrections M1 à M7 de la phase 3 (les chiffres ci-dessous sont ceux du 15/12/2026). **Même méthode qu'au départ**, pour que les nombres se comparent : les mêmes fichiers comptés
 (`src/**/*.ts` et `*.tsx`, tests et code généré compris, puis net), `eslint .` avec la config du dépôt, les seuils de
 fonction lus sur la même règle (`max-lines-per-function`, 30 lignes dans `lib/`, `services/`, `actions/` et les
 `_actions/` d'`app/`, 150 dans les `.tsx`). Les chiffres de départ ont été **reproduits** au commit de la phase 0
@@ -422,9 +422,9 @@ l'unité près.
 | Étape | Départ (29/11/2026) | Après (13/12/2026) |
 | --- | --- | --- |
 | `tsc --noEmit` | ✅ 0 erreur | ✅ 0 erreur |
-| `eslint .` | ❌ **19 erreurs**, 96 avertissements, 58 fichiers | ✅ **0 erreur, 17 avertissements**, 14 fichiers |
+| `eslint .` | ❌ **19 erreurs**, 96 avertissements, 58 fichiers | ✅ **0 erreur, 20 avertissements**, 16 fichiers |
 | `knip` | ❌ 7 signalements | ✅ 0 |
-| `vitest run` | ✅ 378 tests, 39 fichiers | ✅ **1 395 tests, 109 fichiers**, dont les 5 d'intégration (exécutés, aucun `IGNORÉ`) |
+| `vitest run` | ✅ 378 tests, 39 fichiers | ✅ **1 527 tests, 116 fichiers**, dont les 5 d'intégration (exécutés avec la base locale démarrée, aucun `IGNORÉ`) |
 | `next build` | ✅ 29 routes | ✅ 28 routes (`/unauthorized` est supprimée : aucun code ne l'atteignait, zone 7c) |
 
 `npm run check` **passe**. Il ne reste aucun avertissement non justifié (voir 8.7).
@@ -440,49 +440,50 @@ l'unité près.
 | `TODO` / `FIXME`, `console.log`, `alert()` / `confirm()` | 0 / 0 / 0 | **0 / 0 / 0** |
 | `import "server-only"` | 23 fichiers | **38 fichiers** |
 | Page ou action qui importe `@/lib/prisma` | 0 | **0** |
-| Signaux d'alerte (`max-lines`, `max-params`, `max-lines-per-function`) | **92** (15 + 3 + 74) | **15** (2 + 0 + 13) |
+| Signaux d'alerte (`max-lines`, `max-params`, `max-lines-per-function`) | **92** (15 + 3 + 74) | **18** (2 + 0 + 16) |
 | Code mort (Knip) | 7 | **0** |
 | Forme (Prettier) | 1 | **0** |
 | Garde-fous ajoutés pendant le refacto | — | quatre règles `no-restricted-imports` / `no-restricted-syntax` (email hors `prevenir`, `revalidatePath` hors `revalidation`, écriture de `prisma.notification`, écriture de validation d'un `ChefEtapeStatut`), verrouillées par `lib/regles-eslint.test.ts` ; trois tests qui lisent les sources (`balise-main.test.ts`, `montage.test.ts`, `affichage-email.test.ts`) |
 
 ### 8.3 Volume de code
 
-`src/` : **373 fichiers**, **41 026 lignes**, dont **18 364 de tests** et 211 générées (`lib/icons.generated.ts`), soit
-**22 451 lignes de code applicatif** (19 666 au départ, +14 %). Les tests passent de 5 756 à 18 364 lignes (×3,2) :
+`src/` : **381 fichiers**, **42 208 lignes**, dont **19 493 de tests** et 211 générées (`lib/icons.generated.ts`), soit
+**22 504 lignes de code applicatif** (19 666 au départ, +14 %). Les tests passent de 5 756 à 19 493 lignes (×3,4) :
 c'est ce qui paie l'essentiel de la hausse.
 
 | Dossier | Fichiers (départ → après) | Lignes (départ → après) | Dont hors tests (départ → après) |
 | --- | --- | --- | --- |
-| `app/` | 76 → 106 | 6 793 → 8 638 | 6 793 → 7 052 |
-| `components/` | 61 → 84 | 6 355 → 6 843 | 6 355 → 6 304 |
-| `services/` | 37 → 68 | 6 109 → 12 679 | 3 108 → 3 970 |
-| `lib/` | 56 → 96 | 5 381 → 11 261 | 2 626 → 4 190 |
-| `actions/` | 9 → 13 | 724 → 1 197 | 724 → 738 |
+| `app/` | 76 → 106 | 6 793 → 8 627 | 6 793 → 7 041 |
+| `components/` | 61 → 84 | 6 355 → 6 873 | 6 355 → 6 316 |
+| `services/` | 37 → 68 | 6 109 → 12 850 | 3 108 → 3 985 |
+| `lib/` | 56 → 98 | 5 381 → 11 404 | 2 626 → 4 227 |
+| `actions/` | 9 → 19 | 724 → 2 046 | 724 → 738 |
 | `config/` | 3 → 3 | 157 → 161 | 157 → 161 |
 | `types/` | 1 → 1 | 60 → 193 | 60 → 193 |
 
-Les composants maigrissent (−51 lignes hors tests) pendant que `lib/` (+1 564) et `services/` (+862) grossissent : la
+Les composants maigrissent (−39 lignes hors tests) pendant que `lib/` (+1 601) et `services/` (+877) grossissent : la
 logique est sortie des composants vers des fonctions pures et des services testés.
 
 ### 8.4 Gros fichiers et longues fonctions
 
 - **Fichiers de plus de 250 lignes** (hors tests, hors `seed.ts`) : 15 → **2**, `chemiseModel.tsx` (352) et
   `contentChemise.tsx` (316), que la branche `feature/chemise-3d` modifie (décision 8 de la zone 7).
-- **Fonctions au-dessus de leur seuil** : 74 → **13** (10 Server Actions de 31 à 38 lignes, `construireCsp` 45,
-  `layout` de `email-templates.ts` 48, `ContentChemise` 240).
+- **Fonctions au-dessus de leur seuil** : 74 → **16** (10 Server Actions de 31 à 38 lignes, `construireCsp` 45,
+  `layout` de `email-templates.ts` 48, `ContentChemise` 240, et **3 nées de l'extension du seuil le 15/12/2026** : le `GET` de
+  `api/files/[id]/route.ts` 61, `useDiscussionThread` 172 et son effet de rechargement 61).
 - **`max-params`** : 3 → **0**.
 - **Les 15 plus gros fichiers** : 352 `chemiseModel.tsx`, 316 `contentChemise.tsx`, 250 `lib/justification.ts`, 250
-  `services/suivi.service.ts`, 247 `services/justification.service.ts`, 244 `lib/analytics.ts`, 241
-  `services/discussion.service.ts`, 232 `components/analyse/JournalTable.tsx`, 221 `lib/prevenir.ts`, 220
+  `services/justification.service.ts`, 250 `services/suivi.service.ts`, 248 `services/discussion.service.ts`, 244
+  `lib/analytics.ts`, 232 `components/analyse/JournalTable.tsx`, 221 `lib/prevenir.ts`, 220
   `JustificationsPanel.tsx`, 219 `useDiscussionThread.ts`, 219 `lib/email-templates.ts`, 205
   `services/wp-progression.service.ts`, 204 `DashboardClient.tsx`, 204 `lib/suivi.ts` (au départ : 430 à 253).
-- **Les 15 plus longues fonctions** : 240 `ContentChemise`, 172 `useDiscussionThread`, 148 `DashboardClient`, 142
-  `JustificationModal`, 140 `AccueilModal`, 140 `ARemettre`, 135 `ReferentDashboardClient`, 135 `DiscussionThread`, 134
+- **Les 15 plus longues fonctions** : 240 `ContentChemise`, 172 `useDiscussionThread`, 148 `DashboardClient`, 148
+  `AccueilModal`, 142 `JustificationModal`, 141 `ARemettre`, 135 `ReferentDashboardClient`, 135 `DiscussionThread`, 134
   `Historique`, 130 `ChemiseGLB`, 129 `ClientPage` (signaler un bug), 129 `ObjectifPanel`, 129 `MessageComposer`, 128
   `CarteJalon`, 124 `AssignationsClientPage` (au départ : de 326 à 160).
-- **Écart de l'outillage, non corrigé** : `max-lines-per-function` ne couvre ni un `.ts` de `components/` ni un Route
-  Handler. `useDiscussionThread` (172 lignes, le plus long hors chemise) et le `GET` de `api/files/[id]/route.ts` (61)
-  n'ont donc aucun seuil. Étendre le seuil les ferait avertir : à décider avec le mainteneur (guide §6, « Limite connue »).
+- **Seuil étendu le 15/12/2026** (décision du mainteneur) : `max-lines-per-function` ne couvrait ni un `.ts` de `components/`
+  ni un Route Handler ; il les couvre maintenant, ce qui ajoute les trois avertissements ci-dessus (inscrits au guide §1, à
+  découper après la mise en ligne).
 
 ### 8.5 Écarts au guide relevés au départ
 
@@ -529,9 +530,11 @@ logique est sortie des composants vers des fonctions pures et des services test�
 | `contentChemise/chemiseModel.tsx:3` | `eslint-disable react/no-unknown-property` | props React Three Fiber (`position`, `intensity`…) inconnues du plugin React |
 | `services/storage.service.ts` (×5) | `/*turbopackIgnore: true*/` | directive de Turbopack : cette syntaxe ne peut pas porter de raison après `--` |
 
-**17 avertissements ESLint**, tous justifiés dans les notes de la zone 7 : `max-lines-per-function` ×13 (dix Server
+**20 avertissements ESLint**, tous justifiés (les 17 premiers dans les notes de la zone 7, les trois derniers au guide §1) :
+`max-lines-per-function` ×16 (dix Server
 Actions de 31 à 38 lignes qui suivent l'ordre du guide §3.6 : `submitCompetence`, `annulerJustification`,
 `submitRealisation`, `postMessage`, `tenterValidation`, `terminerAccueil`, `marquerEcussonsRemis`, `createEtape`,
 `updateEtape`, `updateEtapeEcusson` ; `construireCsp`, un tableau de directives ; `layout` de `email-templates.ts`, un
-gabarit HTML ; `ContentChemise`) ; `max-lines` ×2 (`chemiseModel.tsx`, `contentChemise.tsx` : la branche
+gabarit HTML ; `ContentChemise` ; le `GET` de `api/files/[id]/route.ts`, `useDiscussionThread` et son effet de rechargement,
+à découper après la mise en ligne) ; `max-lines` ×2 (`chemiseModel.tsx`, `contentChemise.tsx` : la branche
 `feature/chemise-3d`) ; `react-hooks/incompatible-library` ×2 (`watch()`, à revoir à l'activation du React Compiler).
