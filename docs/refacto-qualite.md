@@ -3796,25 +3796,24 @@ l'accueil, aucune remise confirmée**, aucun courriel (`SMTP_HOST` vide).
 | Ligne | Constaté |
 | --- | --- |
 | **A1** | La fenêtre s'ouvre seule sur « 1/2 · Étapes déjà obtenues » avec la phrase « Tu pourras modifier ces informations plus tard depuis ton profil. » ; pas de croix nommée ; Échap et un clic à côté ne la ferment pas ; « Suivant » mène à « 2/2 · Ton groupe » (« Retour », « Enregistrer ») ; « Passer » (pas 1) la ferme **sans rechargement** (marqueur de page conservé). |
-| **A3** | Visite de `/`, puis `/progression`, puis lien profond par le routeur (sans rechargement) : la fenêtre s'ouvre et reste ouverte, le panneau de droite montre l'étape « Expert Branche Petits Flambeaux » et le sous-onglet « Compétences », l'adresse revient à `/`. *Observation* : la grille de gauche reste sur l'onglet « Étape 2 » alors que l'étape visée est un profil d'Étape 3 (capture `.playwright-mcp/chef/rejeu-a3-lien-profond.png`) ; à juger. |
+| **A3** | Visite de `/`, puis `/progression`, puis lien profond par le routeur (sans rechargement) : la fenêtre s'ouvre et reste ouverte, le panneau de droite montre l'étape « Expert Branche Petits Flambeaux » et le sous-onglet « Compétences », l'adresse revient à `/`. *Observation, comparée à `main` le 15/12/2026* : la grille de gauche reste sur l'onglet « Étape 2 » alors que l'étape visée est un profil d'Étape 3 (capture `.playwright-mcp/chef/rejeu-a3-lien-profond.png`). **Ce n'est pas une régression** : sur `main` aussi, `niveauChoisi` démarre à `NIVEAU_SPECIALITES`, sans tenir compte de l'étape visée (`contentChemise.tsx`). Rangé dans `docs/ameliorations-ergonomie.md`, « Après la mise en ligne ». |
 | **B1** | Le sélecteur et l'adresse suivent chaque choix (Animation, Communication, Animation) ; les trois étapes de l'encadrant n'ont aucune ligne à afficher, donc les listes ont aussi été comparées avec **F** par navigation sans rechargement : G8 Construction, puis H8 Cuisine, puis G8 de nouveau. |
 | **B2** | Avec **F** (aucune réalisation soumise dans les étapes de l'encadrant) : le pointeur est une main, un clic sur la ligne ouvre la fenêtre de la justification. |
+| **B3** | Rejoué le 15/12/2026 avec l'accord du mainteneur : les 3 assignations de l'encadrant retirées (instantané pris, rétablies ensuite), rôle `REFERENT`. Le lien « Justifications à valider » du menu est `/referent/dashboard`, **sans `etapeId`**, et ouvre « Dashboard Référent » avec « Veuillez sélectionner une étape dans le menu de gauche pour commencer. ». |
 | **B4** | « Animation » (étape 2e sans écusson) : icône de repli dans « Étapes suivies » ; sur `?etapeId=…` le bouton du sélecteur garde l'avatar (image de la plateforme), alors qu'il montre l'écusson (`/etapes/2f-spe_communication.svg`) pour une étape qui en a un. |
 | **B5** | Texte d'introduction, sélecteur de groupe, recherche, « Export CSV », **aucune case ni « Marquer comme remis »**. |
 | **B6** | Sur `/referent/revision?chefId=…&etapeId=…`, « Justifications à valider » est l'entrée sélectionnée du menu. |
-| **B7** | Dossier d'Étape 2 déjà validé : « Revue finale », « Dossier complet », « Cette étape est déjà validée pour ce chef », « Retour », « Compétences (7) », « Réalisations (2) », « Ouvrir la discussion » ×2, pas de bouton « Valider l'étape ». *Non rejoué* : « Valider l'étape » sur un dossier d'Étape 2 complet non validé (aucun n'existe ; en fabriquer un demandait un second montage). |
+| **B7** | Dossier d'Étape 2 déjà validé : « Revue finale », « Dossier complet », « Cette étape est déjà validée pour ce chef », « Retour », « Compétences (7) », « Réalisations (2) », « Ouvrir la discussion » ×2, pas de bouton « Valider l'étape ». **Dossier d'Étape 2 complet non validé** (fabriqué pour le chef de départ sur l'étape 2e, 9 justifications) vu par l'encadrant en `REFERENT` assigné : « Revue finale », « Dossier complet », barre « Validez l'étape pour notifier le chef. », « Valider l'étape » ; la fenêtre « Confirmation de la validation » s'ouvre, « Annuler » ne fait **aucun appel au serveur** ; « Confirmer » n'a pas été cliqué. |
 | **D1** | Un vrai message du chef posté par l'app sur une Étape 3 : notification « Nouveau message du chef … a répondu pour "E1" » ; le clic mène à `/commission/evaluations?justification=…` avec le fil ouvert. |
 | **E1** | Avec un dossier d'Étape 3 complet : « Validations 1 » dans la barre latérale, une ligne dans la liste, aussi après un clic depuis « Suivi » (stable 3 s plus tard). **À 929 px de large la barre latérale est compacte et masque les compteurs** (`sidebar.tsx` : pas de pastille en mode compact) : rejoué à 1280 px. |
 | **E3** | Deux sections « Par étape » (7 lignes) et « Détail » (15 + 5 lignes, deux pages) ; un clic sur une ligne de « Par étape » réduit le détail (15 → 1) et fait apparaître « Toutes les étapes », un second clic rend tout ; les quatre filtres de statut et la recherche (« Rien ne correspond ») réduisent le détail ; la flèche de fin de ligne ouvre la discussion dans l'espace du lecteur. |
 | **E4** | Cocher une ligne active « Marquer comme remis (1) » ; la recherche ne vide pas la sélection ; changer de groupe la vide ; « Marquer comme remis » ouvre « Remise d'écussons » (fermée par Échap, **jamais confirmée**) ; l'erreur d'hydratation connue (`ameliorations-ergonomie.md`, D7) s'écrit au chargement direct de `?onglet=a-remettre`. |
 | **E5** | Dossier d'Étape 3 complet : « Revue finale », « Dossier complet », barre « Validez l'étape pour notifier le chef. », « Valider l'étape ». |
+| **F2** | Rejoué le 15/12/2026 (adresse provisoire posée sur le chef et sur le référent de départ, un écusson à remettre ajouté au chef) : « Adresse en attente de vérification » à la place de l'adresse dans `/admin/users` (liste **et** fenêtre « Modifier l'utilisateur »), dans la fenêtre des assignations (le référent y figure), dans le dossier du chef et dans la liste du tableau de bord référent ; le **CSV des écussons à remettre** (`ecussons-a-remettre-2026-12-15.csv`) porte « Adresse en attente de vérification » dans la colonne « Email » et aucune adresse inventée. |
 | **F1** | **F** voit les deux encadrés avec les adresses et les liens ; **E** voit les noms, aucune adresse, aucun lien, et un menu réduit à « Tableau de bord » ; **D** voit les adresses et les liens comme **F** (la Commission est dans `ROLES_GESTION_ADMIN`) : cohérent avec la case, qui ne restreint que le coordinateur. |
 
 **Partiellement rejouées** : **E2** : le clic sur « Dossier prêt à valider » (notification produite par l'app) ouvre le dossier
-de la Coordination ; « Validé par X » demande la validation définitive : non rejoué. **F2** : « Adresse en attente de
-vérification » remplace l'adresse dans `/admin/users` (liste), dans le dossier du chef et dans la liste du tableau de bord
-référent ; les assignations n'ont pas de ligne pour ce compte (c'est un chef), le CSV des écussons n'a pas de ligne pour lui,
-la fiche (fenêtre) n'a pas été ouverte. **F3** : titre « Revue finale », pastille, barre, fenêtre « Confirmation de la
+de la Coordination ; « Validé par X » demande la validation définitive : non rejoué. **F3** : titre « Revue finale », pastille, barre, fenêtre « Confirmation de la
 validation » (« Cette action est définitive… »), « Annuler » ne fait aucun appel au serveur ; **« Confirmer » n'a pas été cliqué**.
 **X3** : relevés pour ton jugement : (a) cliquer l'entrée déjà sélectionnée du menu ne fait pas disparaître sa surbrillance
 (fond `rgb(47, 74, 53)` avant et après) ; (b) la pastille de compteur « Validations 1 » : fond jaune-orangé à 20 %
@@ -3835,22 +3834,21 @@ ont **créé deux remises**, supprimées au retour de la base) ; (2) trois bouto
 (4) la fenêtre « Remise d'écussons » garde le nom précédent. Pas de capture pour (1) à (4) : la preuve est la requête
 interceptée, la ligne en base, ou la réponse du serveur falsifiée.
 
-**Restent à ta main (✋ et 📱), liste exacte** :
+**Ce qui reste, après les décisions du mainteneur du 15/12/2026** :
 
-| Ligne | Pourquoi |
-| --- | --- |
-| **A2** | « Enregistrer » de l'accueil écrit sur le profil réel de la plateforme ; terminer l'accueil avec des étapes déclarées et voir `/progression` et `/profil` à jour sans recharger. |
-| **A4** | « Précédent » sur un vrai téléphone, sur la version en ligne. |
-| **B3** | Référent sans aucune assignation : retirer les 3 assignations de l'encadrant puis les remettre ; non fait sans ton accord explicite. |
-| **E2 (« Validé par X »)** et **F3 (« Confirmer »)** | La validation d'une étape est définitive, notifie le chef, et peut repartir vers la plateforme réelle (`WpProgressionService.synchroniserSiNecessaire`). |
-| **X1** | Arrêter MySQL pour voir « Une erreur est survenue » / « Réessayer » en plein écran. |
-| **X2** | « Déconnexion » invalide la connexion capturée. |
-| **X3** | Le jugement visuel des relevés ci-dessus (et de la comparaison avec l'ancien code). |
-| **X4**, **X5** | Un quatrième compte de la plateforme ; le courriel (et `SMTP_HOST` est vide en local). |
-| **X6**, **X7** | Le courriel d'étape validée ; les migrations sur la base en ligne. |
+| Ligne | Qui, quand | Pourquoi |
+| --- | --- | --- |
+| **A2** | Le mainteneur, avec le compte chef de test | « Enregistrer » de l'accueil écrit sur le profil réel de la plateforme ; terminer l'accueil avec des étapes déclarées et voir `/progression` et `/profil` à jour sans recharger. |
+| **E2 (« Validé par X »)** et **F3 (« Confirmer »)** | Le mainteneur, avec le compte chef de test | La validation d'une étape est définitive, notifie le chef, et peut repartir vers la plateforme réelle (`WpProgressionService.synchroniserSiNecessaire`). |
+| **X1** | Le mainteneur | Arrêter MySQL pour voir « Une erreur est survenue » / « Réessayer » en plein écran. |
+| **X2** | Le mainteneur | « Déconnexion » invalide la connexion capturée. |
+| **X3** | Le mainteneur | Le jugement visuel des relevés ci-dessus (et de la comparaison avec l'ancien code). |
+| **A4**, **X6**, **X7** | **Après la mise en ligne** | « Précédent » sur un vrai téléphone ; le courriel d'étape validée ; les migrations sur la base en ligne. |
+| **X4**, **X5** | **Après la mise en ligne** : `docs/ameliorations-ergonomie.md`, « Après la mise en ligne » | Un quatrième compte de la plateforme ; le courriel (et `SMTP_HOST` est vide en local). |
 
-*Rejouables par moi avec un montage de plus, non faits* : **F2** (CSV des écussons et fiche d'un compte provisoire) et **B7**
-(« Valider l'étape » sur un dossier d'Étape 2 complet).
+**B3**, **F2** et **B7**, laissés d'abord au mainteneur, ont été rejoués le 15/12/2026 avec son accord (même méthode : `DATABASE_URL`
+locale vérifiée, instantané, retour à l'état initial, encadrant remis en `COMMISSION_FORMATION` avec ses 3 assignations ; base
+rétablie à l'identique à la fin, aucun écart) : conformes, voir le tableau plus haut.
 
 **Correspondance avec l'ancienne liste (19 cases → 27 lignes).** Zone 5 : accueil → A1, A2 ; « Validations » → E1 ; menu
 et lien profond → B1, A3. Zone 4 → A4. Zone 3 bis → D1, E2, X6. Zone 6 : rattachement → X4 ; adresse provisoire → F2, X5 ;
@@ -3911,6 +3909,7 @@ constat de régression de la branche ; ceux que les relecteurs ont comparés à 
 | M5 | `src/actions/{etape,suivi,profil,notification,dashboard}/*` (six fichiers) | **aucun test d'action** : les gardes `ROLES_ENCADRANT` (`validerEtape2`, `validerEtape3`, `validerJalon`) et `ROLES_GESTION_REMISES` (trois actions de remise) ne sont verrouillées par aucun test de refus. | un `.test.ts` par fichier sur le modèle de `discussion.actions.test.ts` |
 | M6 | `services/referent.service.test.ts` (six cas), `accueil.service.test.ts:142` | six tests de refus de `chargerDossier` ne vérifient que `success === false` ; `MESSAGE_DOSSIER_INACCESSIBLE` n'est pas exporté ; deux refus de `justification.service.ts` (`TEXTE_OBLIGATOIRE`, compétence d'Étape 3 vide) n'ont aucun test. | exporter les messages, comparer le motif, ajouter les deux tests |
 | M7 | `lib/wordpress-auth.ts:164-166` | `lireSessionWp` transforme toute panne réseau en « anonyme », **sans journal** : une panne de WordPress ressemble à une session absente (redirection vers la connexion, aucune trace). | `console.error` avec contexte ; test « `fetch` lève » |
+| H1 (hors liste, trouvé au rejeu) | `components/ui/button.tsx` (le bouton partagé), `components/admin/FormModal.tsx` | « Annuler » d'une fenêtre à formulaire était un **bouton d'envoi** (le `Button` partagé n'avait pas de `type`, `FormModal` est le seul `<form>` de l'app) : modifier un champ puis « Annuler » **enregistrait** (« Modifier l'Étape » : la mise à jour partait ; « Remise d'écussons » : deux remises créées au rejeu). Présent sur `main`. | **Corrigé, commit `ff27eaf`, validé par le mainteneur le 15/12/2026** : `type="button"` par défaut, `"submit"` seulement quand on le demande ; test d'abord (`button.test.ts`), rejoué à l'écran en bloquant les appels serveur |
 
 *À décider, de préférence après la mise en ligne* (règle écrite deux fois, couleurs ou noms, sans effet visible ou déjà
 « à décider ») :
@@ -3999,8 +3998,7 @@ tout rétabli à la fin). **Tout est fait** ; le rejeu est au §4.
 le seul `<form>` de l'app (`FormModal`), « Annuler » était un bouton d'envoi. Dans « Modifier l'Étape », modifier un champ puis
 « Annuler » faisait partir la mise à jour (constaté en bloquant les appels serveur) ; dans « Remise d'écussons », mes deux clics
 sur « Annuler » ont créé deux remises. **Présent sur `main`.** Test rouge d'abord (`button.test.ts`), puis `type="button"` par
-défaut ; rejoué à l'écran : « Annuler » ne fait aucun appel, « Mettre à jour » en fait un. C'est un commit à part, pour qu'il se
-retire d'un geste si tu n'en veux pas.
+défaut ; rejoué à l'écran : « Annuler » ne fait aucun appel, « Mettre à jour » en fait un. C'est un commit à part (`ff27eaf`), **validé par le mainteneur le 15/12/2026 : on le garde** ; il figure au tableau des corrections ci-dessus (ligne H1).
 
 **Outillage et docs.** (1) Les quatorze `globalIgnores` sans effet sont **retirés** d'`eslint.config.mjs` (ESLint rend les
 mêmes 17 avertissements) et leur ligne de `docs/exceptions-outillage.md`. (2) `max-lines-per-function` couvre maintenant
@@ -4028,3 +4026,12 @@ d'une réalisation » est retirée ; le verrou global de `AssignationModal` (tou
 inscrit à la case de `fonctionnalites.md` ; guide §5 et §6 corrigés (les `_actions/` de l'admin n'ont qu'un test de droits, la
 limite du seuil est de nouveau nommée). Vérifié par le relecteur : aucun autre `<form>` ni `Button` ne dépend du type « submit » par
 défaut.
+
+**Deuxième série de décisions, 15/12/2026.** (1) Lecture de M1 confirmée : `SOUMISE` et `DEMANDE_PRECISION` restent validables. (2) Le
+correctif de « Annuler » (`ff27eaf`) est **gardé** ; il figure au tableau des corrections (ligne H1). (3) A3 comparé à `main` : la
+grille démarre déjà sur « Étape 2 » sans tenir compte de l'étape visée (`niveauChoisi`), **ce n'est pas une régression** ; rangé
+dans `docs/ameliorations-ergonomie.md`, « Après la mise en ligne ». (4) **B3, F2 et B7 rejoués** avec son accord, même méthode
+(`DATABASE_URL` locale vérifiée, instantané, retour à l'état initial) : conformes, voir le §4 ; la base est rétablie à l'identique,
+l'encadrant est remis en `COMMISSION_FORMATION` avec ses 3 assignations, le serveur de développement est arrêté. (5) Le mainteneur
+fait lui-même **X1, X2, X3, A2 et F3/E2** avec le compte chef de test ; **A4, X6 et X7** se feront après la mise en ligne ; **X4 et
+X5** sont dans `docs/ameliorations-ergonomie.md`, « Après la mise en ligne ».

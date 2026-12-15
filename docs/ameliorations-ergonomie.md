@@ -18,8 +18,8 @@ corriger, décidé le 10/12/2026**) :
 - [ ] **D6. La pagination de « En attente » n'a pas l'aspect vert des autres tableaux**
 - [ ] **D7. Erreur d'hydratation sur « À remettre » pour qui gère les remises**
 
-Et, en fin de document, la section « Après la mise en ligne — constats de la revue finale » (M8 à M20, deux fonctions à
-découper, règles de guide proposées, décidé le 15/12/2026).
+Et, en fin de document, la section « Après la mise en ligne — constats de la revue finale » (M8 à M20, un lien profond qui laisse la
+grille sur « Étape 2 », deux cases à rejouer, deux fonctions à découper, règles de guide proposées, décidé le 15/12/2026).
 
 ---
 
@@ -292,6 +292,32 @@ la case de `docs/fonctionnalites.md` concernée, et le retirer d'ici.
 - [ ] **M20. Deux copies côté navigateur de la règle « annulable » et de « a un fil »** — `DiscussionThread.tsx:60-64`
       (`peutRetirer`, comme `peutAnnulerCompetence`) et `CarteObjectifRevise.tsx:29` (`aUnFil` sans le cas `BROUILLON`, alors que
       `lib/saisie-justification.ts` l'exclut) : renvoyer le booléen calculé côté serveur. Inscrit au guide §1.
+
+### Un lien profond vers une Étape 3 laisse la grille sur « Étape 2 » (constaté au rejeu, A3, 15/12/2026)
+
+- [ ] **Constat.** Ouvrir `/?justification=<une justification d'une Étape 3>` (une notification, par exemple) ouvre la bonne
+      fenêtre et sélectionne la bonne étape et le bon sous-onglet dans le panneau de droite (« Étape Expert Branche Petits
+      Flambeaux », « Compétences »), mais **la grille d'écussons de gauche reste sur l'onglet « Étape 2 »**, où aucun écusson
+      n'est marqué (capture `.playwright-mcp/chef/rejeu-a3-lien-profond.png`, hors dépôt).
+- **Pas une régression** : comparé à `main`, la logique est la même (`niveauChoisi` démarre toujours à `NIVEAU_SPECIALITES`, sans
+      tenir compte de l'étape visée).
+- **Piste.** Initialiser `niveauChoisi` avec le niveau de l'étape visée par le lien (valeur de départ, pas un effet : guide §5,
+      « Effets »). `contentChemise.tsx` est un des fichiers que la branche `feature/chemise-3d` modifie : à coordonner avec elle.
+- **Case.** `fonctionnalites.md` §6, « Lien profond après une visite » : ajouter « la grille montre l'onglet de l'étape visée ».
+
+### Cases à rejouer après la mise en ligne (décidé le 15/12/2026)
+
+Deux cases du §4 de `docs/refacto-qualite.md` ne se rejouent pas sans un compte de la plateforme de plus et un vrai courriel ;
+elles se font **après la mise en ligne** (comme **A4**, **X6** et **X7**, qui restent au §4 du plan) :
+
+- [ ] **X4. Rattachement refusé d'un encadrant** (ADR-0008, décision 4, lignes 19 à 23 et 27) : avec un compte de test dont
+      l'adresse est celle d'un encadrant déjà lié à un autre compte de la plateforme, la personne se connecte en `CHEF`
+      **sans aucun droit**, ne voit rien de l'encadrant, qui ne perd ni son rôle ni son travail. Prouvé par les tests, jamais à
+      la main. Il faut un **quatrième compte de la plateforme** (une instance Playwright = un compte).
+- [ ] **X5. Adresse provisoire, côté compte et courriel** (ADR-0008, lignes 28 et 29) : sur ce même compte, « Adresse en attente
+      de vérification » dans `/profil`, et **aucun email ne part** (ses notifications restent visibles dans l'app). Les écrans
+      d'admin (liste, fenêtre, assignations, dossiers, CSV des écussons) sont **déjà rejoués** (F2, 15/12/2026). Le courriel se
+      constate dans une boîte ; `SMTP_HOST` est vide en local.
 
 ### Découper `useDiscussionThread` et le `GET` d'un fichier joint
 
