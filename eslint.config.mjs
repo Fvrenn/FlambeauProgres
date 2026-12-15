@@ -58,26 +58,12 @@ const SANS_REVALIDATE_PATH = { name: "next/cache", importNames: ["revalidatePath
 const SANS_PRISMA_PAR_CHEMIN = { group: ["**/lib/prisma"], message: MESSAGE_PRISMA };
 
 export default defineConfig([globalIgnores([
-    ".now/*",
     "**/*.css",
-    "**/.changeset",
-    "**/dist",
-    "esm/*",
     "public/*",
-    "tests/*",
     "scripts/*",
     "**/*.config.js",
-    "**/.DS_Store",
     "**/node_modules",
-    "**/coverage",
     "**/.next",
-    "**/build",
-    "!**/.commitlintrc.cjs",
-    "!**/.lintstagedrc.cjs",
-    "!**/jest.config.js",
-    "!**/plopfile.js",
-    "!**/react-shim.js",
-    "!**/tsup.config.ts",
 ]), {
     extends: [
         ...fixupConfigRules(compat.extends(
@@ -235,6 +221,8 @@ export default defineConfig([globalIgnores([
         "src/services/**/*.ts",
         "src/actions/**/*.ts",
         "src/app/**/_actions/**/*.ts",
+        "src/app/**/route.ts",
+        "src/components/**/*.ts",
     ],
 
     rules: {
