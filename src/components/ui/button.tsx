@@ -71,6 +71,7 @@ export function Button({
   isIconOnly = false,
   fullWidth = false,
   disabled,
+  type = "button",
   ...props
 }: ButtonProps) {
   return (
@@ -84,6 +85,7 @@ export function Button({
         className,
       )}
       disabled={disabled || isLoading}
+      type={type}
       {...props}
     >
       {isLoading && (

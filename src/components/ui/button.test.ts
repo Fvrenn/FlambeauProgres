@@ -15,3 +15,21 @@ describe("Button", () => {
     expect(html).not.toMatch(/#[0-9a-f]{3,6}/i);
   });
 });
+
+describe("Button - type", () => {
+  it("un bouton sans type est un bouton simple : dans un formulaire, « Annuler » n'envoie rien", () => {
+    const html = renderToStaticMarkup(createElement(Button, {}, "Annuler"));
+
+    expect(html).toContain('type="button"');
+    expect(html).not.toContain('type="submit"');
+  });
+
+  it("garde le type demandé : « Enregistrer » reste un bouton d'envoi", () => {
+    const html = renderToStaticMarkup(
+      createElement(Button, { type: "submit" }, "Enregistrer"),
+    );
+
+    expect(html).toContain('type="submit"');
+    expect(html).not.toContain('type="button"');
+  });
+});
