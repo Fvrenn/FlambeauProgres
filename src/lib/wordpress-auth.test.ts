@@ -135,3 +135,60 @@ describe("fetchWpProgression", () => {
     expect(fetchSimule).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("getSessionWp - panne de la plateforme", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error")
+      .mockClear()
+      .mockImplementation(() => {});
+  });
+
+  it("journalise une panne réseau au lieu de la faire passer pour une session absente", async () => {
+    connecter("session-10");
+    const panne = new Error("délai dépassé");
+
+    fetchSimule.mockRejectedValue(panne);
+
+    expect(await getSessionWp()).toEqual({ statut: "anonyme" });
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("session WordPress"),
+      panne,
+    );
+  });
+
+  it("journalise une réponse d'erreur du serveur de la plateforme", async () => {
+    connecter("session-11");
+    fetchSimule.mockResolvedValue({ ok: false, status: 503 } as Response);
+
+    expect(await getSessionWp()).toEqual({ statut: "anonyme" });
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("session WordPress"),
+      503,
+    );
+  });
+
+  it("ne journalise pas une session simplement absente ou expirée", async () => {
+    connecter("session-12");
+    fetchSimule.mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ code: "rest_not_logged_in" }),
+    } as Response);
+
+    expect(await getSessionWp()).toEqual({ statut: "anonyme" });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("relit la plateforme à l'appel suivant après une panne", async () => {
+    connecter("session-13");
+    fetchSimule.mockRejectedValueOnce(new Error("réseau"));
+    fetchSimule.mockResolvedValueOnce(reponseWp(13));
+
+    await getSessionWp();
+
+    expect(await getSessionWp()).toEqual({
+      statut: "connecte",
+      wp: expect.objectContaining({ id: 13 }),
+    });
+  });
+});

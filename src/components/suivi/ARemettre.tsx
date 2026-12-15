@@ -24,6 +24,7 @@ import { Icon } from "@/lib/icons";
 import { nomGroupe, versCsvARemettre } from "@/lib/suivi";
 import { filtrerARemettre, listerGroupes, TOUS } from "@/lib/suivi-filtres";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import { Button, CLASSES_TABLEAU, Input } from "@/components/ui";
 
 type EcussonARemettreLigne = {
@@ -62,7 +63,7 @@ export function ARemettre({
   const [groupe, setGroupe] = React.useState<string>(TOUS);
   const [recherche, setRecherche] = React.useState("");
   const [selection, setSelection] = React.useState<Selection>(new Set());
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const modale = useOuvertureModal();
 
   const filtres = filtrerARemettre(ecussons, { groupe, recherche });
   const statutIds = filtres
@@ -121,7 +122,7 @@ export function ARemettre({
               disabled={statutIds.length === 0}
               size="sm"
               startIcon="solar:medal-ribbon-linear"
-              onClick={() => setIsModalOpen(true)}
+              onClick={modale.creer}
             >
               {statutIds.length > 0
                 ? `Marquer comme remis (${statutIds.length})`
@@ -179,12 +180,13 @@ export function ARemettre({
 
       {peutGerer && (
         <MarquerRemisModal
-          isOpen={isModalOpen}
+          key={modale.cle}
+          isOpen={modale.estOuverte}
           remisesExistantes={remisesExistantes}
           statutIds={statutIds}
-          onClose={() => setIsModalOpen(false)}
+          onClose={modale.fermer}
           onRemis={() => {
-            setIsModalOpen(false);
+            modale.fermer();
             setSelection(new Set());
             router.refresh();
           }}

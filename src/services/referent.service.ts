@@ -31,7 +31,8 @@ export type Dossier = {
   refusValidation: string;
 };
 
-const MESSAGE_DOSSIER_INACCESSIBLE = "Dossier introuvable ou accès refusé";
+export const MESSAGE_DOSSIER_INACCESSIBLE =
+  "Dossier introuvable ou accès refusé";
 
 export const JUSTIFICATION_SUIVIE_INCLUDE = {
   chef: { select: USER_RESUME_SELECT },

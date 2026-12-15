@@ -15,6 +15,8 @@ import {
   getEtatProgressionPlateforme,
 } from "@/services/progression-plateforme.service";
 
+export const MESSAGE_GROUPE_INCONNU = "Groupe inconnu de la plateforme.";
+
 type GroupePlateforme = { value: string; label: string };
 
 export type EtatAccueil = {
@@ -104,7 +106,7 @@ export class AccueilService {
     const groupe = groupes?.find((candidat) => candidat.value === valeur);
 
     if (!groupe) {
-      return { success: false, error: "Groupe inconnu de la plateforme." };
+      return { success: false, error: MESSAGE_GROUPE_INCONNU };
     }
 
     const envoi = await pousserGroupeVersWp(groupe.value);

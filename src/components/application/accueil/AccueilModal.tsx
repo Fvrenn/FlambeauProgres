@@ -67,8 +67,16 @@ export function AccueilModal({
       return;
     }
 
+    setErreur(null);
     startTransition(async () => {
-      await passerAccueil();
+      const result = await passerAccueil();
+
+      if (!result.success) {
+        setErreur(result.error ?? "Une erreur est survenue");
+
+        return;
+      }
+
       fermer();
     });
   };

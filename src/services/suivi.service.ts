@@ -42,7 +42,7 @@ const ECUSSON_A_REMETTRE = {
 export const MESSAGE_ECUSSONS_PLUS_A_REMETTRE =
   "Certains écussons ne sont plus à remettre : rechargez la page.";
 
-const MESSAGE_REMISE_INTROUVABLE = "Remise introuvable.";
+export const MESSAGE_REMISE_INTROUVABLE = "Remise introuvable.";
 
 export class SuiviService {
   static async getEnAttente(perimetre: PerimetreSuivi) {

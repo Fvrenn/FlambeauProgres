@@ -18,28 +18,26 @@ export function PanneauEcusson({ etape }: PanneauEcussonProps) {
   const [couleur, setCouleur] = React.useState(
     etape.couleur || DEFAULT_ETAPE_COLOR,
   );
-  const [isPending, setIsPending] = React.useState(false);
+  const [isPending, startTransition] = React.useTransition();
   const [erreur, setErreur] = React.useState<string | null>(null);
 
-  const handleEnregistrer = async () => {
-    setIsPending(true);
+  const handleEnregistrer = () => {
     setErreur(null);
+    startTransition(async () => {
+      const result = await updateEtapeEcusson(
+        etape.id,
+        couleur,
+        icone ?? undefined,
+      );
 
-    const result = await updateEtapeEcusson(
-      etape.id,
-      couleur,
-      icone ?? undefined,
-    );
+      if (!result.success) {
+        setErreur(result.error ?? "Une erreur est survenue");
 
-    setIsPending(false);
+        return;
+      }
 
-    if (!result.success) {
-      setErreur(result.error ?? "Une erreur est survenue");
-
-      return;
-    }
-
-    setIcone(null);
+      setIcone(null);
+    });
   };
 
   return (

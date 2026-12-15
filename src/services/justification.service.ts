@@ -9,11 +9,15 @@ import {
   LIBELLE_TYPE_OBJECTIF,
 } from "@/lib/justification";
 import { prisma } from "@/lib/prisma";
+import { messageDejaValidee } from "@/lib/statut-de-depart";
 import { DiscussionService } from "@/services/discussion.service";
 import { EtapeService } from "@/services/etape.service";
 import { prevenir } from "@/services/prevenir.service";
 
-const TEXTE_OBLIGATOIRE = "La description est obligatoire pour cet objectif";
+export const MESSAGE_TEXTE_OBLIGATOIRE =
+  "La description est obligatoire pour cet objectif";
+export const MESSAGE_COMPETENCE_A_DECRIRE =
+  "Décris ta compétence avant de la soumettre";
 
 export const MESSAGE_OBJECTIF_INTROUVABLE = "Objectif non trouvé";
 export const MESSAGE_SOUMISSION_VIDE = "Ajoute une description ou un fichier";
@@ -113,7 +117,7 @@ async function preparerSoumission(
   const trimmed = contenu.trim();
 
   if (objectif.texteRequis && !trimmed) {
-    return refus(TEXTE_OBLIGATOIRE);
+    return refus(MESSAGE_TEXTE_OBLIGATOIRE);
   }
 
   return { success: true as const, data: { objectif, contenu: trimmed } };
@@ -134,7 +138,7 @@ async function soumettreOuEnregistrerCompetence(
 
   return input.contenu
     ? soumettreAEvaluation({ ...input, fichierData: null })
-    : refus("Décris ta compétence avant de la soumettre");
+    : refus(MESSAGE_COMPETENCE_A_DECRIRE);
 }
 
 async function enregistrerSansEvaluation(
@@ -164,9 +168,7 @@ async function soumettreAEvaluation(
   const existing = await lireJustificationExistante(chefId, objectif.id);
 
   if (existing?.statut === "VALIDEE") {
-    return refus(
-      `Cette ${LIBELLE_TYPE_OBJECTIF[objectif.type]} est déjà validée`,
-    );
+    return refus(messageDejaValidee(objectif.type));
   }
 
   const justificationId = await enregistrerSoumission(input, existing?.id);

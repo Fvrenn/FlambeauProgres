@@ -34,10 +34,13 @@ vi.mock("@/services/prevenir.service", () => ({
 
 import { LIBELLE_TYPE_OBJECTIF } from "@/lib/justification";
 import {
+  MESSAGE_COMPETENCE_A_DECRIRE,
   MESSAGE_OBJECTIF_INTROUVABLE,
   MESSAGE_SOUMISSION_VIDE,
+  MESSAGE_TEXTE_OBLIGATOIRE,
 } from "@/services/justification.service";
 import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";
+import { messageDejaValidee } from "@/lib/statut-de-depart";
 import { prisma } from "@/lib/prisma";
 import { estValideePourChef } from "@/services/dossier.service";
 import { EtapeService } from "@/services/etape.service";
@@ -152,6 +155,45 @@ describe("JustificationService.submitCompetence - étape 3", () => {
     });
   });
 
+  it("refuse une compétence dont le texte est obligatoire quand il est vide", async () => {
+    db.objectif.findUnique.mockResolvedValue(competenceEtape3 as never);
+
+    const result = await JustificationService.submitCompetence({
+      chefId: "c1",
+      chefName: "Chef",
+      objectifId: "o1",
+      contenu: "   ",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_TEXTE_OBLIGATOIRE,
+    });
+    expect(db.justification.create).not.toHaveBeenCalled();
+    expect(prevenirDe).not.toHaveBeenCalled();
+  });
+
+  it("refuse une compétence sans texte requis mais vide : elle part à l'évaluation, il faut la décrire", async () => {
+    db.objectif.findUnique.mockResolvedValue({
+      ...competenceEtape3,
+      texteRequis: false,
+    } as never);
+
+    const result = await JustificationService.submitCompetence({
+      chefId: "c1",
+      chefName: "Chef",
+      objectifId: "o1",
+      contenu: "",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: MESSAGE_COMPETENCE_A_DECRIRE,
+    });
+    expect(db.justification.create).not.toHaveBeenCalled();
+    expect(prevenirDe).not.toHaveBeenCalled();
+  });
+
   it("refuse de resoumettre une compétence déjà validée par la commission", async () => {
     db.objectif.findUnique.mockResolvedValue(competenceEtape3 as never);
     db.justification.findFirst.mockResolvedValue({
@@ -168,7 +210,7 @@ describe("JustificationService.submitCompetence - étape 3", () => {
 
     expect(result).toEqual({
       success: false,
-      error: "Cette compétence est déjà validée",
+      error: messageDejaValidee("COMPETENCE"),
     });
   });
 });

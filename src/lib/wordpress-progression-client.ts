@@ -7,6 +7,8 @@ import {
 } from "@/lib/wordpress-auth";
 import { avecCategories } from "@/lib/wordpress-progression";
 
+export const MESSAGE_PLATEFORME_INJOIGNABLE = "Plateforme injoignable.";
+
 export function ecritureProgressionActive(): boolean {
   return process.env.WORDPRESS_PROGRESSION_WRITE === "true";
 }
@@ -55,7 +57,7 @@ async function envoyerAuProfilWp(
   } catch (error) {
     console.error("Écriture du profil sur la plateforme impossible:", error);
 
-    return { success: false, error: "Plateforme injoignable." };
+    return { success: false, error: MESSAGE_PLATEFORME_INJOIGNABLE };
   }
 
   await oublierSessionEnCache();

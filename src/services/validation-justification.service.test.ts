@@ -1,3 +1,5 @@
+import type { StatutJustification } from "@prisma/client";
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
@@ -36,6 +38,7 @@ import {
   LIBELLE_TYPE_OBJECTIF,
 } from "@/lib/justification";
 import { messageRefusEvaluation } from "@/lib/roles";
+import { messageDejaValidee, messageNonSoumise } from "@/lib/statut-de-depart";
 import { prisma } from "@/lib/prisma";
 import { MESSAGE_AUTO_EVALUATION_VALIDER } from "@/lib/justification";
 import { estValideePourChef, getEtatDossier } from "@/services/dossier.service";
@@ -498,4 +501,74 @@ describe("validerJustification — la Commission assignée à une Étape 2 (ADR-
     });
     expect(db.$transaction).not.toHaveBeenCalled();
   });
+});
+
+describe("validerJustification - statut de départ", () => {
+  const validationParLeReferent = {
+    acteur: { id: "ref1", role: "REFERENT" },
+    valideurName: "Ref",
+    justificationId: "j1",
+  } as const;
+
+  function justificationAuStatut(
+    statut: StatutJustification,
+    type: "COMPETENCE" | "REALISATION" = "REALISATION",
+  ) {
+    justificationEnBase({
+      id: "j1",
+      chefId: "c1",
+      etapeId: "e1",
+      statut,
+      objectif: { code: "G8", description: "Description G8", type },
+      etape: { name: "E", niveau: 2, type: "ETAPE2" },
+      chef: { name: "Chef", email: "chef@x.fr" },
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+  }
+
+  it.each<[StatutJustification, string]>([
+    ["BROUILLON", messageNonSoumise("REALISATION")],
+    ["VALIDEE", messageDejaValidee("REALISATION")],
+  ])(
+    "refuse de valider une justification %s, sans rien écrire ni prévenir",
+    async (statut, motif) => {
+      justificationAuStatut(statut);
+
+      const result = await validerJustification(validationParLeReferent);
+
+      expect(result).toEqual({ success: false, error: motif });
+      expect(db.$transaction).not.toHaveBeenCalled();
+      expect(db.justification.update).not.toHaveBeenCalled();
+      expect(marquerTraitee).not.toHaveBeenCalled();
+      expect(prevenirDe).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuse de repasser en VALIDEE une compétence auto-validée de l'Étape 2", async () => {
+    justificationAuStatut("AUTO_VALIDEE", "COMPETENCE");
+
+    const result = await validerJustification(validationParLeReferent);
+
+    expect(result).toEqual({
+      success: false,
+      error: messageDejaValidee("COMPETENCE"),
+    });
+    expect(db.justification.update).not.toHaveBeenCalled();
+  });
+
+  it.each<StatutJustification>(["SOUMISE", "DEMANDE_PRECISION"])(
+    "valide une justification %s : elle attend un évaluateur",
+    async (statut) => {
+      justificationAuStatut(statut);
+
+      const result = await validerJustification(validationParLeReferent);
+
+      expect(result.success).toBe(true);
+      expect(db.justification.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ statut: "VALIDEE" }),
+        }),
+      );
+    },
+  );
 });

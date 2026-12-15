@@ -24,7 +24,10 @@ import {
   ecritureProgressionActive,
   pousserGroupeVersWp,
 } from "@/lib/wordpress-progression-client";
-import { AccueilService } from "@/services/accueil.service";
+import {
+  AccueilService,
+  MESSAGE_GROUPE_INCONNU,
+} from "@/services/accueil.service";
 import {
   declarerSurPlateforme,
   getEtatProgressionPlateforme,
@@ -139,7 +142,7 @@ describe("AccueilService.terminer", () => {
       groupe: "999",
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({ success: false, error: MESSAGE_GROUPE_INCONNU });
     expect(pousserGroupe).not.toHaveBeenCalled();
     expect(db.user.update).not.toHaveBeenCalled();
   });

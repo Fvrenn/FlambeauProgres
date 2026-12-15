@@ -35,6 +35,7 @@ import {
   LIBELLE_TYPE_OBJECTIF,
 } from "@/lib/justification";
 import { messageRefusEvaluation } from "@/lib/roles";
+import { messageNonSoumise } from "@/lib/statut-de-depart";
 import { MESSAGE_CONTENU_VIDE } from "@/services/discussion.service";
 import { prisma } from "@/lib/prisma";
 import {
@@ -258,6 +259,35 @@ describe("DiscussionService.postMessage", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
+  it("refuse le message d'un évaluateur sur une justification retirée par le chef (BROUILLON), sans changer son statut ni prévenir", async () => {
+    canAccess.mockResolvedValue(true);
+    justificationEnBase({
+      id: "j1",
+      chefId: "c1",
+      etapeId: "e1",
+      statut: "BROUILLON",
+      objectif: { code: "G8", type: "REALISATION" },
+      etape: { name: "E", niveau: 2, type: "ETAPE2" },
+      chef: { name: "Chef" },
+    } as never);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.postMessage({
+      acteur: { id: "ref1", role: "REFERENT" },
+      authorName: "Ref",
+      justificationId: "j1",
+      contenu: "peux-tu préciser ?",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: messageNonSoumise("REALISATION"),
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(db.justification.update).not.toHaveBeenCalled();
+    expect(prevenirDe).not.toHaveBeenCalled();
+  });
+
   it("chef post → statut SOUMISE + prévient les évaluateurs de l'étape", async () => {
     canAccess.mockResolvedValue(true);
     justificationEnBase(justificationDuChef);
@@ -285,6 +315,57 @@ describe("DiscussionService.postMessage", () => {
       message: { auteur: "Chef", texte: "ma réponse" },
     });
     expect(marquerTraitee).not.toHaveBeenCalled();
+  });
+
+  it("le chef écrit toujours dans le fil de sa justification retirée (BROUILLON) : statut SOUMISE et évaluateurs prévenus", async () => {
+    canAccess.mockResolvedValue(true);
+    const justificationRetiree = {
+      ...justificationDuChef,
+      statut: "BROUILLON",
+    };
+
+    justificationEnBase(justificationRetiree);
+
+    const result = await DiscussionService.postMessage({
+      acteur: { id: "c1", role: "CHEF" },
+      authorName: "Chef",
+      justificationId: "j1",
+      contenu: "je la renvoie",
+    });
+
+    expect(result.success).toBe(true);
+    expect(db.justification.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "j1" },
+        data: expect.objectContaining({ statut: "SOUMISE" }),
+      }),
+    );
+    expect(prevenirDe).toHaveBeenCalledWith({
+      nom: "MESSAGE_DU_CHEF",
+      justification: expect.objectContaining({ id: "j1", chefId: "c1" }),
+      message: { auteur: "Chef", texte: "je la renvoie" },
+    });
+  });
+
+  it("un évaluateur qui écrit sur une justification validée reçoit le message du fil clôturé, pas celui d'une justification non soumise", async () => {
+    canAccess.mockResolvedValue(true);
+    const justificationValidee = { ...justificationDuChef, statut: "VALIDEE" };
+
+    justificationEnBase(justificationValidee);
+    db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
+
+    const result = await DiscussionService.postMessage({
+      acteur: { id: "ref1", role: "REFERENT" },
+      authorName: "Ref",
+      justificationId: "j1",
+      contenu: "trop tard",
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: `Cette ${LIBELLE_TYPE_OBJECTIF.REALISATION} est validée, le fil est clôturé`,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("ADR-0006 ligne 8 : le message du chef est enregistré une seule fois et la notification part après l'enregistrement", async () => {

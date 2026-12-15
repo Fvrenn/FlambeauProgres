@@ -17,6 +17,7 @@ import {
   estAValider,
   refusDeEvaluation,
 } from "@/lib/justification";
+import { refusDeStatutDeDepart } from "@/lib/statut-de-depart";
 import {
   DiscussionService,
   estEvaluateur,
@@ -130,9 +131,10 @@ async function refusDeValidationDeJustification(
     return refus;
   }
 
-  return justification.statut === "VALIDEE"
-    ? `Cette ${LIBELLE_TYPE_OBJECTIF[justification.objectif.type]} est déjà validée`
-    : null;
+  return refusDeStatutDeDepart(
+    justification.statut,
+    justification.objectif.type,
+  );
 }
 
 async function refusDAnnulationDeValidation(

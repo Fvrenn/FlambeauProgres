@@ -11,6 +11,9 @@ import { creerCacheMemoire } from "@/lib/cache-memoire";
 const WP_URL = process.env.WORDPRESS_URL!;
 const DUREE_CACHE_SESSION_MS = 60_000;
 const CODE_NON_MEMBRE = "flbx_not_member";
+const STATUT_PANNE_SERVEUR = 500;
+const MESSAGE_PANNE_SESSION_WP =
+  "Lecture de la session WordPress impossible : la personne est traitée comme déconnectée :";
 const NOMBRE_MAX_SESSIONS_EN_CACHE = 1000;
 const DUREE_CACHE_CHOIX_MS = 10 * 60_000;
 const CLE_CHOIX = "choix";
@@ -160,8 +163,14 @@ async function lireSessionWp(cookieHeader: string): Promise<SessionWp> {
       }
     }
 
+    if (res.status >= STATUT_PANNE_SERVEUR) {
+      console.error(MESSAGE_PANNE_SESSION_WP, res.status);
+    }
+
     return { statut: "anonyme" };
-  } catch {
+  } catch (error) {
+    console.error(MESSAGE_PANNE_SESSION_WP, error);
+
     return { statut: "anonyme" };
   }
 }

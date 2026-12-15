@@ -36,7 +36,7 @@ export default function AssignationModal({
   allReferents,
 }: AssignationModalProps) {
   const [erreur, setErreur] = React.useState<string | null>(null);
-  const [pendingIds, setPendingIds] = React.useState<Set<string>>(new Set());
+  const [isPending, startTransition] = React.useTransition();
   const [optimisticAssignments, setOptimisticAssignments] = React.useState<
     Set<string>
   >(() => new Set(etape.referents.map((r) => r.referentId)));
@@ -59,26 +59,18 @@ export default function AssignationModal({
     });
   };
 
-  const handleToggle = async (referentId: string, isSelected: boolean) => {
+  const handleToggle = (referentId: string, isSelected: boolean) => {
     setErreur(null);
-    setPendingIds((prev) => new Set(prev).add(referentId));
     basculerAssignation(referentId, isSelected);
+    startTransition(async () => {
+      const result = isSelected
+        ? await assignReferentToEtape(referentId, etape.id)
+        : await removeReferentFromEtape(referentId, etape.id);
 
-    const result = isSelected
-      ? await assignReferentToEtape(referentId, etape.id)
-      : await removeReferentFromEtape(referentId, etape.id);
-
-    if (!result.success) {
-      basculerAssignation(referentId, !isSelected);
-      setErreur(result.error ?? "Une erreur est survenue");
-    }
-
-    setPendingIds((prev) => {
-      const next = new Set(prev);
-
-      next.delete(referentId);
-
-      return next;
+      if (!result.success) {
+        basculerAssignation(referentId, !isSelected);
+        setErreur(result.error ?? "Une erreur est survenue");
+      }
     });
   };
 
@@ -108,7 +100,6 @@ export default function AssignationModal({
                 <div className="flex flex-col gap-2">
                   {allReferents.map((referent) => {
                     const assigned = isAssigned(referent.id);
-                    const isPending = pendingIds.has(referent.id);
 
                     return (
                       <div

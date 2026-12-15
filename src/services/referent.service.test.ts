@@ -37,6 +37,7 @@ import {
 import { USER_RESUME_SELECT } from "@/services/user.service";
 import {
   JUSTIFICATION_SUIVIE_INCLUDE,
+  MESSAGE_DOSSIER_INACCESSIBLE,
   ReferentService,
 } from "@/services/referent.service";
 
@@ -44,6 +45,10 @@ const db = vi.mocked(prisma, true);
 const lireEtat = vi.mocked(getEtatDossier);
 const lireDossiersAValider = vi.mocked(getDossiersAValider);
 const referent = { id: "ref1", role: "REFERENT" as const };
+const DOSSIER_INACCESSIBLE = {
+  success: false,
+  error: MESSAGE_DOSSIER_INACCESSIBLE,
+};
 
 function etapeEnBase(type: TypeEtape, estAssigne = true) {
   db.etape.findUnique.mockImplementation((async (args: {
@@ -125,6 +130,11 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
       });
 
       expect(dossier.success).toBe(peutOuvrir);
+
+      if (!peutOuvrir) {
+        expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
+      }
+
       expect(dossier.success && dossier.data.peutValider).toBe(peutValider);
     },
   );
@@ -147,7 +157,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
           type,
         });
 
-        expect(dossier.success).toBe(false);
+        expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
       }
     }
   });
@@ -162,7 +172,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
       type: "ETAPE2",
     });
 
-    expect(dossier.success).toBe(false);
+    expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
     expect(db.user.findUnique).not.toHaveBeenCalled();
     expect(db.objectif.findMany).not.toHaveBeenCalled();
     expect(lireEtat).not.toHaveBeenCalled();
@@ -178,7 +188,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
       type: "ETAPE2",
     });
 
-    expect(dossier.success).toBe(false);
+    expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
   });
 
   it("refuse un dossier d'Étape 2 dans l'espace des Étapes 3, même à un admin", async () => {
@@ -191,7 +201,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
       type: "ETAPE3",
     });
 
-    expect(dossier.success).toBe(false);
+    expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
   });
 
   it("refuse une étape inexistante sans erreur serveur", async () => {
@@ -205,7 +215,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
       type: "ETAPE2",
     });
 
-    expect(dossier.success).toBe(false);
+    expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
   });
 
   it("refuse un chef inexistant sans erreur serveur", async () => {
@@ -219,7 +229,7 @@ describe("ReferentService.chargerDossier — qui peut ouvrir un dossier (ADR-000
       type: "ETAPE2",
     });
 
-    expect(dossier.success).toBe(false);
+    expect(dossier).toEqual(DOSSIER_INACCESSIBLE);
   });
 });
 

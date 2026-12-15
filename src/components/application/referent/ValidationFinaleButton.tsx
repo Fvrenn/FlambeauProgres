@@ -2,7 +2,7 @@
 
 import type { ResultatAction } from "@/types";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import {
   Button,
   Modal,
@@ -31,27 +31,27 @@ export default function ValidationFinaleButton({
   etapeId,
   validerEtape,
 }: ValidationFinaleButtonProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
-  const handleConfirmValidate = async () => {
-    setIsLoading(true);
+  const handleConfirmValidate = () => {
     setErreur(null);
-    const result = await validerEtape(chefId, etapeId);
+    startTransition(async () => {
+      const result = await validerEtape(chefId, etapeId);
 
-    if (result && !result.success) {
-      setErreur(result.error ?? "Erreur lors de la validation");
-    }
-    setIsLoading(false);
+      if (result && !result.success) {
+        setErreur(result.error ?? "Erreur lors de la validation");
+      }
+    });
   };
 
   return (
     <>
       <Button
         className="w-full md:w-auto bg-nav-active text-white data-[hover=true]:bg-nav-hover"
-        isLoading={isLoading}
-        startContent={!isLoading && <Icon icon="solar:verified-check-linear" />}
+        isLoading={isPending}
+        startContent={!isPending && <Icon icon="solar:verified-check-linear" />}
         onPress={onOpen}
       >
         Valider l&apos;étape

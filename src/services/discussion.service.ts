@@ -6,6 +6,7 @@ import type { FichierData } from "@/services/piece-jointe.service";
 
 import { prisma } from "@/lib/prisma";
 import { messageRefusEvaluation } from "@/lib/roles";
+import { refusDeStatutDeDepart } from "@/lib/statut-de-depart";
 import {
   LIBELLE_TYPE_OBJECTIF,
   MESSAGE_ACCES_REFUSE,
@@ -191,7 +192,13 @@ async function refusDEcriture(
     aLeDroit: await estEvaluateur(acteur, justification),
   });
 
-  return peutEcrire ? null : messageRefusEvaluation(justification.etape.type);
+  if (!peutEcrire) {
+    return messageRefusEvaluation(justification.etape.type);
+  }
+
+  return estLeChef
+    ? null
+    : refusDeStatutDeDepart(justification.statut, justification.objectif.type);
 }
 
 async function ecrireMessageDuChef(
