@@ -811,6 +811,16 @@ Un `ADMIN` a accès à tout ce qui précède, plus `/admin/*`.
     - [ ] **D** ou **E** assigné à une Étape 2 (ADR-0005) : la section liste cette étape et elle seule.
     - [ ] **F** : la section liste **toutes** les Étapes 2, dans l'ordre des étapes, jamais une Étape 3 ni un Jalon
           (ADR-0001).
+    - [ ] **5 étapes ou moins** : la section garde son titre « Étapes suivies » et liste toutes les étapes, sans entrée
+          de dépliage.
+    - [ ] **Plus de 5 étapes** (par exemple **F**) : la section se réduit à une entrée « Étapes suivies » avec le nombre
+          d'étapes et un chevron. Un clic la déplie sur place **sans fermer le menu** (le chevron pivote), un second clic
+          la replie ; choisir une étape ferme le menu ; à la réouverture la liste est de nouveau repliée. Le menu garde
+          la même largeur repliée ou dépliée.
+  - [ ] **Sélecteur d'espace, hauteur du menu** : fenêtre basse (600 px de haut), le menu s'arrête au-dessus du bas de
+        l'écran (62 px de marge), son début (« Changer de vue ») reste visible, il défile dans son cadre avec une barre
+        fine de la couleur du menu et on atteint « Déconnexion ». À l'ouverture, le contenu de la page ne bouge pas
+        (écran de 1080 px de haut, **F**).
   - [ ] **Sélecteur d'espace, section « Compte » (tous les rôles)** : « Profil » ouvre `/profil` ; « Déconnexion »
         (en rouge) termine la session et renvoie vers la connexion WordPress.
   - [ ] **Sélecteur d'espace, ouverture et fermeture** : le menu s'ouvre au clic, se ferme au clic ailleurs et à Échap

@@ -49,6 +49,7 @@ export default function ContextSwitcher({
   const etapeCourante = etapesSuivies.find(({ id }) => id === etapeCouranteId);
   const [menuOuvert, setMenuOuvert] = React.useState(false);
   const [menuEnFermeture, setMenuEnFermeture] = React.useState(false);
+  const [etapesDepliees, setEtapesDepliees] = React.useState(false);
   const minuteurFermeture =
     React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -60,6 +61,7 @@ export default function ContextSwitcher({
     if (ouvert) {
       setMenuEnFermeture(false);
       setMenuOuvert(true);
+      setEtapesDepliees(false);
 
       return;
     }
@@ -71,6 +73,8 @@ export default function ContextSwitcher({
     }, DELAI_RETRAIT_MENU_MS);
   };
 
+  const handleBasculerEtapes = () => setEtapesDepliees((deplie) => !deplie);
+
   return (
     <div className="flex flex-col">
       <Dropdown
@@ -80,7 +84,8 @@ export default function ContextSwitcher({
             "menu-contexte",
             menuEnFermeture && "menu-contexte--fermeture",
           ),
-          content: "bg-dashboard-panel border border-dashboard-border",
+          content:
+            "menu-contexte-contenu w-[256px] bg-dashboard-panel border border-dashboard-border justify-start overflow-y-auto",
         }}
         isOpen={menuOuvert}
         placement={isCompact ? "right-start" : "bottom-end"}
@@ -109,6 +114,7 @@ export default function ContextSwitcher({
           {sectionsDuMenu(
             sansEspaceCourant(espaces, pathname),
             sansEtapeCourante(etapesSuivies, etapeCouranteId),
+            { etapesDepliees, onBasculerEtapes: handleBasculerEtapes },
           )}
         </DropdownMenu>
       </Dropdown>

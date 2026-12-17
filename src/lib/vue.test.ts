@@ -8,6 +8,7 @@ import {
   estEspaceCourant,
   libelleContexte,
   lireVue,
+  peutReplierEtapes,
   sansEspaceCourant,
   sansEtapeCourante,
   vueDepuisChemin,
@@ -141,6 +142,19 @@ describe("sansEtapeCourante", () => {
   it("les garde toutes quand aucune étape n'est ouverte ou qu'elle n'est pas suivie", () => {
     expect(sansEtapeCourante(etapes, null)).toEqual(etapes);
     expect(sansEtapeCourante(etapes, "e9")).toEqual(etapes);
+  });
+});
+
+describe("peutReplierEtapes", () => {
+  it("ne replie pas une courte liste : jusqu'à 5 étapes, toutes sont proposées", () => {
+    expect(peutReplierEtapes(0)).toBe(false);
+    expect(peutReplierEtapes(3)).toBe(false);
+    expect(peutReplierEtapes(5)).toBe(false);
+  });
+
+  it("replie une longue liste : à partir de 6 étapes", () => {
+    expect(peutReplierEtapes(6)).toBe(true);
+    expect(peutReplierEtapes(13)).toBe(true);
   });
 });
 

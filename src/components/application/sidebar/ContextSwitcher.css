@@ -1,4 +1,11 @@
 .menu-contexte {
+  --marge-basse-menu: 50px;
+
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  padding-bottom: var(--marge-basse-menu);
+  pointer-events: none;
   animation: menu-contexte-entree 300ms
     linear(
       0,
@@ -32,6 +39,20 @@
 
 .menu-contexte.menu-contexte--fermeture {
   animation: menu-contexte-sortie 150ms cubic-bezier(0, 0, 0.58, 1) both;
+}
+
+.menu-contexte-contenu {
+  pointer-events: auto;
+  scroll-padding-block: 2.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--heroui-default-400) / 0.4) transparent;
+}
+
+.menu-contexte-contenu:hover {
+  scrollbar-color: hsl(var(--heroui-default-400) / 0.65) transparent;
+}
+
+.menu-contexte--fermeture .menu-contexte-contenu {
   pointer-events: none;
 }
 

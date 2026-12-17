@@ -1,20 +1,27 @@
 import type { EtapeSuivieAffichee } from "@/types";
 import type { EspaceAccessible } from "@/lib/navigation-par-role";
 
-import { DropdownItem, DropdownSection } from "@heroui/react";
+import { DropdownItem, DropdownSection, cn } from "@heroui/react";
 import Link from "next/link";
 import Image from "next/image";
 
 import { DashboardIcon } from "./IconesContexte";
 
 import { Icon } from "@/lib/icons";
+import { peutReplierEtapes } from "@/lib/vue";
 import { ROUTE_DECONNEXION } from "@/config/navigation";
 
 const CLASSES_ICONE = "text-xl text-default-500 pointer-events-none shrink-0";
 
+type RepliEtapes = {
+  etapesDepliees: boolean;
+  onBasculerEtapes: () => void;
+};
+
 export function sectionsDuMenu(
   espaces: EspaceAccessible[],
   etapes: EtapeSuivieAffichee[],
+  repli: RepliEtapes,
 ) {
   return [
     ...(espaces.length > 0
@@ -24,15 +31,63 @@ export function sectionsDuMenu(
           </DropdownSection>,
         ]
       : []),
-    ...(etapes.length > 0
+    ...partiesEtapes(etapes, repli),
+    sectionCompte(),
+  ];
+}
+
+function partiesEtapes(etapes: EtapeSuivieAffichee[], repli: RepliEtapes) {
+  if (etapes.length === 0) {
+    return [];
+  }
+
+  if (!peutReplierEtapes(etapes.length)) {
+    return [
+      <DropdownSection key="etapes" showDivider title="Étapes suivies">
+        {etapes.map(itemEtape)}
+      </DropdownSection>,
+    ];
+  }
+
+  return [
+    itemBasculeEtapes(etapes.length, repli),
+    ...(repli.etapesDepliees
       ? [
-          <DropdownSection key="etapes" showDivider title="Étapes suivies">
+          <DropdownSection key="etapes" showDivider>
             {etapes.map(itemEtape)}
           </DropdownSection>,
         ]
       : []),
-    sectionCompte(),
   ];
+}
+
+function itemBasculeEtapes(
+  nombreEtapes: number,
+  { etapesDepliees, onBasculerEtapes }: RepliEtapes,
+) {
+  return (
+    <DropdownItem
+      key="etapes-bascule"
+      aria-expanded={etapesDepliees}
+      closeOnSelect={false}
+      endContent={
+        <span className="flex items-center gap-1 text-tiny text-default-400">
+          {nombreEtapes}
+          <Icon
+            className={cn(
+              "text-base transition-transform duration-fast motion-reduce:transition-none",
+              etapesDepliees && "rotate-90",
+            )}
+            icon="solar:alt-arrow-right-linear"
+          />
+        </span>
+      }
+      showDivider={!etapesDepliees}
+      onPress={onBasculerEtapes}
+    >
+      Étapes suivies
+    </DropdownItem>
+  );
 }
 
 function sectionCompte() {

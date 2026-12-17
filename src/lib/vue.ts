@@ -12,6 +12,8 @@ export const VUES: Vue[] = [
 
 export const COOKIE_DERNIERE_VUE = "derniere-vue";
 
+const NOMBRE_ETAPES_SANS_REPLI = 5;
+
 export const LIBELLES_VUES: Record<Vue, string> = {
   chef: "Mon Progrès (Chef)",
   referent: "Interface Référent",
@@ -72,6 +74,10 @@ export function sansEtapeCourante<T extends { id: string }>(
   etapeCouranteId: string | null,
 ): T[] {
   return etapes.filter(({ id }) => id !== etapeCouranteId);
+}
+
+export function peutReplierEtapes(nombreEtapes: number): boolean {
+  return nombreEtapes > NOMBRE_ETAPES_SANS_REPLI;
 }
 
 export function cleDeLEntreeActive(
