@@ -1,23 +1,15 @@
 import type { Branche } from "@/lib/wordpress-profile";
+import type { NiveauChemise } from "@/lib/chemise-parts";
 
 export const REQUETE_TELEPHONE = "(max-width: 767px)";
 
-type FormatApercu = "ordinateur" | "telephone";
-
-export type BarettesApercu = {
-  etape1Validee: boolean;
-  etape2Validee: boolean;
-};
-
 export function cheminApercuChemise(
-  format: FormatApercu,
+  format: "ordinateur" | "telephone",
   branche: Branche | null,
-  { etape1Validee, etape2Validee }: BarettesApercu = {
-    etape1Validee: false,
-    etape2Validee: false,
-  },
+  niveau: NiveauChemise = 0,
 ): string {
-  const barettes = etape2Validee ? "-etape2" : etape1Validee ? "-etape1" : "";
+  const marque = branche?.toLowerCase() ?? "sans-branche";
+  const suffixe = niveau === 0 ? "" : `-etape${niveau}`;
 
-  return `/chemise/apercu-${format}-${branche?.toLowerCase() ?? "sans-branche"}${barettes}.webp`;
+  return `/chemise/apercu-${format}-${marque}${suffixe}.webp`;
 }

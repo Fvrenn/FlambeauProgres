@@ -1,6 +1,13 @@
+import type { TypeEtape } from "@prisma/client";
+
 type JalonNiveau = { id: string; niveau: number };
 
-type EtapeParcours = { id: string; niveau: number; type: string };
+type EtapeParcours = {
+  id: string;
+  niveau: number;
+  type: string;
+  specialiteId?: string | null;
+};
 
 export type ContexteParcours = {
   niveauMax: number;
@@ -9,8 +16,30 @@ export type ContexteParcours = {
   etapesValidees: Set<string>;
 };
 
+export type MotifRefus =
+  | "niveau-bloque"
+  | "specialite-manquante"
+  | "specialite-de-l-expert-manquante"
+  | "livret-servir-non-lu";
+
+export type Accessibilite =
+  | { accessible: true }
+  | { accessible: false; motif: MotifRefus };
+
+const ACCESSIBLE: Accessibilite = { accessible: true };
+
+export const MESSAGES_REFUS_ACCES: Record<MotifRefus, string> = {
+  "niveau-bloque": "Tu dois d'abord valider l'étape précédente",
+  "specialite-manquante": "Tu dois d'abord valider une spécialité",
+  "specialite-de-l-expert-manquante":
+    "Tu dois d'abord valider la spécialité de ce profil",
+  "livret-servir-non-lu": "Tu dois d'abord lire le livret « Servir »",
+};
+
 export const NIVEAU_SPECIALITES = 2;
 export const NIVEAU_PROFILS = 3;
+
+export const TYPES_ETAPE_A_OBTENIR: TypeEtape[] = ["ETAPE2", "ETAPE3"];
 
 export const NUMERO_ETAPE_1 = "1";
 export const ILLUSTRATION_ETAPE_1 = {
@@ -52,6 +81,10 @@ export function jalonsImplicites(
     .map((jalon) => jalon.id);
 }
 
+export function estEtapeAObtenir(etape: { type: string }): boolean {
+  return TYPES_ETAPE_A_OBTENIR.some((type) => type === etape.type);
+}
+
 export function etapeEstDebloquee(
   niveauEtape: number,
   niveauMax: number,
@@ -64,10 +97,7 @@ export function auMoinsUneSpecialiteValidee(
   etapesValidees: Set<string>,
 ): boolean {
   return etapes.some(
-    (etape) =>
-      etape.niveau === NIVEAU_SPECIALITES &&
-      etape.type === "BADGE" &&
-      etapesValidees.has(etape.id),
+    (etape) => etape.type === "ETAPE2" && etapesValidees.has(etape.id),
   );
 }
 
@@ -98,30 +128,56 @@ export function construireContexteParcours(
   };
 }
 
-export function etapeEstAccessible(
+export function estProfilExpert(etape: {
+  specialiteId?: string | null;
+}): boolean {
+  return Boolean(etape.specialiteId);
+}
+
+export function accessibilite(
   etape: EtapeParcours,
   contexte: ContexteParcours,
-): boolean {
-  const { niveauMax, specialiteValidee, jalonProfilsValide, etapesValidees } =
-    contexte;
-
-  if (etapesValidees.has(etape.id)) {
-    return true;
+): Accessibilite {
+  if (contexte.etapesValidees.has(etape.id)) {
+    return ACCESSIBLE;
   }
 
-  if (!etapeEstDebloquee(etape.niveau, niveauMax)) {
-    return false;
+  if (!etapeEstDebloquee(etape.niveau, contexte.niveauMax)) {
+    return refus("niveau-bloque");
   }
 
   if (etape.niveau < NIVEAU_PROFILS) {
-    return true;
+    return ACCESSIBLE;
   }
 
   if (etape.type === "JALON") {
-    return specialiteValidee;
+    return contexte.specialiteValidee
+      ? ACCESSIBLE
+      : refus("specialite-manquante");
   }
 
-  return specialiteValidee && jalonProfilsValide;
+  return accessibiliteProfil(etape, contexte);
+}
+
+function accessibiliteProfil(
+  etape: EtapeParcours,
+  contexte: ContexteParcours,
+): Accessibilite {
+  const { specialiteValidee, jalonProfilsValide, etapesValidees } = contexte;
+
+  if (etape.specialiteId) {
+    if (!etapesValidees.has(etape.specialiteId)) {
+      return refus("specialite-de-l-expert-manquante");
+    }
+  } else if (!specialiteValidee) {
+    return refus("specialite-manquante");
+  }
+
+  return jalonProfilsValide ? ACCESSIBLE : refus("livret-servir-non-lu");
+}
+
+function refus(motif: MotifRefus): Accessibilite {
+  return { accessible: false, motif };
 }
 
 export function estJalonBloquant(etape: {

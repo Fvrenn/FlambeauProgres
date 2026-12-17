@@ -1,19 +1,29 @@
-import type { SessionUser } from "@/types";
 import type { SidebarItem } from "@/components/application/sidebar/sidebar";
 
-import {
-  adminSidebarItems,
-  chefSidebarItems,
-  referentSidebarItems,
-} from "@/config/navigation";
-import { estAdmin, estReferent } from "@/lib/roles";
+export type Vue = "chef" | "referent" | "commission" | "coordination" | "admin";
 
-type Vue = "chef" | "referent" | "admin";
+export const VUES: Vue[] = [
+  "chef",
+  "referent",
+  "commission",
+  "coordination",
+  "admin",
+];
 
 export const COOKIE_DERNIERE_VUE = "derniere-vue";
 
+export const LIBELLES_VUES: Record<Vue, string> = {
+  chef: "Mon Progrès (Chef)",
+  referent: "Interface Référent",
+  commission: "Commission Formation",
+  coordination: "Coordination nationale",
+  admin: "Interface Admin",
+};
+
 const RACINES_DES_VUES: [string, Vue][] = [
   ["/admin", "admin"],
+  ["/commission", "commission"],
+  ["/coordination", "coordination"],
   ["/referent", "referent"],
   ["/progression", "chef"],
   ["/formation", "chef"],
@@ -32,22 +42,45 @@ export function vueDepuisChemin(chemin: string): Vue | null {
 }
 
 export function lireVue(valeur: string | undefined): Vue {
-  return valeur === "referent" || valeur === "admin" ? valeur : "chef";
+  return VUES.find((vue) => vue === valeur) ?? "chef";
 }
 
-export function sidebarItemsPourVue(
-  vue: Vue,
-  user: SessionUser,
-): SidebarItem[] {
-  if (vue === "admin" && estAdmin(user.role)) {
-    return adminSidebarItems;
-  }
+export function libelleContexte(
+  chemin: string,
+  etapeCourante?: { name: string },
+): string {
+  const vue = vueDepuisChemin(chemin) ?? "chef";
 
-  if (vue === "referent" && estReferent(user.role)) {
-    return referentSidebarItems(user);
-  }
+  return vue === "referent" && etapeCourante
+    ? `Référent : ${etapeCourante.name}`
+    : LIBELLES_VUES[vue];
+}
 
-  return chefSidebarItems;
+export function estEspaceCourant(vue: Vue, chemin: string): boolean {
+  return vue === "chef" ? chemin === "/" : vueDepuisChemin(chemin) === vue;
+}
+
+export function sansEspaceCourant<T extends { vue: Vue }>(
+  espaces: T[],
+  chemin: string,
+): T[] {
+  return espaces.filter(({ vue }) => !estEspaceCourant(vue, chemin));
+}
+
+export function sansEtapeCourante<T extends { id: string }>(
+  etapes: T[],
+  etapeCouranteId: string | null,
+): T[] {
+  return etapes.filter(({ id }) => id !== etapeCouranteId);
+}
+
+export function cleDeLEntreeActive(
+  entrees: SidebarItem[],
+  chemin: string,
+): string {
+  const entree = entrees.find(({ href }) => estSousChemin(chemin, href));
+
+  return entree?.key ?? chemin.split("/")[1];
 }
 
 function estSousChemin(chemin: string, racine: string): boolean {

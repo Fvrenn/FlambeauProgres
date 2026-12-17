@@ -1,4 +1,8 @@
+import type { TypeEtape } from "@prisma/client";
+
+import { lienDiscussion, lienDossier } from "@/lib/espaces-suivi";
 import { origineApplication } from "@/lib/public-url";
+import { estEtape3 } from "@/lib/roles";
 
 export function chefThreadUrl(justificationId: string): string {
   const params = new URLSearchParams({ justification: justificationId });
@@ -6,20 +10,32 @@ export function chefThreadUrl(justificationId: string): string {
   return `${origineApplication()}/?${params.toString()}`;
 }
 
-export function referentThreadUrl(
-  etapeId: string,
-  justificationId: string,
-): string {
-  const params = new URLSearchParams({
-    etapeId,
-    justification: justificationId,
-  });
+export function etapeChefUrl(etapeId: string): string {
+  const params = new URLSearchParams({ etape: etapeId });
 
-  return `${origineApplication()}/referent/dashboard?${params.toString()}`;
+  return `${origineApplication()}/?${params.toString()}`;
 }
 
-export function referentRevisionUrl(chefId: string, etapeId: string): string {
-  const params = new URLSearchParams({ chefId, etapeId });
+export function cheminEvaluateurThread(
+  etape: { id: string; type: TypeEtape },
+  justificationId: string,
+): string {
+  const espace = estEtape3(etape.type) ? "commission" : "referent";
 
-  return `${origineApplication()}/referent/revision?${params.toString()}`;
+  return lienDiscussion(espace, etape.id, justificationId);
+}
+
+export function evaluateurThreadUrl(
+  etape: { id: string; type: TypeEtape },
+  justificationId: string,
+): string {
+  return `${origineApplication()}${cheminEvaluateurThread(etape, justificationId)}`;
+}
+
+export function cheminDossierAValider(chefId: string, etapeId: string): string {
+  return lienDossier("coordination", chefId, etapeId);
+}
+
+export function dossierAValiderUrl(chefId: string, etapeId: string): string {
+  return `${origineApplication()}${cheminDossierAValider(chefId, etapeId)}`;
 }

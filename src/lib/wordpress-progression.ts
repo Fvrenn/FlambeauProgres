@@ -1,5 +1,11 @@
+import type {
+  OrigineValidation,
+  StatutChefEtape,
+  TypeEtape,
+} from "@prisma/client";
 import type { WpTaxonomyEntry } from "./wordpress-profile";
 
+import { jalonsImplicites } from "./parcours";
 import { normalizeWpLabel } from "./wordpress-profile";
 
 type EtapeCorrespondance = {
@@ -13,21 +19,68 @@ type ResolutionProgression = {
   nonReconnues: WpTaxonomyEntry[];
 };
 
+type EtapeDuParcours = { id: string; niveau: number; type: TypeEtape };
+
+type StatutExistant = {
+  id: string;
+  etapeId: string;
+  statut: StatutChefEtape;
+  origine: OrigineValidation;
+};
+
+export type PlanDeclaration = {
+  etapesACreer: string[];
+  statutsAPromouvoir: string[];
+  statutsARetirer: string[];
+};
+
+export function planifierEtapesDeclarees(demande: {
+  etapeIds: string[];
+  statuts: StatutExistant[];
+  etapes: EtapeDuParcours[];
+}): PlanDeclaration {
+  const { statuts, etapes } = demande;
+  const etapeIds = [
+    ...demande.etapeIds,
+    ...jalonsImplicitesDe(demande.etapeIds, etapes),
+  ];
+  const declarees = new Set(etapeIds);
+  const dejaEnBase = new Set(statuts.map((statut) => statut.etapeId));
+
+  return {
+    etapesACreer: etapeIds.filter((etapeId) => !dejaEnBase.has(etapeId)),
+    statutsAPromouvoir: statuts
+      .filter(
+        (statut) => declarees.has(statut.etapeId) && statut.statut !== "VALIDE",
+      )
+      .map((statut) => statut.id),
+    statutsARetirer: statuts
+      .filter(
+        (statut) =>
+          statut.origine === "PLATEFORME" && !declarees.has(statut.etapeId),
+      )
+      .map((statut) => statut.id),
+  };
+}
+
+function jalonsImplicitesDe(
+  etapeIds: string[],
+  etapes: EtapeDuParcours[],
+): string[] {
+  const parId = new Map(etapes.map((etape) => [etape.id, etape]));
+  const declarees = etapeIds
+    .map((etapeId) => parId.get(etapeId))
+    .filter((etape) => etape !== undefined);
+  const jalons = etapes.filter((etape) => etape.type === "JALON");
+
+  return jalonsImplicites(declarees, jalons);
+}
+
 export function resoudreProgressionWp(
   entries: WpTaxonomyEntry[],
   etapes: EtapeCorrespondance[],
 ): ResolutionProgression {
-  const parValeur = new Map<string, string>();
-  const parLibelle = new Map<string, string>();
-
-  for (const etape of etapes) {
-    if (etape.wpValue) {
-      parValeur.set(etape.wpValue, etape.id);
-    }
-
-    parLibelle.set(normalizeWpLabel(etape.name), etape.id);
-  }
-
+  const { parValeur, parLibelle } = indexerEtapes(etapes);
   const etapeIds: string[] = [];
   const dejaVues = new Set<string>();
   const nonReconnues: WpTaxonomyEntry[] = [];
@@ -49,6 +102,21 @@ export function resoudreProgressionWp(
   }
 
   return { etapeIds, nonReconnues };
+}
+
+function indexerEtapes(etapes: EtapeCorrespondance[]) {
+  const parValeur = new Map<string, string>();
+  const parLibelle = new Map<string, string>();
+
+  for (const etape of etapes) {
+    if (etape.wpValue) {
+      parValeur.set(etape.wpValue, etape.id);
+    }
+
+    parLibelle.set(normalizeWpLabel(etape.name), etape.id);
+  }
+
+  return { parValeur, parLibelle };
 }
 
 export function avecCategories(valeurs: string[]): string[] {

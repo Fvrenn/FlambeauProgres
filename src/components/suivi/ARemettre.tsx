@@ -1,0 +1,193 @@
+"use client";
+
+import type { Selection } from "@heroui/react";
+import type { RemiseExistante } from "./MarquerRemisModal";
+
+import React from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@heroui/react";
+
+import { formatteurJour } from "./format";
+import { MarquerRemisModal } from "./MarquerRemisModal";
+import { SelectGroupe } from "./SelectGroupe";
+
+import { telechargerCsv } from "@/lib/csv";
+import { nomGroupe, versCsvARemettre } from "@/lib/suivi";
+import { filtrerARemettre, listerGroupes, TOUS } from "@/lib/suivi-filtres";
+import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
+import { Button, CLASSES_TABLEAU, ChampRecherche } from "@/components/ui";
+
+type EcussonARemettreLigne = {
+  id: string;
+  valideeAt: Date | null;
+  chef: {
+    name: string;
+    email: string;
+    image: string | null;
+    groupe: string | null;
+  };
+  etape: { name: string; image_src: string | null };
+  valideePar: { name: string } | null;
+};
+
+const COLONNES = [
+  { key: "chef", label: "Chef" },
+  { key: "groupe", label: "Groupe" },
+  { key: "ecusson", label: "Écusson" },
+  { key: "valideeAt", label: "Validé le" },
+  { key: "valideePar", label: "Validé par" },
+];
+
+type ARemettreProps = {
+  ecussons: EcussonARemettreLigne[];
+  remisesExistantes: RemiseExistante[];
+  peutGerer: boolean;
+};
+
+export function ARemettre({
+  ecussons,
+  remisesExistantes,
+  peutGerer,
+}: ARemettreProps) {
+  const router = useRouter();
+  const [groupe, setGroupe] = React.useState<string>(TOUS);
+  const [recherche, setRecherche] = React.useState("");
+  const [selection, setSelection] = React.useState<Selection>(new Set());
+  const modale = useOuvertureModal();
+
+  const filtres = filtrerARemettre(ecussons, { groupe, recherche });
+  const statutIds = filtres
+    .map(({ id }) => id)
+    .filter((id) => selection === "all" || selection.has(id));
+
+  const handleGroupe = (nouveauGroupe: string) => {
+    setGroupe(nouveauGroupe);
+    setSelection(new Set());
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-tiny text-default-500">
+        Écussons dont l&apos;étape est validée dans Flambeaux Progrès et pas
+        encore remis. Ceux importés de la plateforme sont considérés comme déjà
+        remis.
+      </p>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          <SelectGroupe
+            className="sm:max-w-56"
+            groupes={listerGroupes(ecussons)}
+            valeur={groupe}
+            onChange={handleGroupe}
+          />
+          <ChampRecherche
+            className="sm:max-w-72"
+            placeholder="Chef, écusson…"
+            value={recherche}
+            onValueChange={setRecherche}
+          />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            disabled={filtres.length === 0}
+            size="sm"
+            startIcon="solar:download-minimalistic-linear"
+            variant="flat"
+            onClick={() =>
+              telechargerCsv(
+                versCsvARemettre(filtres),
+                `ecussons-a-remettre-${new Date().toISOString().slice(0, 10)}.csv`,
+              )
+            }
+          >
+            Export CSV
+          </Button>
+          {peutGerer && (
+            <Button
+              color="primary"
+              disabled={statutIds.length === 0}
+              size="sm"
+              startIcon="solar:medal-ribbon-linear"
+              onClick={modale.creer}
+            >
+              {statutIds.length > 0
+                ? `Marquer comme remis (${statutIds.length})`
+                : "Marquer comme remis"}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Table
+        aria-label="Écussons à remettre"
+        classNames={CLASSES_TABLEAU}
+        selectedKeys={selection}
+        selectionMode={peutGerer ? "multiple" : "none"}
+        onSelectionChange={setSelection}
+      >
+        <TableHeader columns={COLONNES}>
+          {(colonne) => (
+            <TableColumn key={colonne.key}>{colonne.label}</TableColumn>
+          )}
+        </TableHeader>
+        <TableBody emptyContent="Aucun écusson à remettre" items={filtres}>
+          {(ecusson) => (
+            <TableRow key={ecusson.id}>
+              <TableCell>
+                <CelluleUtilisateur utilisateur={ecusson.chef} />
+              </TableCell>
+              <TableCell>{nomGroupe(ecusson.chef)}</TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                  {ecusson.etape.image_src && (
+                    <Image
+                      alt=""
+                      className="shrink-0 object-contain"
+                      height={24}
+                      src={ecusson.etape.image_src}
+                      width={24}
+                    />
+                  )}
+                  <span className="font-medium">{ecusson.etape.name}</span>
+                </div>
+              </TableCell>
+              <TableCell>
+                <span className="tabular-nums">
+                  {ecusson.valideeAt
+                    ? formatteurJour.format(ecusson.valideeAt)
+                    : "—"}
+                </span>
+              </TableCell>
+              <TableCell>{ecusson.valideePar?.name ?? "—"}</TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+
+      {peutGerer && (
+        <MarquerRemisModal
+          key={modale.cle}
+          isOpen={modale.estOuverte}
+          remisesExistantes={remisesExistantes}
+          statutIds={statutIds}
+          onClose={modale.fermer}
+          onRemis={() => {
+            modale.fermer();
+            setSelection(new Set());
+            router.refresh();
+          }}
+        />
+      )}
+    </div>
+  );
+}

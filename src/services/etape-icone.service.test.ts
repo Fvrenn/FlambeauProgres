@@ -24,7 +24,7 @@ import { EtapeIconeService } from "@/services/etape-icone.service";
 const db = vi.mocked(prisma, true);
 const storage = vi.mocked(StorageService, true);
 
-const icone = new File(["png"], "Mon Badge.PNG", { type: "image/png" });
+const icone = new File(["png"], "Mon Ecusson.PNG", { type: "image/png" });
 
 describe("EtapeIconeService.replace", () => {
   beforeEach(() => {

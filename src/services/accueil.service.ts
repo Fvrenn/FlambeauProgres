@@ -1,4 +1,7 @@
-import type { EtapeProgressionPlateforme } from "@/services/wp-progression.service";
+import "server-only";
+
+import type { ServiceResult } from "@/types";
+import type { EtapeProgressionPlateforme } from "@/services/progression-plateforme.service";
 
 import { prisma } from "@/lib/prisma";
 import { fetchWpChoix } from "@/lib/wordpress-auth";
@@ -7,9 +10,14 @@ import {
   ecritureProgressionActive,
   pousserGroupeVersWp,
 } from "@/lib/wordpress-progression-client";
-import { WpProgressionService } from "@/services/wp-progression.service";
+import {
+  declarerSurPlateforme,
+  getEtatProgressionPlateforme,
+} from "@/services/progression-plateforme.service";
 
-export type GroupePlateforme = { value: string; label: string };
+export const MESSAGE_GROUPE_INCONNU = "Groupe inconnu de la plateforme.";
+
+type GroupePlateforme = { value: string; label: string };
 
 export type EtatAccueil = {
   etapes: EtapeProgressionPlateforme[];
@@ -21,8 +29,6 @@ export type ReponsesAccueil = {
   etapeIds: string[] | null;
   groupe: string | null;
 };
-
-type Resultat = { success: boolean; error?: string };
 
 async function listerGroupes(): Promise<GroupePlateforme[] | null> {
   const choix = await fetchWpChoix();
@@ -45,7 +51,7 @@ export class AccueilService {
     }
 
     const [progression, groupes] = await Promise.all([
-      WpProgressionService.getEtat(userId),
+      getEtatProgressionPlateforme(userId),
       listerGroupes(),
     ]);
 
@@ -54,7 +60,7 @@ export class AccueilService {
     }
 
     return {
-      etapes: progression.etapes.filter((etape) => etape.wpValue !== null),
+      etapes: progression.etapes.filter((etape) => etape.type !== "JALON"),
       groupes,
       groupeActuel,
     };
@@ -63,7 +69,7 @@ export class AccueilService {
   static async terminer(
     userId: string,
     { etapeIds, groupe }: ReponsesAccueil,
-  ): Promise<Resultat> {
+  ): Promise<ServiceResult> {
     if (groupe !== null) {
       const envoiGroupe = await this.changerGroupe(userId, groupe);
 
@@ -73,10 +79,7 @@ export class AccueilService {
     }
 
     if (etapeIds !== null) {
-      const envoiEtapes = await WpProgressionService.declarerSurPlateforme(
-        userId,
-        etapeIds,
-      );
+      const envoiEtapes = await declarerSurPlateforme(userId, etapeIds);
 
       if (!envoiEtapes.success) {
         return envoiEtapes;
@@ -98,12 +101,12 @@ export class AccueilService {
   private static async changerGroupe(
     userId: string,
     valeur: string,
-  ): Promise<Resultat> {
+  ): Promise<ServiceResult> {
     const groupes = await listerGroupes();
     const groupe = groupes?.find((candidat) => candidat.value === valeur);
 
     if (!groupe) {
-      return { success: false, error: "Groupe inconnu de la plateforme." };
+      return { success: false, error: MESSAGE_GROUPE_INCONNU };
     }
 
     const envoi = await pousserGroupeVersWp(groupe.value);

@@ -1,30 +1,14 @@
 import React from "react";
-import { redirect } from "next/navigation";
 
-import AppClientLayout from "../AppClientLayout";
-
-import { getUser } from "@/lib/auth-server";
-import { estReferent } from "@/lib/roles";
-import { appShellClassNames, referentSidebarItems } from "@/config/navigation";
+import { exigerRole } from "@/lib/auth-guards";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 
 export default async function ReferentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getUser();
+  await exigerRole(...ROLES_ENCADRANT);
 
-  if (!user || !("role" in user) || !estReferent(user.role)) {
-    redirect("/");
-  }
-
-  return (
-    <AppClientLayout
-      {...appShellClassNames}
-      sidebarItems={referentSidebarItems(user)}
-      user={user}
-    >
-      {children}
-    </AppClientLayout>
-  );
+  return <>{children}</>;
 }

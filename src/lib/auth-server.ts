@@ -1,45 +1,60 @@
+import "server-only";
+
+import type { EtapeSuivieAffichee } from "@/types";
+import type { User } from "@prisma/client";
+import type { WpProfile } from "@/lib/wordpress-profile";
+
 import { cache } from "react";
+import { redirect } from "next/navigation";
 
-import { getCurrentUser as getWordpressUser } from "./wordpress-auth";
+import { getSessionWp } from "./wordpress-auth";
 
-import { prisma } from "@/lib/prisma";
-import { NIVEAU_ETAPE_3, suitEtapeSansAssignation } from "@/lib/roles";
+import { ROUTE_NON_MEMBRE } from "@/config/navigation";
+import { identiteWp, parseWpProfile } from "@/lib/wordpress-profile";
+import { etapesSuivies } from "@/services/acces.service";
+import { reconcilier } from "@/services/compte.service";
+import { WpProgressionService } from "@/services/wp-progression.service";
 
-export const getUser = cache(async () => {
-  const user = await getWordpressUser();
+export const ouvrirSession = cache(async () => {
+  const session = await getSessionWp();
 
-  if (!user) {
+  if (session.statut === "non-membre") {
+    redirect(ROUTE_NON_MEMBRE);
+  }
+
+  if (session.statut !== "connecte") {
     return undefined;
   }
 
-  const assignations = await prisma.etapeReferent.findMany({
-    where: { referentId: user.id },
-    select: {
-      etape: {
-        select: {
-          id: true,
-          name: true,
-          image_src: true,
-        },
-      },
-    },
-  });
+  const { wp } = session;
+  const profil = parseWpProfile(wp);
+  const user = await reconcilier(identiteWp(wp, profil));
 
-  const etapesReferent = assignations.map((assignation) => assignation.etape);
-
-  if (suitEtapeSansAssignation(user.role, NIVEAU_ETAPE_3)) {
-    const etapes3 = await prisma.etape.findMany({
-      where: { niveau: { gte: NIVEAU_ETAPE_3 }, actif: true },
-      orderBy: { ordre: "asc" },
-      select: { id: true, name: true, image_src: true },
+  if (Array.isArray(wp.progression)) {
+    await WpProgressionService.synchroniserSiNecessaire({
+      chefId: user.id,
+      entries: profil.progressionEntries,
+      dernierSync: user.wpProgressionSyncAt,
     });
-
-    for (const etape of etapes3) {
-      if (!etapesReferent.some((existante) => existante.id === etape.id)) {
-        etapesReferent.push(etape);
-      }
-    }
   }
 
-  return { ...user, etapesReferent };
+  return sessionDe(user, profil, await etapesSuivies(user));
 });
+
+function sessionDe(
+  user: User,
+  profil: WpProfile,
+  etapes: EtapeSuivieAffichee[],
+) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    image: user.image,
+    role: user.role,
+    groupe: user.groupe,
+    accueilTermineAt: user.accueilTermineAt,
+    wp: profil,
+    etapesSuivies: etapes,
+  };
+}

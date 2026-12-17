@@ -108,6 +108,7 @@ export default function MessageComposer({
 
         <Button
           isIconOnly
+          aria-label="Joindre un fichier"
           isDisabled={busy}
           variant="flat"
           onPress={() => inputRef.current?.click()}
@@ -116,6 +117,7 @@ export default function MessageComposer({
         </Button>
 
         <Textarea
+          aria-label="Message"
           className="flex-1"
           classNames={{
             input: "text-base sm:text-sm",
@@ -134,6 +136,7 @@ export default function MessageComposer({
 
         <Button
           isIconOnly
+          aria-label="Envoyer le message"
           className="bg-nav-active text-white data-[hover=true]:bg-nav-hover"
           isDisabled={busy || (!text.trim() && !file)}
           isLoading={isPending}

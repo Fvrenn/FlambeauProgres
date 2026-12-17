@@ -1,11 +1,11 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_REFERENT } from "@/lib/roles";
-import { WpProgressionService } from "@/services/wp-progression.service";
+import { revaliderApres } from "@/lib/revalidation";
+import { ROLES_ENCADRANT } from "@/lib/roles";
+import { declarerSurPlateforme } from "@/services/progression-plateforme.service";
 
 const declarerProgressionSchema = z.object({
   etapeIds: z.array(z.string().min(1)).max(100),
@@ -13,7 +13,7 @@ const declarerProgressionSchema = z.object({
 
 export async function declarerProgressionPlateforme(etapeIds: string[]) {
   try {
-    const user = await authorizeRole("CHEF", ...ROLES_REFERENT);
+    const user = await authorizeRole("CHEF", ...ROLES_ENCADRANT);
 
     if (!user) {
       return { success: false, error: "Non autorisé" };
@@ -25,18 +25,13 @@ export async function declarerProgressionPlateforme(etapeIds: string[]) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await WpProgressionService.declarerSurPlateforme(
-      user.id,
-      parsed.data.etapeIds,
-    );
+    const result = await declarerSurPlateforme(user.id, parsed.data.etapeIds);
 
     if (!result.success) {
       return result;
     }
 
-    revalidatePath("/profil");
-    revalidatePath("/progression");
-    revalidatePath("/");
+    revaliderApres("progression-declaree");
 
     return { success: true };
   } catch (error) {

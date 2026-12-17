@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: `%s - Flambeaux Progrès`,
   },
   description:
-    "Application de suivi pédagogique des Chefs Flambeaux pour l'acquisition de badges, compétences et réalisations.",
+    "Application de suivi pédagogique des Chefs Flambeaux pour l'acquisition d'écussons, compétences et réalisations.",
   icons: {
     icon: [
       { url: "/favicon/favicon.ico", sizes: "any" },
@@ -39,9 +39,7 @@ export default function RootLayout({
         )}
       >
         <Providers>
-          <div className="relative flex flex-col h-screen">
-            <main>{children}</main>
-          </div>
+          <div className="relative flex flex-col h-screen">{children}</div>
         </Providers>
       </body>
     </html>

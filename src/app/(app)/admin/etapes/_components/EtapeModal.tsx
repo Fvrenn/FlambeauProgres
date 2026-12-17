@@ -1,66 +1,33 @@
 "use client";
 
+import type { FieldErrors } from "react-hook-form";
 import type { AdminEtapeListItem } from "@/types";
 
 import React from "react";
-import {
-  Button,
-  Textarea,
-  Select,
-  SelectItem,
-  Switch,
-  Tabs,
-  Tab,
-  Card,
-  CardBody,
-} from "@heroui/react";
-import { useForm, useFieldArray, type FieldErrors } from "react-hook-form";
+import { Tab, Tabs } from "@heroui/react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { TypeObjectif } from "@prisma/client";
 
-import { createEtape, updateEtape } from "../../_actions/etape.actions";
+import {
+  etapeSchema,
+  type EtapeFormData,
+  infosEnErreur,
+  MESSAGE_ONGLET,
+  type Onglet,
+  ongletEnErreur,
+  VALEURS_NOUVELLE_ETAPE,
+  valeursDe,
+} from "./etape-formulaire";
+import { OngletInfosEtape } from "./OngletInfosEtape";
+import { OngletObjectifsEtape } from "./OngletObjectifsEtape";
 
+import {
+  createEtape,
+  updateEtape,
+} from "@/app/(app)/admin/_actions/etape.actions";
 import { Icon } from "@/lib/icons";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
-import { FileDropzone, Input } from "@/components/ui";
-import { REGLES_ICONE_ETAPE } from "@/lib/fichiers";
-
-const etapeSchema = z.object({
-  number: z.string().min(1, "Le numéro est requis"),
-  name: z.string().min(1, "Le nom est requis"),
-  description: z.string().min(1, "La description est requise"),
-  ordre: z.number().min(1, "L'ordre doit être positif"),
-  wpValue: z.string(),
-  objectifs: z.array(
-    z.object({
-      code: z.string().min(1, "Code requis"),
-      description: z.string().min(1, "Description requise"),
-      type: z.nativeEnum(TypeObjectif),
-      fichiersRequis: z.boolean(),
-      texteRequis: z.boolean(),
-    }),
-  ),
-});
-
-type EtapeFormData = z.infer<typeof etapeSchema>;
-
-type Onglet = "infos" | "objectifs";
-
-const CHAMPS_INFOS = [
-  "number",
-  "name",
-  "description",
-  "ordre",
-  "wpValue",
-] as const;
-
-const MESSAGE_ONGLET: Record<Onglet, string> = {
-  infos: "Des champs obligatoires sont vides dans l’onglet « Informations ».",
-  objectifs:
-    "Chaque objectif doit avoir un code et une description : complétez-les dans l’onglet « Objectifs », ou supprimez ceux qui ne servent pas.",
-};
 
 type EtapeModalProps = {
   isOpen: boolean;
@@ -82,100 +49,28 @@ export default function EtapeModal({
     register,
     control,
     handleSubmit,
-    setValue,
-    reset,
     formState: { errors },
   } = useForm<EtapeFormData>({
     resolver: zodResolver(etapeSchema),
-    defaultValues: {
-      number: "",
-      name: "",
-      description: "",
-      ordre: 1,
-      wpValue: "",
-      objectifs: [],
-    },
+    defaultValues: etape ? valeursDe(etape) : VALEURS_NOUVELLE_ETAPE,
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "objectifs",
-  });
-
-  React.useEffect(() => {
-    if (isOpen) {
-      setIcone(null);
-      setErreur(null);
-      setOnglet("infos");
-
-      if (etape) {
-        setValue("number", etape.number);
-        setValue("name", etape.name);
-        setValue("description", etape.description);
-        setValue("ordre", etape.ordre);
-        setValue("wpValue", etape.wpValue ?? "");
-        setValue("objectifs", []);
-      } else {
-        reset({
-          number: "",
-          name: "",
-          description: "",
-          ordre: 1,
-          wpValue: "",
-          objectifs: [
-            {
-              code: "",
-              description: "",
-              type: TypeObjectif.COMPETENCE,
-              fichiersRequis: false,
-              texteRequis: true,
-            },
-          ],
-        });
-      }
-    }
-  }, [isOpen, etape, setValue, reset, setErreur]);
+  const objectifs = useFieldArray({ control, name: "objectifs" });
 
   const onSubmit = (data: EtapeFormData) => {
     soumettre(() =>
       etape
-        ? updateEtape(
-            etape.id,
-            {
-              number: data.number,
-              name: data.name,
-              description: data.description,
-              ordre: data.ordre,
-              wpValue: data.wpValue,
-            },
-            icone ?? undefined,
-          )
+        ? updateEtape(etape.id, data, icone ?? undefined)
         : createEtape(data, icone ?? undefined),
     );
   };
 
   const onInvalid = (champsInvalides: FieldErrors<EtapeFormData>) => {
-    const ongletEnErreur: Onglet = CHAMPS_INFOS.some(
-      (champ) => champsInvalides[champ],
-    )
-      ? "infos"
-      : "objectifs";
+    const ongletAMontrer = ongletEnErreur(champsInvalides);
 
-    setOnglet(ongletEnErreur);
-    setErreur(MESSAGE_ONGLET[ongletEnErreur]);
+    setOnglet(ongletAMontrer);
+    setErreur(MESSAGE_ONGLET[ongletAMontrer]);
   };
-
-  const infosEnErreur = CHAMPS_INFOS.some((champ) => errors[champ]);
-  const objectifsEnErreur = !!errors.objectifs;
-
-  const titreOnglet = (libelle: string, enErreur: boolean) => (
-    <span
-      className={`flex items-center gap-1.5 ${enErreur ? "text-danger" : ""}`}
-    >
-      {enErreur && <Icon icon="solar:danger-circle-linear" width={16} />}
-      {libelle}
-    </span>
-  );
 
   return (
     <FormModal
@@ -195,185 +90,58 @@ export default function EtapeModal({
         selectedKey={onglet}
         onSelectionChange={(cle) => setOnglet(cle as Onglet)}
       >
-        <Tab key="infos" title={titreOnglet("Informations", infosEnErreur)}>
-          <div className="flex flex-col gap-4 py-2">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Input
-                className="w-full sm:w-1/4"
-                label="Numéro"
-                placeholder="Ex: 2b"
-                {...register("number")}
-                errorMessage={errors.number?.message}
-                isInvalid={!!errors.number}
-              />
-              <Input
-                className="w-full sm:w-1/4"
-                label="Ordre"
-                type="number"
-                {...register("ordre", { valueAsNumber: true })}
-                errorMessage={errors.ordre?.message}
-                isInvalid={!!errors.ordre}
-              />
-              <Input
-                className="w-full sm:w-1/2"
-                label="Nom"
-                placeholder="Ex: Branche Petits Flambeaux"
-                {...register("name")}
-                errorMessage={errors.name?.message}
-                isInvalid={!!errors.name}
-              />
-            </div>
-
-            <Input
-              className="w-full sm:w-1/3"
-              description="Identifiant de la taxonomie progression de la plateforme (ex: 203)"
-              label="Identifiant plateforme"
-              placeholder="Ex: 203"
-              {...register("wpValue")}
-              errorMessage={errors.wpValue?.message}
-              isInvalid={!!errors.wpValue}
+        <Tab
+          key="infos"
+          title={
+            <TitreOnglet
+              enErreur={infosEnErreur(errors)}
+              libelle="Informations"
             />
-
-            <Textarea
-              label="Description"
-              placeholder="Description de l'étape..."
-              {...register("description")}
-              errorMessage={errors.description?.message}
-              isInvalid={!!errors.description}
-            />
-
-            <FileDropzone
-              aide="PNG uniquement, 1 Mo maximum"
-              apercuActuel={etape?.image_src}
-              fichier={icone}
-              label="Icône de l'étape"
-              regles={REGLES_ICONE_ETAPE}
-              onChange={setIcone}
-            />
-          </div>
+          }
+        >
+          <OngletInfosEtape
+            errors={errors}
+            etape={etape}
+            icone={icone}
+            register={register}
+            onIconeChange={setIcone}
+          />
         </Tab>
 
         {!etape && (
           <Tab
             key="objectifs"
-            title={titreOnglet(
-              `Objectifs (${fields.length})`,
-              objectifsEnErreur,
-            )}
+            title={
+              <TitreOnglet
+                enErreur={!!errors.objectifs}
+                libelle={`Objectifs (${objectifs.fields.length})`}
+              />
+            }
           >
-            <div className="flex flex-col gap-4 py-2">
-              <span className="px-1 text-small text-default-500">
-                Définissez les objectifs initiaux pour cette étape.
-              </span>
-
-              <div className="flex flex-col gap-3">
-                {fields.map((field, index) => (
-                  <Card
-                    key={field.id}
-                    className="border-none bg-dashboard-tab shadow-none"
-                  >
-                    <CardBody className="p-3 gap-3">
-                      <div className="flex justify-between items-start">
-                        <div className="flex flex-wrap gap-2 items-center w-full pr-8">
-                          <Input
-                            className="w-20"
-                            label="Code"
-                            placeholder="C1"
-                            size="sm"
-                            {...register(`objectifs.${index}.code`)}
-                            errorMessage={
-                              errors.objectifs?.[index]?.code?.message
-                            }
-                            isInvalid={!!errors.objectifs?.[index]?.code}
-                          />
-                          <Select
-                            className="w-32"
-                            defaultSelectedKeys={[field.type]}
-                            label="Type"
-                            size="sm"
-                            {...register(`objectifs.${index}.type`)}
-                          >
-                            <SelectItem key={TypeObjectif.COMPETENCE}>
-                              Compétence
-                            </SelectItem>
-                            <SelectItem key={TypeObjectif.REALISATION}>
-                              Réalisation
-                            </SelectItem>
-                          </Select>
-                          <div className="flex items-center">
-                            <Switch
-                              defaultSelected={field.fichiersRequis}
-                              size="sm"
-                              {...register(`objectifs.${index}.fichiersRequis`)}
-                            >
-                              <span className="text-tiny">Fichiers</span>
-                            </Switch>
-                          </div>
-                          <div className="flex items-center">
-                            <Switch
-                              defaultSelected={field.texteRequis}
-                              size="sm"
-                              {...register(`objectifs.${index}.texteRequis`)}
-                            >
-                              <span className="text-tiny">Texte</span>
-                            </Switch>
-                          </div>
-                        </div>
-                        <Button
-                          isIconOnly
-                          className="absolute top-2 right-2"
-                          color="danger"
-                          size="sm"
-                          variant="light"
-                          onPress={() => remove(index)}
-                        >
-                          <Icon icon="solar:trash-bin-trash-linear" />
-                        </Button>
-                      </div>
-                      <Textarea
-                        label="Description"
-                        minRows={1}
-                        placeholder="Description de l'objectif..."
-                        size="sm"
-                        {...register(`objectifs.${index}.description`)}
-                        errorMessage={
-                          errors.objectifs?.[index]?.description?.message
-                        }
-                        isInvalid={!!errors.objectifs?.[index]?.description}
-                      />
-                    </CardBody>
-                  </Card>
-                ))}
-                {fields.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-8 text-default-400 gap-2 border border-dashed border-dashboard-border rounded-medium">
-                    <Icon icon="solar:target-linear" width={32} />
-                    <p className="text-small">Aucun objectif ajouté</p>
-                  </div>
-                )}
-                <Button
-                  fullWidth
-                  className="border-dashed font-medium text-foreground"
-                  startContent={
-                    <Icon icon="solar:add-circle-linear" width={20} />
-                  }
-                  variant="bordered"
-                  onPress={() =>
-                    append({
-                      code: "",
-                      description: "",
-                      type: TypeObjectif.COMPETENCE,
-                      fichiersRequis: false,
-                      texteRequis: true,
-                    })
-                  }
-                >
-                  Ajouter un objectif
-                </Button>
-              </div>
-            </div>
+            <OngletObjectifsEtape
+              errors={errors}
+              objectifs={objectifs}
+              register={register}
+            />
           </Tab>
         )}
       </Tabs>
     </FormModal>
+  );
+}
+
+type TitreOngletProps = {
+  libelle: string;
+  enErreur: boolean;
+};
+
+function TitreOnglet({ libelle, enErreur }: TitreOngletProps) {
+  return (
+    <span
+      className={`flex items-center gap-1.5 ${enErreur ? "text-danger" : ""}`}
+    >
+      {enErreur && <Icon icon="solar:danger-circle-linear" width={16} />}
+      {libelle}
+    </span>
   );
 }

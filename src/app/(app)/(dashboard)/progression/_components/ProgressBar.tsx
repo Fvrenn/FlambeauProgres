@@ -10,7 +10,7 @@ type ProgressBarProps = {
 
 const INSET = 5;
 const inset = `${INSET}px`;
-const BADGE_HALF_WIDTH = "2rem";
+const DEMI_LARGEUR_PASTILLE = "2rem";
 
 export default function ProgressBar({
   percentage = 0,
@@ -64,7 +64,7 @@ export default function ProgressBar({
       <div
         className="absolute top-1/2 z-[2] flex items-center gap-[7px]"
         style={{
-          left: `clamp(${BADGE_HALF_WIDTH}, ${pct}%, calc(100% - ${BADGE_HALF_WIDTH}))`,
+          left: `clamp(${DEMI_LARGEUR_PASTILLE}, ${pct}%, calc(100% - ${DEMI_LARGEUR_PASTILLE}))`,
           transform: "translate(-50%, -50%)",
         }}
       >

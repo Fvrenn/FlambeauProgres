@@ -1,7 +1,9 @@
 "use client";
 
+import type { NotificationAffichee } from "@/types";
+
 import { useTransition } from "react";
-import { type Notification, TypeNotification } from "@prisma/client";
+import { TypeNotification } from "@prisma/client";
 import { Button } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
@@ -10,10 +12,11 @@ import {
   markNotificationAsRead,
 } from "@/actions/notification/notification.actions";
 import { clickable } from "@/lib/a11y";
+import { EtatVide } from "@/components/ui";
 
 type NotificationPanelProps = {
-  notifications: Notification[];
-  onNotificationClick: (notification: Notification) => void;
+  notifications: NotificationAffichee[];
+  onNotificationClick: (notification: NotificationAffichee) => void;
 };
 
 const NOTIFICATION_CONFIG: Record<
@@ -97,11 +100,11 @@ export default function NotificationPanel({
       </div>
 
       {notifications.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center text-default-500">
-          <Icon className="text-6xl mb-4" icon="solar:bell-off-linear" />
-          <p className="font-semibold">Aucune notification</p>
-          <p className="text-sm">Les nouvelles importantes apparaîtront ici.</p>
-        </div>
+        <EtatVide
+          detail="Les nouvelles importantes apparaîtront ici."
+          icone="solar:bell-off-linear"
+          message="Aucune notification"
+        />
       ) : (
         <ul className="space-y-3">
           {notifications.map((notif) => {
@@ -127,6 +130,11 @@ export default function NotificationPanel({
                 <div className="flex-1">
                   <p className="font-semibold">{notif.titre}</p>
                   <p className="text-sm text-default-600">{notif.message}</p>
+                  {notif.mentionTraitement && (
+                    <p className="text-xs font-medium text-success mt-1">
+                      {notif.mentionTraitement}
+                    </p>
+                  )}
                   <p className="text-xs text-default-400 mt-1">
                     {new Date(notif.createdAt).toLocaleDateString("fr-FR", {
                       day: "2-digit",

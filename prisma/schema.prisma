@@ -22,7 +22,8 @@ enum TypeObjectif {
 
 enum TypeEtape {
   JALON
-  BADGE
+  ETAPE2
+  ETAPE3
 }
 
 enum StatutJustification {
@@ -69,25 +70,28 @@ enum TypeNotification {
 }
 
 model User {
-  id                  String    @id @default(cuid())
-  wpUserId            Int?      @unique
-  email               String    @unique
-  name                String
-  image               String?
-  role                UserRole  @default(CHEF)
-  groupe              String?
-  wpProgressionSyncAt DateTime?
-  accueilTermineAt    DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                       String    @id @default(cuid())
+  wpUserId                 Int?      @unique
+  email                    String    @unique
+  emailPlateformeEnConflit String?
+  name                     String
+  image                    String?
+  role                     UserRole  @default(CHEF)
+  groupe                   String?
+  wpProgressionSyncAt      DateTime?
+  accueilTermineAt         DateTime?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
-  justifications        Justification[]
-  assigneEtapes         EtapeReferent[]
-  messagesWritten       Message[]       @relation("MessageAuteur")
-  notificationsReceived Notification[]  @relation("NotificationDestinataire")
+  justifications             Justification[]
+  assigneEtapes              EtapeReferent[]
+  messagesWritten            Message[]       @relation("MessageAuteur")
+  notificationsReceived      Notification[]  @relation("NotificationDestinataire")
+  notificationsSurSonDossier Notification[]  @relation("NotificationChefConcerne")
 
   statutsEtapes         ChefEtapeStatut[] @relation("ChefStatuts")
   validationsEffectuees ChefEtapeStatut[] @relation("ReferentValidations")
+  remisesCreees         RemiseEcussons[]  @relation("RemisesCreees")
 
   realisationsValidees Justification[] @relation("ReferentJustificationValidations")
 
@@ -95,26 +99,31 @@ model User {
 }
 
 model Etape {
-  id          String    @id @default(cuid())
-  number      String    @unique
-  name        String
-  description String    @db.Text
-  image_src   String?
-  couleur     String?
-  ordre       Int
-  niveau      Int       @default(2)
-  type        TypeEtape @default(BADGE)
-  actif       Boolean   @default(true)
-  wpValue     String?   @unique
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id           String    @id @default(cuid())
+  number       String    @unique
+  name         String
+  description  String    @db.Text
+  image_src    String?
+  couleur      String?
+  ordre        Int
+  niveau       Int       @default(2)
+  type         TypeEtape @default(ETAPE2)
+  actif        Boolean   @default(true)
+  wpValue      String?   @unique
+  specialiteId String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
+  specialite     Etape?          @relation("ExpertSpecialite", fields: [specialiteId], references: [id], onDelete: SetNull)
+  experts        Etape[]         @relation("ExpertSpecialite")
   objectifs      Objectif[]
   referents      EtapeReferent[]
   justifications Justification[]
+  notifications  Notification[]
 
   statutsChefs ChefEtapeStatut[]
 
+  @@index([specialiteId])
   @@map("etapes")
 }
 
@@ -137,16 +146,33 @@ model ChefEtapeStatut {
   origine      OrigineValidation @default(APP)
   valideeAt    DateTime?
   valideeParId String?
+  remiseId     String?
 
-  chef       User  @relation("ChefStatuts", fields: [chefId], references: [id], onDelete: Cascade)
-  etape      Etape @relation(fields: [etapeId], references: [id], onDelete: Cascade)
-  valideePar User? @relation("ReferentValidations", fields: [valideeParId], references: [id], onDelete: SetNull)
+  chef       User            @relation("ChefStatuts", fields: [chefId], references: [id], onDelete: Cascade)
+  etape      Etape           @relation(fields: [etapeId], references: [id], onDelete: Cascade)
+  valideePar User?           @relation("ReferentValidations", fields: [valideeParId], references: [id], onDelete: SetNull)
+  remise     RemiseEcussons? @relation(fields: [remiseId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([chefId, etapeId])
+  @@index([remiseId])
   @@map("chef_etape_statuts")
+}
+
+model RemiseEcussons {
+  id        String   @id @default(cuid())
+  nom       String
+  date      DateTime
+  creeParId String?
+  createdAt DateTime @default(now())
+
+  creePar  User?             @relation("RemisesCreees", fields: [creeParId], references: [id], onDelete: SetNull)
+  ecussons ChefEtapeStatut[]
+
+  @@index([creeParId])
+  @@map("remises_ecussons")
 }
 
 model Objectif {
@@ -182,7 +208,7 @@ model Justification {
   updatedAt    DateTime            @updatedAt
 
   chef          User           @relation(fields: [chefId], references: [id], onDelete: Cascade)
-  objectif      Objectif       @relation(fields: [objectifId], references: [id], onDelete: Cascade)
+  objectif      Objectif       @relation(fields: [objectifId], references: [id], onDelete: Restrict)
   etape         Etape          @relation(fields: [etapeId], references: [id], onDelete: Cascade)
   valideePar    User?          @relation("ReferentJustificationValidations", fields: [valideeParId], references: [id], onDelete: SetNull)
   fichiers      Fichier[]
@@ -244,6 +270,8 @@ model Notification {
   id              String           @id @default(cuid())
   destinataireId  String
   justificationId String?
+  etapeId         String?
+  chefConcerneId  String?
   type            TypeNotification
   titre           String
   message         String
@@ -253,6 +281,8 @@ model Notification {
 
   destinataire  User           @relation("NotificationDestinataire", fields: [destinataireId], references: [id], onDelete: Cascade)
   justification Justification? @relation(fields: [justificationId], references: [id], onDelete: Cascade)
+  etape         Etape?         @relation(fields: [etapeId], references: [id], onDelete: Cascade)
+  chefConcerne  User?          @relation("NotificationChefConcerne", fields: [chefConcerneId], references: [id], onDelete: Cascade)
 
   @@map("notifications")
 }

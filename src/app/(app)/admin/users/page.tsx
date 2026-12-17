@@ -1,19 +1,13 @@
 import UsersClientPage from "./ClientPage";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
 import { exigerRole } from "@/lib/auth-guards";
-import { ROLES_ADMIN } from "@/lib/roles";
+import { ROLES_GESTION_ADMIN } from "@/lib/roles";
 import { UserService } from "@/services/user.service";
 
 export default async function AdminUsersPage() {
-  await exigerRole(...ROLES_ADMIN);
+  const user = await exigerRole(...ROLES_GESTION_ADMIN);
 
-  const users = await UserService.listForAdmin();
+  const users = await UserService.listForAdmin(user);
 
-  return (
-    <>
-      <RafraichissementArrierePlan />
-      <UsersClientPage users={users} />
-    </>
-  );
+  return <UsersClientPage users={users} />;
 }

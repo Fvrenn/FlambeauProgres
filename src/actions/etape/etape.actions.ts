@@ -1,53 +1,98 @@
 "use server";
 
+import type { Acteur, ServiceResult } from "@/types";
+
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { getUser } from "@/lib/auth-server";
-import { estReferent, ROLES_REFERENT } from "@/lib/roles";
-import { EtapeService } from "@/services/etape.service";
+import { type EspaceSuivi, lienRetourDossier } from "@/lib/espaces-suivi";
+import { revaliderApres } from "@/lib/revalidation";
+import { ROLES_ENCADRANT } from "@/lib/roles";
+import {
+  autoValiderJalon,
+  validerEtape2PourChef,
+  validerEtape3PourChef,
+} from "@/services/validation-etape.service";
 
-const validateEtapeSchema = z.object({
+const validerEtapeSchema = z.object({
   chefId: z.string().min(1),
   etapeId: z.string().min(1),
 });
 
-export async function validateEtape(chefId: string, etapeId: string) {
-  try {
-    const user = await getUser();
+type Validation = (input: {
+  chefId: string;
+  etapeId: string;
+  valideur: Acteur;
+}) => Promise<ServiceResult>;
 
-    if (!user || !("role" in user) || !estReferent(user.role)) {
+export async function validerEtape2(chefId: string, etapeId: string) {
+  return executerValidation({
+    chefId,
+    etapeId,
+    espace: "referent",
+    valider: validerEtape2PourChef,
+  });
+}
+
+export async function validerEtape3(chefId: string, etapeId: string) {
+  return executerValidation({
+    chefId,
+    etapeId,
+    espace: "coordination",
+    valider: validerEtape3PourChef,
+  });
+}
+
+async function executerValidation(input: {
+  chefId: string;
+  etapeId: string;
+  espace: EspaceSuivi;
+  valider: Validation;
+}) {
+  const { chefId, etapeId, espace, valider } = input;
+  const result = await tenterValidation({ chefId, etapeId, valider });
+
+  if (!result.success) {
+    return result;
+  }
+
+  redirect(lienRetourDossier(espace, etapeId));
+}
+
+async function tenterValidation(input: {
+  chefId: string;
+  etapeId: string;
+  valider: Validation;
+}): Promise<ServiceResult> {
+  try {
+    const user = await authorizeRole(...ROLES_ENCADRANT);
+
+    if (!user) {
       return { success: false, error: "Non autorisé" };
     }
 
-    const parsed = validateEtapeSchema.safeParse({ chefId, etapeId });
+    const parsed = validerEtapeSchema.safeParse({
+      chefId: input.chefId,
+      etapeId: input.etapeId,
+    });
 
     if (!parsed.success) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await EtapeService.validateBadge({
-      chefId: parsed.data.chefId,
-      referentId: user.id,
-      referentRole: user.role,
-      etapeId: parsed.data.etapeId,
-    });
+    const result = await input.valider({ ...parsed.data, valideur: user });
 
-    if (!result.success) {
-      return result;
+    if (result.success) {
+      revaliderApres("etape-validee");
     }
 
-    revalidatePath("/referent/dashboard");
-    revalidatePath("/referent/revision");
+    return result;
   } catch (error) {
     console.error("Erreur lors de la validation finale de l'étape:", error);
 
     return { success: false, error: "Erreur serveur" };
   }
-
-  redirect(`/referent/dashboard?etapeId=${etapeId}`);
 }
 
 const validerJalonSchema = z.object({
@@ -56,7 +101,7 @@ const validerJalonSchema = z.object({
 
 export async function validerJalon(etapeId: string) {
   try {
-    const user = await authorizeRole("CHEF", ...ROLES_REFERENT);
+    const user = await authorizeRole("CHEF", ...ROLES_ENCADRANT);
 
     if (!user) {
       return { success: false, error: "Non autorisé" };
@@ -68,17 +113,13 @@ export async function validerJalon(etapeId: string) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await EtapeService.autoValiderJalon(
-      user.id,
-      parsed.data.etapeId,
-    );
+    const result = await autoValiderJalon(user.id, parsed.data.etapeId);
 
     if (!result.success) {
       return result;
     }
 
-    revalidatePath("/");
-    revalidatePath("/progression");
+    revaliderApres("jalon-franchi");
 
     return { success: true };
   } catch (error) {

@@ -63,7 +63,7 @@ scene.traverse((child) => {
   if (child.isMesh && child.material) Object.assign(child.material, { roughness: 0.8, metalness: 0.1, envMapIntensity: 0.3 });
 });
 scene.traverse((obj) => {
-  if (obj.type === "Group" && obj.name.startsWith("badge_")) {
+  if (obj.name.startsWith("badge_")) {
     obj.traverse((child) => {
       if (child.isMesh && child.material) {
         const m = child.material.clone();
@@ -93,6 +93,7 @@ const visibilite = (branche, niveau) => {
   carte.set(nom("Etape 1"), niveau >= 1);
   carte.set(nom("Etape 1.001"), false);
   carte.set(nom("Etape 2"), niveau >= 2);
+  carte.set(nom("Etape 3"), niveau >= 3);
   return carte;
 };
 
@@ -102,7 +103,7 @@ for (const [format, cfg] of Object.entries(FORMATS)) {
   camera.updateProjectionMatrix();
   pivot.position.set(...cfg.position);
   for (const [cle, branche] of Object.entries(BRANCHES)) {
-    for (const niveau of [0, 1, 2]) {
+    for (const niveau of [0, 1, 2, 3]) {
       const carte = visibilite(branche, niveau);
       scene.traverse((obj) => { const v = carte.get(obj.name); if (v !== undefined) obj.visible = v; });
       renderer.render(scene3, camera);

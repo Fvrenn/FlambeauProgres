@@ -1,19 +1,34 @@
 "use server";
 
+import type { ServiceResult, SessionUser } from "@/types";
+import type { ThreadMessage } from "@/services/discussion.service";
+
 import { z } from "zod";
 
-import { getUser } from "@/lib/auth-server";
-import { estReferent } from "@/lib/roles";
+import { authorizeRole } from "@/lib/auth-guards";
+import { ouvrirSession } from "@/lib/auth-server";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 import { LONGUEUR_MAX_CONTENU } from "@/lib/justification";
-import { StorageService } from "@/services/storage.service";
+import { revaliderApres } from "@/lib/revalidation";
 import { DiscussionService } from "@/services/discussion.service";
+import { getFil } from "@/services/fil-discussion.service";
+import { avecPieceJointe } from "@/services/piece-jointe.service";
+import {
+  annulerValidation,
+  validerJustification,
+} from "@/services/validation-justification.service";
 
 const justificationIdSchema = z.string().min(1);
 const contenuSchema = z.string().max(LONGUEUR_MAX_CONTENU).optional();
 
+const postMessageSchema = z.object({
+  justificationId: justificationIdSchema,
+  contenu: contenuSchema,
+});
+
 export async function getThread(justificationId: string) {
   try {
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     if (!user) {
       return { success: false as const, error: "Non authentifié" };
@@ -23,9 +38,7 @@ export async function getThread(justificationId: string) {
       return { success: false as const, error: "Données invalides" };
     }
 
-    const role = "role" in user ? user.role : undefined;
-
-    return await DiscussionService.getThread(user.id, role, justificationId);
+    return await getFil(user, justificationId);
   } catch (error) {
     console.error("Erreur lors du chargement de la discussion:", error);
 
@@ -39,55 +52,28 @@ export async function postMessage(
   file?: File,
 ) {
   try {
-    const user = await getUser();
+    const demande = await autoriserEnvoi(justificationId, contenu);
 
-    if (!user) {
-      return { success: false as const, error: "Non authentifié" };
+    if (!demande.success) {
+      return demande;
     }
 
-    const parsed = z
-      .object({
-        justificationId: justificationIdSchema,
-        contenu: contenuSchema,
-      })
-      .safeParse({ justificationId, contenu });
-
-    if (!parsed.success) {
-      return { success: false as const, error: "Données invalides" };
-    }
-
-    const pieceJointe = await DiscussionService.stockerPieceJointe(file);
-
-    if (!pieceJointe.success) {
-      return pieceJointe;
-    }
-
-    const fichierData = pieceJointe.data;
-
-    const role = "role" in user ? user.role : undefined;
-
-    try {
-      const result = await DiscussionService.postMessage({
-        viewerId: user.id,
-        viewerRole: role,
+    const { user, saisie } = demande;
+    const result = await avecPieceJointe(file, (fichierData) =>
+      DiscussionService.postMessage({
+        acteur: user,
         authorName: user.name,
-        justificationId: parsed.data.justificationId,
-        contenu: parsed.data.contenu ?? null,
+        justificationId: saisie.justificationId,
+        contenu: saisie.contenu ?? null,
         fichierData,
-      });
+      }),
+    );
 
-      if (!result.success && fichierData) {
-        await StorageService.deleteFile(fichierData.cheminFichier);
-      }
-
-      return result;
-    } catch (serviceError) {
-      if (fichierData) {
-        await StorageService.deleteFile(fichierData.cheminFichier);
-      }
-
-      throw serviceError;
+    if (result.success) {
+      revaliderApres("message-envoye");
     }
+
+    return result;
   } catch (error) {
     console.error("Erreur lors de l'envoi du message:", error);
 
@@ -95,55 +81,88 @@ export async function postMessage(
   }
 }
 
-export async function validateRealisation(justificationId: string) {
+async function autoriserEnvoi(
+  justificationId: string,
+  contenu: string | undefined,
+) {
+  const user = await ouvrirSession();
+
+  if (!user) {
+    return { success: false as const, error: "Non authentifié" };
+  }
+
+  const parsed = postMessageSchema.safeParse({ justificationId, contenu });
+
+  if (!parsed.success) {
+    return { success: false as const, error: "Données invalides" };
+  }
+
+  return { success: true as const, user, saisie: parsed.data };
+}
+
+export async function validerRealisation(justificationId: string) {
+  return modifierValidation({
+    justificationId,
+    erreurJournalisee: "Erreur lors de la validation:",
+    ecrire: (user, id) =>
+      validerJustification({
+        acteur: user,
+        valideurName: user.name,
+        justificationId: id,
+      }),
+  });
+}
+
+export async function annulerValidationRealisation(justificationId: string) {
+  return modifierValidation({
+    justificationId,
+    erreurJournalisee: "Erreur lors de l'annulation de la validation:",
+    ecrire: (user, id) =>
+      annulerValidation({ acteur: user, justificationId: id }),
+  });
+}
+
+async function modifierValidation(input: {
+  justificationId: string;
+  erreurJournalisee: string;
+  ecrire: (
+    user: SessionUser,
+    justificationId: string,
+  ) => Promise<ServiceResult<ThreadMessage>>;
+}) {
   try {
-    const user = await getUser();
+    const demande = await autoriserValidation(input.justificationId);
 
-    if (!user || !("role" in user) || !estReferent(user.role)) {
-      return { success: false as const, error: "Non autorisé" };
+    if (!demande.success) {
+      return demande;
     }
 
-    const parsed = justificationIdSchema.safeParse(justificationId);
+    const result = await input.ecrire(demande.user, demande.justificationId);
 
-    if (!parsed.success) {
-      return { success: false as const, error: "Données invalides" };
+    if (result.success) {
+      revaliderApres("objectif-valide");
     }
 
-    return await DiscussionService.validateRealisation({
-      referentId: user.id,
-      referentName: user.name,
-      referentRole: user.role,
-      justificationId: parsed.data,
-    });
+    return result;
   } catch (error) {
-    console.error("Erreur lors de la validation:", error);
+    console.error(input.erreurJournalisee, error);
 
     return { success: false as const, error: "Erreur serveur" };
   }
 }
 
-export async function annulerValidationRealisation(justificationId: string) {
-  try {
-    const user = await getUser();
+async function autoriserValidation(justificationId: string) {
+  const user = await authorizeRole(...ROLES_ENCADRANT);
 
-    if (!user || !("role" in user) || !estReferent(user.role)) {
-      return { success: false as const, error: "Non autorisé" };
-    }
-
-    const parsed = justificationIdSchema.safeParse(justificationId);
-
-    if (!parsed.success) {
-      return { success: false as const, error: "Données invalides" };
-    }
-
-    return await DiscussionService.annulerValidation({
-      referentId: user.id,
-      referentRole: user.role,
-      justificationId: parsed.data,
-    });
-  } catch (error) {
-    console.error("Erreur lors de l'annulation de la validation:", error);
-
-    return { success: false as const, error: "Erreur serveur" };
+  if (!user) {
+    return { success: false as const, error: "Non autorisé" };
   }
+
+  const parsed = justificationIdSchema.safeParse(justificationId);
+
+  if (!parsed.success) {
+    return { success: false as const, error: "Données invalides" };
+  }
+
+  return { success: true as const, user, justificationId: parsed.data };
 }

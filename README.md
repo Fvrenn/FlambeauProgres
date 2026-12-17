@@ -3,7 +3,7 @@
 Application de suivi de la formation des Chefs Flambeaux. Les Chefs justifient les compétences et
 réalisations de chaque étape de leur parcours (livrets « Allume-feu », « Découvrir », spécialités,
 « Servir ») ; les référents, la commission Formation et le Coordinateur National les évaluent et
-valident les badges.
+valident les étapes.
 
 **Stack :** Next.js 16 (App Router), React 19, TypeScript, Prisma 6 (MySQL), HeroUI, Tailwind 4,
 Vitest.
@@ -89,10 +89,26 @@ obligatoires (vérifiées au démarrage par `scripts/check-env.mjs`) ; sans `SMT
 | --- | --- |
 | `CLAUDE.md` | Consignes courtes pour travailler sur le projet |
 | `GUIDE-CODE-PROPRE.md` | Règles de code, où ranger quoi, conventions Next.js |
+| `GLOSSARY.md` | Vocabulaire métier : le mot du code = le mot du schéma = le mot de l'écran |
+| `docs/adr/` | Décisions d'architecture, une par fichier numéroté |
+| `docs/audit-qualite.md` | Refacto qualité : outillage, indicateurs et écarts au guide, au départ (§1 à 7) et après la revue finale (§8) |
+| `docs/fonctionnalites.md` | Toutes les fonctionnalités par rôle, en cases à cocher (tests manuels) |
+| `docs/tests-navigateur.md` | Tests dans le navigateur avec Playwright MCP : trois comptes, capture et renouvellement des connexions, règles d'usage |
+| `docs/refacto-qualite.md` | Refacto qualité : plan des zones, avancement et revue d'architecture |
+| `docs/prompts-refacto.md` | Prompts du refacto qualité, phase par phase |
+| `docs/exceptions-outillage.md` | Exceptions déclarées aux règles d'outillage (ESLint, Knip, Vitest) et leur justification |
+| `docs/outils-de-test-ecran.md` | Évaluation d'un outil de test d'écran (Testing Library, Playwright) : coût, ce qui deviendrait automatique, pourquoi aucun n'est installé |
+| `docs/proposition-ci.md` | Proposition : lancer `npm run check` en CI avec un service MySQL, YAML et note pour la personne qui déploie (rien n'est appliqué) |
 | `docs/etape-3-profils.md` | Étape 3 « Servir » : profils, accès, rôles et circuit d'évaluation |
+| `docs/espaces-commission-coordination.md` | Espaces Commission Formation et Coordination nationale (Étape 3) |
+| `docs/suivi-remises-ecussons.md` | Suivi : en attente, écussons à remettre et remises d'écussons |
 | `docs/sync-progression-plateforme.md` | Synchronisation de la progression avec la plateforme WordPress |
 | `docs/csp-durcissement.md` | Content-Security-Policy et suppression des CDN tiers |
 | `docs/refacto-code-propre.md` | Refacto et audit de sécurité de septembre 2026 (historique) |
 | `docs/nettoyage-code.md` | Nettoyage : code inutile, redondances et composants réutilisables |
 | `docs/chemise.md` | Chemise 3D : export Blender, optimisation du modèle, génération des aperçus |
+| `docs/evolution-referentiel.md` | Évolution du référentiel avant avril : modifier étapes et objectifs sans perdre le travail des chefs (à décider avec la Commission) |
 | `docs/retours-utilisateurs.md` | Retours utilisateurs d'octobre 2026 : retours en arrière, notifications, chat mobile |
+| `docs/ameliorations-ergonomie.md` | Améliorations d'ergonomie relevées en passe manuelle, à envisager après le refacto (rien n'est décidé) |
+| `docs/rgpd-comptes.md` | Effacement et anonymisation des comptes, risque de cascade (travail futur, rien n'est décidé) |
+| `docs/conflit-email-compte.md` | Procédure de l'administrateur quand l'email d'une personne ne peut pas être mis à jour |

@@ -2,15 +2,19 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
   const prisma = {
-    chefEtapeStatut: { findMany: vi.fn() },
+    $transaction: vi.fn(),
+    chefEtapeStatut: {
+      findMany: vi.fn(),
+      createMany: vi.fn(),
+      update: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    etape: { findMany: vi.fn() },
+    user: { update: vi.fn() },
   };
 
   return { prisma };
 });
-
-vi.mock("@/lib/wordpress-auth", () => ({
-  fetchWpProgression: vi.fn(),
-}));
 
 vi.mock("@/lib/wordpress-progression-client", () => ({
   ecritureProgressionActive: vi.fn(),
@@ -46,18 +50,18 @@ beforeEach(() => {
 });
 
 describe("WpProgressionService.envoyerValidationsManquantes", () => {
-  it("envoie les étapes validées dans l'app absentes de la plateforme, en gardant les entrées existantes", async () => {
+  it("ADR-0008 ligne 12 : renvoie à la plateforme une étape validée dans l'app qu'elle n'a pas, en gardant les entrées existantes", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([
       { etapeId: "e101" },
       { etapeId: "e207" },
     ] as never);
 
-    const envoyees = await WpProgressionService.envoyerValidationsManquantes(
-      "c1",
-      entreesPlateforme,
-      ["e101"],
+    const envoyees = await WpProgressionService.envoyerValidationsManquantes({
+      chefId: "c1",
+      entries: entreesPlateforme,
+      etapeIdsSurPlateforme: ["e101"],
       etapes,
-    );
+    });
 
     expect(envoyees).toBe(1);
     expect(pousser).toHaveBeenCalledWith(["101", "999", "207"]);
@@ -72,12 +76,12 @@ describe("WpProgressionService.envoyerValidationsManquantes", () => {
       { etapeId: "e101" },
     ] as never);
 
-    const envoyees = await WpProgressionService.envoyerValidationsManquantes(
-      "c1",
-      entreesPlateforme,
-      ["e101"],
+    const envoyees = await WpProgressionService.envoyerValidationsManquantes({
+      chefId: "c1",
+      entries: entreesPlateforme,
+      etapeIdsSurPlateforme: ["e101"],
       etapes,
-    );
+    });
 
     expect(envoyees).toBe(0);
     expect(pousser).not.toHaveBeenCalled();
@@ -86,12 +90,12 @@ describe("WpProgressionService.envoyerValidationsManquantes", () => {
   it("ignore les étapes sans équivalent sur la plateforme", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([{ etapeId: "e3" }] as never);
 
-    const envoyees = await WpProgressionService.envoyerValidationsManquantes(
-      "c1",
-      entreesPlateforme,
-      ["e101"],
+    const envoyees = await WpProgressionService.envoyerValidationsManquantes({
+      chefId: "c1",
+      entries: entreesPlateforme,
+      etapeIdsSurPlateforme: ["e101"],
       etapes,
-    );
+    });
 
     expect(envoyees).toBe(0);
     expect(pousser).not.toHaveBeenCalled();
@@ -100,12 +104,12 @@ describe("WpProgressionService.envoyerValidationsManquantes", () => {
   it("ne fait rien quand l'écriture est désactivée", async () => {
     ecritureActive.mockReturnValue(false);
 
-    const envoyees = await WpProgressionService.envoyerValidationsManquantes(
-      "c1",
-      entreesPlateforme,
-      [],
+    const envoyees = await WpProgressionService.envoyerValidationsManquantes({
+      chefId: "c1",
+      entries: entreesPlateforme,
+      etapeIdsSurPlateforme: [],
       etapes,
-    );
+    });
 
     expect(envoyees).toBe(0);
     expect(db.chefEtapeStatut.findMany).not.toHaveBeenCalled();
@@ -119,13 +123,125 @@ describe("WpProgressionService.envoyerValidationsManquantes", () => {
     ] as never);
     pousser.mockResolvedValue({ success: false, error: "403" });
 
-    const envoyees = await WpProgressionService.envoyerValidationsManquantes(
-      "c1",
-      entreesPlateforme,
-      ["e101"],
+    const envoyees = await WpProgressionService.envoyerValidationsManquantes({
+      chefId: "c1",
+      entries: entreesPlateforme,
+      etapeIdsSurPlateforme: ["e101"],
       etapes,
-    );
+    });
 
     expect(envoyees).toBe(0);
+  });
+});
+
+describe("WpProgressionService.synchroniser", () => {
+  it("redéclare les lignes PLATEFORME des étapes sans équivalent sur la plateforme, hors Jalon, en les demandant par leur origine", async () => {
+    db.etape.findMany.mockResolvedValue(etapes as never);
+    db.chefEtapeStatut.findMany.mockResolvedValue([{ etapeId: "e3" }] as never);
+    const appliquer = vi
+      .spyOn(WpProgressionService, "appliquerEtapesDeclarees")
+      .mockResolvedValue({ importees: 0, retirees: 0 });
+
+    vi.spyOn(
+      WpProgressionService,
+      "envoyerValidationsManquantes",
+    ).mockResolvedValue(0);
+
+    await WpProgressionService.synchroniser("c1", entreesPlateforme);
+
+    expect(appliquer).toHaveBeenCalledWith("c1", ["e101", "e3"]);
+    expect(db.chefEtapeStatut.findMany).toHaveBeenCalledWith({
+      where: {
+        chefId: "c1",
+        statut: "VALIDE",
+        origine: "PLATEFORME",
+        etape: { wpValue: null, type: { not: "JALON" } },
+      },
+      select: { etapeId: true },
+    });
+  });
+});
+
+describe("WpProgressionService - ce que retire une case décochée (ADR-0008, décision 2)", () => {
+  const catalogue = [
+    { id: "e101", name: "Découvrir", wpValue: "101", niveau: 1, type: "JALON" },
+    {
+      id: "e207",
+      name: "Construction",
+      wpValue: "207",
+      niveau: 2,
+      type: "ETAPE2",
+    },
+    { id: "e208", name: "Nature", wpValue: "208", niveau: 2, type: "ETAPE2" },
+    { id: "e3", name: "Servir", wpValue: null, niveau: 3, type: "ETAPE3" },
+  ];
+
+  const lignePlateforme = {
+    id: "s1",
+    etapeId: "e207",
+    statut: "VALIDE",
+    origine: "PLATEFORME",
+  };
+  const ligneApp = {
+    id: "s2",
+    etapeId: "e208",
+    statut: "VALIDE",
+    origine: "APP",
+    remiseId: null,
+  };
+  const ligneAppRemise = { ...ligneApp, id: "s3", remiseId: "r1" };
+
+  function statutsEnBase(...lignes: object[]) {
+    db.etape.findMany.mockResolvedValue(catalogue as never);
+    db.chefEtapeStatut.findMany.mockResolvedValue(lignes as never);
+  }
+
+  it("ADR-0008 ligne 9 : supprime la ligne PLATEFORME d'une étape décochée sur la plateforme", async () => {
+    statutsEnBase(lignePlateforme);
+
+    const compteurs = await WpProgressionService.appliquerEtapesDeclarees(
+      "c1",
+      [],
+    );
+
+    expect(db.chefEtapeStatut.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["s1"] } },
+    });
+    expect(compteurs).toEqual({ importees: 0, retirees: 1 });
+  });
+
+  it("ADR-0008 ligne 10 : ne supprime jamais une ligne APP décochée, remise ou non", async () => {
+    statutsEnBase(ligneApp, ligneAppRemise);
+
+    const compteurs = await WpProgressionService.appliquerEtapesDeclarees(
+      "c1",
+      [],
+    );
+
+    expect(db.chefEtapeStatut.deleteMany).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(compteurs).toEqual({ importees: 0, retirees: 0 });
+  });
+
+  it("ADR-0008 ligne 10 : parmi des lignes mêlées, le deleteMany ne reçoit que l'identifiant de la ligne PLATEFORME", async () => {
+    statutsEnBase(ligneApp, lignePlateforme, ligneAppRemise);
+
+    await WpProgressionService.appliquerEtapesDeclarees("c1", []);
+
+    expect(db.chefEtapeStatut.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["s1"] } },
+    });
+  });
+
+  it("ADR-0008 ligne 11 : conserve la ligne PLATEFORME d'une étape sans wpValue hors Jalon, que la plateforme ne peut pas porter", async () => {
+    ecritureActive.mockReturnValue(false);
+    db.etape.findMany.mockResolvedValue(catalogue as never);
+    db.chefEtapeStatut.findMany.mockResolvedValue([
+      { id: "s9", etapeId: "e3", statut: "VALIDE", origine: "PLATEFORME" },
+    ] as never);
+
+    await WpProgressionService.synchroniser("c1", []);
+
+    expect(db.chefEtapeStatut.deleteMany).not.toHaveBeenCalled();
   });
 });

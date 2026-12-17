@@ -39,7 +39,7 @@ export const chefSidebarItems: SidebarItem[] = [
 ];
 
 export function referentSidebarItems(user: SessionUser): SidebarItem[] {
-  const premiereEtape = user.etapesReferent?.[0];
+  const premiereEtape = user.etapesSuivies?.[0];
 
   return [
     {
@@ -51,21 +51,61 @@ export function referentSidebarItems(user: SessionUser): SidebarItem[] {
       title: "Justifications à valider",
     },
     {
-      key: "analyse",
-      href: "/referent/analyse",
+      key: "referent-suivi",
+      href: "/referent/suivi",
       icon: "solar:chart-square-linear",
-      title: "Analyse",
+      title: "Suivi",
     },
   ];
 }
 
+export function commissionSidebarItems(evaluations = 0): SidebarItem[] {
+  return [
+    {
+      key: "commission-evaluations",
+      href: "/commission/evaluations",
+      icon: "solar:clipboard-check-linear",
+      title: "Évaluations",
+      compteur: evaluations,
+    },
+    {
+      key: "commission-suivi",
+      href: "/commission/suivi",
+      icon: "solar:chart-square-linear",
+      title: "Suivi",
+    },
+  ];
+}
+
+export function coordinationSidebarItems(validations = 0): SidebarItem[] {
+  return [
+    {
+      key: "coordination-validations",
+      href: "/coordination/validations",
+      icon: "solar:verified-check-linear",
+      title: "Validations",
+      compteur: validations,
+    },
+    {
+      key: "coordination-suivi",
+      href: "/coordination/suivi",
+      icon: "solar:chart-square-linear",
+      title: "Suivi",
+    },
+  ];
+}
+
+const adminDashboardItem: SidebarItem = {
+  key: "admin-dashboard",
+  href: "/admin/dashboard",
+  icon: "solar:home-2-linear",
+  title: "Tableau de bord",
+};
+
+export const adminLectureSidebarItems: SidebarItem[] = [adminDashboardItem];
+
 export const adminSidebarItems: SidebarItem[] = [
-  {
-    key: "admin-dashboard",
-    href: "/admin/dashboard",
-    icon: "solar:home-2-linear",
-    title: "Tableau de bord",
-  },
+  adminDashboardItem,
   {
     key: "admin-users",
     href: "/admin/users",

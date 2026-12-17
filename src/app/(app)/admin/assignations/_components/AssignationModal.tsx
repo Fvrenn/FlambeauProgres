@@ -17,10 +17,10 @@ import {
 import {
   assignReferentToEtape,
   removeReferentFromEtape,
-} from "../../_actions/assignation.actions";
-
+} from "@/app/(app)/admin/_actions/assignation.actions";
 import { clickable } from "@/lib/a11y";
 import { Button } from "@/components/ui";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 type AssignationModalProps = {
   isOpen: boolean;
@@ -36,20 +36,10 @@ export default function AssignationModal({
   allReferents,
 }: AssignationModalProps) {
   const [erreur, setErreur] = React.useState<string | null>(null);
-  const [pendingIds, setPendingIds] = React.useState<Set<string>>(new Set());
+  const [isPending, startTransition] = React.useTransition();
   const [optimisticAssignments, setOptimisticAssignments] = React.useState<
     Set<string>
-  >(new Set());
-
-  React.useEffect(() => {
-    if (etape) {
-      const assignedIds = new Set<string>(
-        etape.referents.map((r) => r.referentId),
-      );
-
-      setOptimisticAssignments(assignedIds);
-    }
-  }, [etape]);
+  >(() => new Set(etape.referents.map((r) => r.referentId)));
 
   const isAssigned = (referentId: string) => {
     return optimisticAssignments.has(referentId);
@@ -69,26 +59,18 @@ export default function AssignationModal({
     });
   };
 
-  const handleToggle = async (referentId: string, isSelected: boolean) => {
+  const handleToggle = (referentId: string, isSelected: boolean) => {
     setErreur(null);
-    setPendingIds((prev) => new Set(prev).add(referentId));
     basculerAssignation(referentId, isSelected);
+    startTransition(async () => {
+      const result = isSelected
+        ? await assignReferentToEtape(referentId, etape.id)
+        : await removeReferentFromEtape(referentId, etape.id);
 
-    const result = isSelected
-      ? await assignReferentToEtape(referentId, etape.id)
-      : await removeReferentFromEtape(referentId, etape.id);
-
-    if (!result.success) {
-      basculerAssignation(referentId, !isSelected);
-      setErreur(result.error ?? "Une erreur est survenue");
-    }
-
-    setPendingIds((prev) => {
-      const next = new Set(prev);
-
-      next.delete(referentId);
-
-      return next;
+      if (!result.success) {
+        basculerAssignation(referentId, !isSelected);
+        setErreur(result.error ?? "Une erreur est survenue");
+      }
     });
   };
 
@@ -103,7 +85,7 @@ export default function AssignationModal({
         {(onClose) => (
           <>
             <ModalHeader className="flex flex-col gap-1">
-              Gérer les Référents - {etape?.name}
+              Gérer les Référents - {etape.name}
             </ModalHeader>
             <ModalBody>
               <p className="text-small text-default-500 mb-2">
@@ -118,7 +100,6 @@ export default function AssignationModal({
                 <div className="flex flex-col gap-2">
                   {allReferents.map((referent) => {
                     const assigned = isAssigned(referent.id);
-                    const isPending = pendingIds.has(referent.id);
 
                     return (
                       <div
@@ -133,7 +114,7 @@ export default function AssignationModal({
                             src: referent.image || undefined,
                             size: "sm",
                           }}
-                          description={referent.email}
+                          description={libelleEmail(referent.email)}
                           name={referent.name}
                         />
                         <Checkbox

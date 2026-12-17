@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
 import { authorizeRole } from "@/lib/auth-guards";
-import { ROLES_REFERENT } from "@/lib/roles";
+import { revaliderApres } from "@/lib/revalidation";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 import { AccueilService } from "@/services/accueil.service";
 
 const terminerAccueilSchema = z.object({
@@ -17,7 +17,7 @@ export async function terminerAccueil(reponses: {
   groupe: string | null;
 }) {
   try {
-    const user = await authorizeRole("CHEF", ...ROLES_REFERENT);
+    const user = await authorizeRole("CHEF", ...ROLES_ENCADRANT);
 
     if (!user) {
       return { success: false, error: "Non autorisé" };
@@ -35,7 +35,7 @@ export async function terminerAccueil(reponses: {
       return result;
     }
 
-    revalidatePath("/", "layout");
+    revaliderApres("accueil-termine");
 
     return { success: true };
   } catch (error) {
@@ -47,13 +47,14 @@ export async function terminerAccueil(reponses: {
 
 export async function passerAccueil() {
   try {
-    const user = await authorizeRole("CHEF", ...ROLES_REFERENT);
+    const user = await authorizeRole("CHEF", ...ROLES_ENCADRANT);
 
     if (!user) {
       return { success: false, error: "Non autorisé" };
     }
 
     await AccueilService.passer(user.id);
+    revaliderApres("accueil-termine");
 
     return { success: true };
   } catch (error) {

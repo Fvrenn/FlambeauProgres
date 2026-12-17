@@ -1,22 +1,29 @@
 "use client";
 
-import type { UserAdmin, UserResume } from "@/types";
+import type { UserAdminAvecRoles } from "@/types";
 
-import { UserRole } from "@prisma/client";
 import React from "react";
-import { Select, SelectItem, Tooltip } from "@heroui/react";
+import { Tooltip } from "@heroui/react";
 
+import { CarteUtilisateur } from "./_components/CarteUtilisateur";
+import { FiltreGroupes } from "./_components/FiltreGroupes";
 import UserModal from "./_components/UserModal";
 
-import { Icon } from "@/lib/icons";
 import AdminDataTable, { Column } from "@/components/admin/AdminDataTable";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
-import { Badge, Avatar, Card, CardBody, Button } from "@/components/ui";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
+import {
+  Badge,
+  Button,
+  EtatVide,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 import { roleColorMap, roleLabelMap } from "@/lib/roles";
 import { cleGroupe, compterParGroupe } from "@/lib/groupes";
 
 type UsersClientPageProps = {
-  users: UserAdmin[];
+  users: UserAdminAvecRoles[];
 };
 
 const columns: Column[] = [
@@ -26,49 +33,49 @@ const columns: Column[] = [
   { key: "actions", label: "ACTIONS" },
 ];
 
+function estModifiable(user: UserAdminAvecRoles): boolean {
+  return user.rolesDonnables.length > 0;
+}
+
 export default function UsersClientPage({ users }: UsersClientPageProps) {
-  const [selectedUser, setSelectedUser] = React.useState<UserResume | null>(
-    null,
-  );
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const modale = useOuvertureModal<UserAdminAvecRoles>();
   const [groupeFiltre, setGroupeFiltre] = React.useState<string | null>(null);
 
-  const effectifs = React.useMemo(() => compterParGroupe(users), [users]);
-  const usersAffiches = React.useMemo(
-    () =>
-      groupeFiltre
-        ? users.filter((user) => cleGroupe(user.groupe) === groupeFiltre)
-        : users,
-    [users, groupeFiltre],
-  );
+  const effectifs = compterParGroupe(users);
+  const usersAffiches = groupeFiltre
+    ? users.filter((user) => cleGroupe(user.groupe) === groupeFiltre)
+    : users;
 
-  const handleEdit = (user: UserResume) => {
-    setSelectedUser(user);
-    setIsModalOpen(true);
+  const handleEdit = (user: UserAdminAvecRoles) => {
+    if (!estModifiable(user)) {
+      return;
+    }
+
+    modale.modifier(user);
   };
 
-  const renderCell = React.useCallback(
-    (user: UserAdmin, columnKey: React.Key) => {
-      const cellValue = user[columnKey as keyof UserAdmin];
+  const renderCell = (user: UserAdminAvecRoles, columnKey: React.Key) => {
+    const cellValue = user[columnKey as keyof UserAdminAvecRoles];
 
-      switch (columnKey) {
-        case "user":
-          return <CelluleUtilisateur utilisateur={user} />;
-        case "groupe":
-          return user.groupe ? (
-            <span className="text-small">{user.groupe}</span>
-          ) : (
-            <span className="text-small text-default-400">Sans groupe</span>
-          );
-        case "role":
-          return (
-            <Badge color={roleColorMap[user.role as UserRole]}>
-              {roleLabelMap[user.role as UserRole]}
-            </Badge>
-          );
-        case "actions":
-          return (
-            <div className="flex items-center justify-end w-full pr-8">
+    switch (columnKey) {
+      case "user":
+        return <CelluleUtilisateur utilisateur={user} />;
+      case "groupe":
+        return user.groupe ? (
+          <span className="text-small">{user.groupe}</span>
+        ) : (
+          <span className="text-small text-default-400">Sans groupe</span>
+        );
+      case "role":
+        return (
+          <Badge color={roleColorMap[user.role]}>
+            {roleLabelMap[user.role]}
+          </Badge>
+        );
+      case "actions":
+        return (
+          <div className="flex items-center justify-end w-full pr-8">
+            {estModifiable(user) && (
               <Tooltip content="Modifier l'utilisateur">
                 <Button
                   isIconOnly
@@ -79,49 +86,24 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
                   onClick={() => handleEdit(user)}
                 />
               </Tooltip>
-            </div>
-          );
-        default:
-          return cellValue as React.ReactNode;
-      }
-    },
-    [],
-  );
+            )}
+          </div>
+        );
+      default:
+        return cellValue as React.ReactNode;
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-extrabold">Gestion des Utilisateurs</h1>
-      </div>
+    <PageEnveloppe>
+      <PageEntete titre="Gestion des Utilisateurs" />
 
-      <Select
-        aria-label="Filtrer par groupe"
-        className="sm:max-w-72"
-        classNames={{
-          trigger:
-            "bg-dashboard-panel shadow-inset-border data-[hover=true]:bg-dashboard-panel-hover",
-          popoverContent: "bg-dashboard-panel border border-dashboard-border",
-        }}
-        label="Groupe"
-        labelPlacement="outside"
-        placeholder={`Tous les groupes (${users.length})`}
-        selectedKeys={groupeFiltre ? [groupeFiltre] : []}
-        size="sm"
-        onSelectionChange={(keys) =>
-          setGroupeFiltre((Array.from(keys)[0] as string | undefined) ?? null)
-        }
-      >
-        {effectifs.map((effectif) => (
-          <SelectItem key={effectif.cle} textValue={effectif.libelle}>
-            <div className="flex items-center justify-between gap-3">
-              <span>{effectif.libelle}</span>
-              <span className="text-tiny text-default-500">
-                {effectif.total} membre{effectif.total > 1 ? "s" : ""}
-              </span>
-            </div>
-          </SelectItem>
-        ))}
-      </Select>
+      <FiltreGroupes
+        effectifs={effectifs}
+        groupeFiltre={groupeFiltre}
+        total={users.length}
+        onChange={setGroupeFiltre}
+      />
 
       <div className="hidden sm:block">
         <AdminDataTable
@@ -134,55 +116,30 @@ export default function UsersClientPage({ users }: UsersClientPageProps) {
       </div>
 
       <div className="flex flex-col gap-3 sm:hidden">
+        {usersAffiches.length === 0 && (
+          <EtatVide
+            message="Aucun utilisateur pour le moment."
+            variante="cadre"
+          />
+        )}
         {usersAffiches.map((user) => (
-          <Card
+          <CarteUtilisateur
             key={user.id}
-            isPressable
-            className="w-full"
-            onClick={() => handleEdit(user)}
-          >
-            <CardBody className="flex-row justify-between items-center gap-4">
-              <div className="flex items-center gap-3 overflow-hidden">
-                <Avatar
-                  name={user.name}
-                  size="md"
-                  src={user.image || undefined}
-                />
-                <div className="flex flex-col overflow-hidden">
-                  <span className="text-medium font-semibold truncate">
-                    {user.name}
-                  </span>
-                  <span className="text-tiny text-default-400 truncate">
-                    {user.email}
-                  </span>
-                  <span className="text-tiny text-default-500 truncate">
-                    {user.groupe ?? "Sans groupe"}
-                  </span>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Badge color={roleColorMap[user.role as UserRole]}>
-                      {roleLabelMap[user.role as UserRole]}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-              <div className="text-default-400">
-                <Icon icon="solar:pen-linear" width={20} />
-              </div>
-            </CardBody>
-          </Card>
+            modifiable={estModifiable(user)}
+            user={user}
+            onModifier={() => handleEdit(user)}
+          />
         ))}
       </div>
 
-      {selectedUser && (
+      {modale.cible && (
         <UserModal
-          isOpen={isModalOpen}
-          user={selectedUser}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedUser(null);
-          }}
+          key={modale.cle}
+          isOpen={modale.estOuverte}
+          user={modale.cible}
+          onClose={modale.fermer}
         />
       )}
-    </div>
+    </PageEnveloppe>
   );
 }

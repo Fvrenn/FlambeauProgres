@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { getUser } from "@/lib/auth-server";
-import { canAccessJustification } from "@/lib/auth-guards";
+import { ouvrirSession } from "@/lib/auth-server";
+import { MESSAGE_ACCES_REFUSE } from "@/lib/justification";
+import { peutOuvrirJustification } from "@/services/acces.service";
 import { FichierService } from "@/services/fichier.service";
 import { StorageService } from "@/services/storage.service";
 
@@ -13,7 +14,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     if (!user) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
@@ -28,15 +29,16 @@ export async function GET(
       );
     }
 
-    const role = "role" in user ? user.role : undefined;
-    const allowed = await canAccessJustification(
-      user.id,
-      role,
+    const allowed = await peutOuvrirJustification(
+      user,
       fichier.justificationId,
     );
 
     if (!allowed) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+      return NextResponse.json(
+        { error: MESSAGE_ACCES_REFUSE },
+        { status: 403 },
+      );
     }
 
     let data: Buffer;

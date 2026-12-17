@@ -1,24 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/prisma", () => {
-  const prisma = {
-    etape: { findMany: vi.fn(), findUnique: vi.fn() },
-    chefEtapeStatut: { findMany: vi.fn(), upsert: vi.fn() },
-    justification: { groupBy: vi.fn(), findMany: vi.fn() },
-    objectif: { groupBy: vi.fn() },
-    user: { findUnique: vi.fn() },
-    etapeReferent: { findFirst: vi.fn() },
-  };
+vi.mock("@/lib/prisma", async () =>
+  (await import("../../test/base-etape")).baseEtape(),
+);
 
-  return { prisma };
-});
-
-vi.mock("@/services/notification.service", () => ({
-  NotificationService: { createNotification: vi.fn() },
-}));
-
+import { STATUTS_VALIDES } from "@/lib/justification";
+import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";
 import { prisma } from "@/lib/prisma";
-import { EtapeService } from "@/services/etape.service";
+import {
+  EtapeService,
+  MESSAGE_ETAPE_INTROUVABLE,
+} from "@/services/etape.service";
 
 const db = vi.mocked(prisma, true);
 
@@ -50,7 +42,7 @@ const etapes = [
     image_src: null,
     couleur: null,
     niveau: 2,
-    type: "BADGE",
+    type: "ETAPE2",
     objectifs: [],
   },
 ];
@@ -58,6 +50,77 @@ const etapes = [
 beforeEach(() => {
   vi.resetAllMocks();
   db.etape.findMany.mockResolvedValue(etapes as never);
+  db.chefEtapeStatut.updateMany.mockResolvedValue({ count: 1 } as never);
+});
+
+describe("EtapeService.getProgressForChef", () => {
+  const parcours = [
+    { ...etapes[0], image_src: "af.png", _count: { objectifs: 3 } },
+    { ...etapes[1], _count: { objectifs: 5 } },
+    { ...etapes[2], _count: { objectifs: 4 } },
+  ];
+
+  beforeEach(() => {
+    db.etape.findMany.mockResolvedValue(parcours as never);
+    db.justification.groupBy.mockResolvedValue([
+      { etapeId: "e1", _count: { id: 2 } },
+    ] as never);
+    db.chefEtapeStatut.findMany.mockResolvedValue([
+      { etapeId: "af", origine: "PLATEFORME" },
+    ] as never);
+  });
+
+  it("décrit chaque étape : objectifs validés et total, validation et origine, verrouillage", async () => {
+    const progression = await EtapeService.getProgressForChef("c1");
+
+    expect(progression).toEqual([
+      expect.objectContaining({
+        id: "af",
+        imageSrc: "af.png",
+        done: 0,
+        total: 3,
+        isValidated: true,
+        origineValidation: "PLATEFORME",
+        verrouille: false,
+      }),
+      expect.objectContaining({
+        id: "e1",
+        done: 2,
+        total: 5,
+        isValidated: false,
+        origineValidation: null,
+        verrouille: false,
+      }),
+      expect.objectContaining({
+        id: "b1",
+        done: 0,
+        total: 4,
+        isValidated: false,
+        origineValidation: null,
+        verrouille: true,
+      }),
+    ]);
+  });
+
+  it("ne compte comme faits que les objectifs aux statuts validés du chef, et ordonne les étapes du parcours", async () => {
+    await EtapeService.getProgressForChef("c1");
+
+    expect(db.justification.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ["etapeId"],
+        where: { chefId: "c1", statut: { in: STATUTS_VALIDES } },
+      }),
+    );
+    expect(db.etape.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
+      }),
+    );
+    expect(db.chefEtapeStatut.findMany).toHaveBeenCalledWith({
+      where: { chefId: "c1", statut: "VALIDE" },
+      select: { etapeId: true, origine: true },
+    });
+  });
 });
 
 describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
@@ -72,7 +135,7 @@ describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
     expect(byId.b1.verrouille).toBe(true);
   });
 
-  it("débloque l'Étape 1 une fois l'Allume-feu validé, mais pas les badges", async () => {
+  it("débloque l'Étape 1 une fois l'Allume-feu validé, mais pas les étapes 2", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([{ etapeId: "af" }] as never);
 
     const result = await EtapeService.getDashboardEtapesForChef("c1");
@@ -83,7 +146,7 @@ describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
     expect(byId.b1.verrouille).toBe(true);
   });
 
-  it("débloque les badges une fois l'Allume-feu et l'Étape 1 validés", async () => {
+  it("débloque les étapes 2 une fois l'Allume-feu et l'Étape 1 validés", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([
       { etapeId: "af" },
       { etapeId: "e1" },
@@ -97,11 +160,35 @@ describe("EtapeService.getDashboardEtapesForChef - déverrouillage", () => {
   });
 });
 
-describe("EtapeService.estAccessiblePourChef", () => {
-  it("refuse une étape verrouillée", async () => {
+describe("EtapeService.getDashboardEtapesForChef - spécialité déclarée sur la plateforme", () => {
+  it("compte une spécialité cochée sur la plateforme pour débloquer le Jalon Servir (docs/sync-progression-plateforme.md)", async () => {
+    db.etape.findMany.mockResolvedValue([
+      { id: "af", niveau: 0, type: "JALON", objectifs: [] },
+      { id: "e1", niveau: 1, type: "JALON", objectifs: [] },
+      { id: "b1", niveau: 2, type: "ETAPE2", objectifs: [] },
+      { id: "servir", niveau: 3, type: "JALON", objectifs: [] },
+    ] as never);
+    db.chefEtapeStatut.findMany.mockResolvedValue([
+      { etapeId: "af", origine: "APP" },
+      { etapeId: "e1", origine: "APP" },
+      { etapeId: "b1", origine: "PLATEFORME" },
+    ] as never);
+
+    const result = await EtapeService.getDashboardEtapesForChef("c1");
+    const servir = result.find((etape) => etape.id === "servir");
+
+    expect(servir?.verrouille).toBe(false);
+  });
+});
+
+describe("EtapeService.verifierAcces", () => {
+  it("refuse une étape verrouillée, avec le texte de son motif", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
 
-    expect(await EtapeService.estAccessiblePourChef("c1", "b1")).toBe(false);
+    expect(await EtapeService.verifierAcces("c1", "b1")).toEqual({
+      success: false,
+      error: MESSAGES_REFUS_ACCES["niveau-bloque"],
+    });
   });
 
   it("accepte une étape débloquée", async () => {
@@ -110,178 +197,53 @@ describe("EtapeService.estAccessiblePourChef", () => {
       { etapeId: "e1" },
     ] as never);
 
-    expect(await EtapeService.estAccessiblePourChef("c1", "b1")).toBe(true);
+    expect(await EtapeService.verifierAcces("c1", "b1")).toEqual({
+      success: true,
+    });
   });
 
   it("refuse une étape inexistante", async () => {
     db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
 
-    expect(await EtapeService.estAccessiblePourChef("c1", "inconnue")).toBe(
-      false,
-    );
-  });
-});
-
-describe("EtapeService.autoValiderJalon", () => {
-  const catalogue = [
-    { id: "af", niveau: 0, type: "JALON" },
-    { id: "e1", niveau: 1, type: "JALON" },
-    { id: "b1", niveau: 2, type: "BADGE" },
-    { id: "servir", niveau: 3, type: "JALON" },
-  ];
-
-  it("refuse une étape qui n'est pas un jalon", async () => {
-    db.etape.findMany.mockResolvedValue(catalogue as never);
-    db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
-
-    const result = await EtapeService.autoValiderJalon("c1", "b1");
-
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
+    expect(await EtapeService.verifierAcces("c1", "inconnue")).toEqual({
+      success: false,
+      error: MESSAGE_ETAPE_INTROUVABLE,
+    });
   });
 
-  it("refuse l'Étape 1 tant que l'Allume-feu n'est pas validé", async () => {
-    db.etape.findMany.mockResolvedValue(catalogue as never);
-    db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
+  it("traduit chaque motif de refus de lib/parcours en son texte", async () => {
+    const parcours = [
+      { id: "af", niveau: 0, type: "JALON" },
+      { id: "e1", niveau: 1, type: "JALON" },
+      { id: "servir", niveau: 3, type: "JALON" },
+      { id: "b1", niveau: 2, type: "ETAPE2" },
+      { id: "expert", niveau: 3, type: "ETAPE3", specialiteId: "b1" },
+    ];
 
-    const result = await EtapeService.autoValiderJalon("c1", "e1");
-
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
-  });
-
-  it("valide l'Allume-feu en auto-déclaré (valideeParId null) pour un chef qui débute", async () => {
-    db.etape.findMany.mockResolvedValue(catalogue as never);
-    db.chefEtapeStatut.findMany.mockResolvedValue([] as never);
-    db.chefEtapeStatut.upsert.mockResolvedValue({} as never);
-
-    const result = await EtapeService.autoValiderJalon("c1", "af");
-
-    expect(result.success).toBe(true);
-    expect(db.chefEtapeStatut.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({
-          statut: "VALIDE",
-          valideeParId: null,
-        }),
-      }),
-    );
-  });
-
-  it("refuse le jalon Servir tant qu'aucune spécialité n'est validée", async () => {
-    db.etape.findMany.mockResolvedValue(catalogue as never);
+    db.etape.findMany.mockResolvedValue(parcours as never);
     db.chefEtapeStatut.findMany.mockResolvedValue([
       { etapeId: "af" },
       { etapeId: "e1" },
     ] as never);
 
-    const result = await EtapeService.autoValiderJalon("c1", "servir");
+    expect(await EtapeService.verifierAcces("c1", "servir")).toEqual({
+      success: false,
+      error: MESSAGES_REFUS_ACCES["specialite-manquante"],
+    });
+    expect(await EtapeService.verifierAcces("c1", "expert")).toEqual({
+      success: false,
+      error: MESSAGES_REFUS_ACCES["specialite-de-l-expert-manquante"],
+    });
 
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
-  });
-
-  it("valide le jalon Servir dès qu'une spécialité est validée", async () => {
-    db.etape.findMany.mockResolvedValue(catalogue as never);
     db.chefEtapeStatut.findMany.mockResolvedValue([
       { etapeId: "af" },
       { etapeId: "e1" },
       { etapeId: "b1" },
     ] as never);
-    db.chefEtapeStatut.upsert.mockResolvedValue({} as never);
 
-    const result = await EtapeService.autoValiderJalon("c1", "servir");
-
-    expect(result.success).toBe(true);
-    expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
-  });
-});
-
-describe("EtapeService.estDossierComplet", () => {
-  beforeEach(() => {
-    db.objectif.groupBy.mockResolvedValue([
-      { type: "COMPETENCE", _count: { id: 1 } },
-      { type: "REALISATION", _count: { id: 1 } },
-    ] as never);
-  });
-
-  it("exige pour l'étape 3 des compétences validées par la commission", async () => {
-    db.etape.findUnique.mockResolvedValue({ niveau: 3 } as never);
-    db.justification.findMany.mockResolvedValue([
-      { chefId: "c1", objectif: { type: "COMPETENCE" } },
-      { chefId: "c1", objectif: { type: "REALISATION" } },
-    ] as never);
-
-    expect(await EtapeService.estDossierComplet("c1", "e3")).toBe(true);
-    expect(db.justification.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          OR: expect.arrayContaining([
-            { statut: "VALIDEE", objectif: { type: "COMPETENCE" } },
-          ]),
-        }),
-      }),
-    );
-  });
-
-  it("considère incomplet un dossier auquel il manque une réalisation", async () => {
-    db.etape.findUnique.mockResolvedValue({ niveau: 2 } as never);
-    db.justification.findMany.mockResolvedValue([
-      { chefId: "c1", objectif: { type: "COMPETENCE" } },
-    ] as never);
-
-    expect(await EtapeService.estDossierComplet("c1", "e1")).toBe(false);
-  });
-});
-
-describe("EtapeService.validateBadge", () => {
-  const validation = {
-    chefId: "c1",
-    referentId: "cn1",
-    referentRole: "COORDINATEUR_NATIONAL" as const,
-    etapeId: "e3",
-  };
-
-  beforeEach(() => {
-    db.etape.findUnique.mockResolvedValue({
-      id: "e3",
-      name: "Leader",
-      niveau: 3,
-    } as never);
-    db.user.findUnique.mockResolvedValue({ id: "c1" } as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
-    db.objectif.groupBy.mockResolvedValue([
-      { type: "REALISATION", _count: { id: 1 } },
-    ] as never);
-  });
-
-  it("refuse de valider un dossier que la commission n'a pas fini d'évaluer", async () => {
-    db.justification.findMany.mockResolvedValue([] as never);
-
-    const result = await EtapeService.validateBadge(validation);
-
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
-  });
-
-  it("valide un dossier complet", async () => {
-    db.justification.findMany.mockResolvedValue([
-      { chefId: "c1", objectif: { type: "REALISATION" } },
-    ] as never);
-
-    const result = await EtapeService.validateBadge(validation);
-
-    expect(result.success).toBe(true);
-    expect(db.chefEtapeStatut.upsert).toHaveBeenCalled();
-  });
-
-  it("refuse de valider sa propre étape", async () => {
-    const result = await EtapeService.validateBadge({
-      ...validation,
-      chefId: "cn1",
+    expect(await EtapeService.verifierAcces("c1", "expert")).toEqual({
+      success: false,
+      error: MESSAGES_REFUS_ACCES["livret-servir-non-lu"],
     });
-
-    expect(result.success).toBe(false);
-    expect(db.chefEtapeStatut.upsert).not.toHaveBeenCalled();
   });
 });

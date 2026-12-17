@@ -1,4 +1,7 @@
 import type { UserRole } from "@prisma/client";
+import type { SensDeTri } from "@/lib/tableau";
+
+import { tableauCsv } from "@/lib/csv";
 
 export type AnalyticsPeriode = "30j" | "3m" | "12m" | "tout";
 
@@ -38,22 +41,72 @@ export function debutPeriode(
   return new Date(maintenant.getTime() - jours * 24 * 60 * 60 * 1000);
 }
 
-type TypeValidation = "REALISATION" | "BADGE";
+type TypeValidation = "REALISATION" | "ETAPE";
 
 export type ValidationEvent = {
   id: string;
   type: TypeValidation;
   date: Date;
-  referentId: string;
-  referentName: string;
-  referentRole: UserRole;
+  valideurId: string;
+  valideurName: string;
+  valideurRole: UserRole;
   chefId: string;
   chefName: string;
   etapeId: string;
   etapeName: string;
+  etapeNiveau: number;
   objet: string;
   justificationId: string | null;
 };
+
+type ValidationLue = {
+  valideeAt: Date | null;
+  valideeParId: string | null;
+  valideePar: { name: string; role: UserRole } | null;
+  chefId: string;
+  chef: { name: string };
+  etapeId: string;
+  etape: { name: string; niveau: number };
+};
+
+export function construireJournal(validations: {
+  realisations: (ValidationLue & {
+    id: string;
+    objectif: { code: string; description: string };
+  })[];
+  statutsValides: (ValidationLue & { id: string })[];
+}): ValidationEvent[] {
+  return [
+    ...validations.realisations.map((realisation) => ({
+      ...toEvenement(realisation),
+      id: `r-${realisation.id}`,
+      type: "REALISATION" as const,
+      objet: `${realisation.objectif.code} - ${realisation.objectif.description}`,
+      justificationId: realisation.id,
+    })),
+    ...validations.statutsValides.map((statut) => ({
+      ...toEvenement(statut),
+      id: `e-${statut.id}`,
+      type: "ETAPE" as const,
+      objet: "Étape validée",
+      justificationId: null,
+    })),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime());
+}
+
+function toEvenement(validation: ValidationLue) {
+  return {
+    date: validation.valideeAt ?? new Date(0),
+    valideurId: validation.valideeParId ?? "",
+    valideurName: validation.valideePar?.name ?? "Inconnu",
+    valideurRole: validation.valideePar?.role ?? "REFERENT",
+    chefId: validation.chefId,
+    chefName: validation.chef.name,
+    etapeId: validation.etapeId,
+    etapeName: validation.etape.name,
+    etapeNiveau: validation.etape.niveau,
+  };
+}
 
 export type StatComptee = {
   id: string;
@@ -84,8 +137,8 @@ export function agregerParReferent(
   evenements: ValidationEvent[],
 ): StatComptee[] {
   return compter(evenements, (evenement) => ({
-    id: evenement.referentId,
-    label: evenement.referentName,
+    id: evenement.valideurId,
+    label: evenement.valideurName,
   }));
 }
 
@@ -99,7 +152,7 @@ export function agregerParEtape(evenements: ValidationEvent[]): StatComptee[] {
 export type Kpis = {
   total: number;
   realisations: number;
-  badges: number;
+  etapesValidees: number;
   referentsActifs: number;
   chefsConcernes: number;
   etapesConcernees: number;
@@ -111,8 +164,9 @@ export function calculerKpis(evenements: ValidationEvent[]): Kpis {
     realisations: evenements.filter(
       (evenement) => evenement.type === "REALISATION",
     ).length,
-    badges: evenements.filter((evenement) => evenement.type === "BADGE").length,
-    referentsActifs: new Set(evenements.map((e) => e.referentId)).size,
+    etapesValidees: evenements.filter((evenement) => evenement.type === "ETAPE")
+      .length,
+    referentsActifs: new Set(evenements.map((e) => e.valideurId)).size,
     chefsConcernes: new Set(evenements.map((e) => e.chefId)).size,
     etapesConcernees: new Set(evenements.map((e) => e.etapeId)).size,
   };
@@ -127,28 +181,64 @@ const ENTETES_CSV = [
   "Etape",
   "Objet",
 ];
-const DEBUT_DE_FORMULE = /^[=+\-@\t\r]/;
 
 export function versCsv(evenements: ValidationEvent[]): string {
-  const lignes = evenements.map((evenement) =>
-    [
+  return tableauCsv(
+    ENTETES_CSV,
+    evenements.map((evenement) => [
       evenement.date.toISOString(),
       evenement.type,
-      evenement.referentName,
-      evenement.referentRole,
+      evenement.valideurName,
+      evenement.valideurRole,
+      evenement.chefName,
+      evenement.etapeName,
+      evenement.objet,
+    ]),
+  );
+}
+
+export type FiltreTypeJournal = "TOUT" | TypeValidation;
+
+export type ColonneJournal = "date" | "valideurName" | "chefName" | "etapeName";
+
+export function filtrerJournal(
+  evenements: ValidationEvent[],
+  { recherche, type }: { recherche: string; type: FiltreTypeJournal },
+): ValidationEvent[] {
+  const terme = recherche.trim().toLowerCase();
+
+  return evenements.filter((evenement) => {
+    if (type !== "TOUT" && evenement.type !== type) {
+      return false;
+    }
+
+    if (!terme) {
+      return true;
+    }
+
+    return [
+      evenement.valideurName,
       evenement.chefName,
       evenement.etapeName,
       evenement.objet,
     ]
-      .map(celluleCsv)
-      .join(";"),
-  );
-
-  return [ENTETES_CSV.map(celluleCsv).join(";"), ...lignes].join("\r\n");
+      .join(" ")
+      .toLowerCase()
+      .includes(terme);
+  });
 }
 
-function celluleCsv(valeur: string): string {
-  const texte = DEBUT_DE_FORMULE.test(valeur) ? `'${valeur}` : valeur;
+export function trierJournal(
+  evenements: ValidationEvent[],
+  colonne: ColonneJournal,
+  sens: SensDeTri,
+): ValidationEvent[] {
+  return [...evenements].sort((a, b) => {
+    const comparaison =
+      colonne === "date"
+        ? a.date.getTime() - b.date.getTime()
+        : a[colonne].localeCompare(b[colonne]);
 
-  return `"${texte.replace(/"/g, '""')}"`;
+    return sens === "descending" ? -comparaison : comparaison;
+  });
 }

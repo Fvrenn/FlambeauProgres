@@ -1,14 +1,15 @@
 import ClientPage from "./ClientPage";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 export const metadata = {
   title: "Remonter un bug",
 };
 
 export default async function SignalerBugPage() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     await redirectToLogin();
@@ -16,5 +17,5 @@ export default async function SignalerBugPage() {
     return null;
   }
 
-  return <ClientPage user={user} />;
+  return <ClientPage compte={`${user.name} (${libelleEmail(user.email)})`} />;
 }

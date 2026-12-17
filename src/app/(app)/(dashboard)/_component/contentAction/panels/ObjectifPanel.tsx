@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import type { AfficherSoumission } from "../../DashboardClient";
+
+import React, { useState } from "react";
 import Image from "next/image";
-import { Justification } from "@prisma/client";
-import { Tabs, Tab, useDisclosure } from "@heroui/react";
+import { Tabs, Tab } from "@heroui/react";
 import { Divider } from "@heroui/divider";
 
 import {
@@ -12,18 +13,18 @@ import {
 } from "../../DashboardClient";
 
 import ObjectifLigne from "./ObjectifLigne";
-import ObjectifModal from "./ObjectifModal";
+import JustificationModal from "./JustificationModal";
 
+import { markNotificationsAsReadForJustification } from "@/actions/notification/notification.actions";
 import { Icon } from "@/lib/icons";
+import { estIdTemporaire } from "@/lib/justification";
 import { DEFAULT_ETAPE_COLOR, getReadableTextColor } from "@/lib/color";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 
 interface ObjectifPanelProps {
   selectedEtape: EtapeAvecObjectifs | null;
-  onUpdateJustification: (
-    objectifId: string,
-    justification: Partial<Justification>,
-  ) => void;
+  onUpdateJustification: AfficherSoumission;
   targetSubTab?: string | null;
   viewer: DiscussionViewer;
 }
@@ -34,27 +35,35 @@ export default function ObjectifPanel({
   targetSubTab,
   viewer,
 }: ObjectifPanelProps) {
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
-  const [selectedObjectif, setSelectedObjectif] =
-    useState<ObjectifAvecJustification | null>(null);
-  const [activeTab, setActiveTab] = useState<React.Key>("competence");
+  const modale = useOuvertureModal<ObjectifAvecJustification>();
+  const [activeTab, setActiveTab] = useState<React.Key>(
+    targetSubTab ?? "competence",
+  );
+  const [sousOngletVise, setSousOngletVise] = useState(targetSubTab);
 
-  useEffect(() => {
+  if (targetSubTab !== sousOngletVise) {
+    setSousOngletVise(targetSubTab);
+
     if (targetSubTab) {
       setActiveTab(targetSubTab);
     }
-  }, [targetSubTab]);
+  }
 
   const handleOpenModal = (objectif: ObjectifAvecJustification) => {
-    setSelectedObjectif(objectif);
-    onOpen();
+    const justification = objectif.justifications[0];
+
+    modale.modifier(objectif);
+
+    if (justification && !estIdTemporaire(justification.id)) {
+      markNotificationsAsReadForJustification(justification.id);
+    }
   };
 
   if (!selectedEtape) {
     return (
       <div className="flex flex-col items-center py-8 gap-3 text-gray-500 text-md">
         <Icon className="text-6xl mb-4" icon="solar:tag-linear" />
-        <p>Sélectionnez un badge pour voir ses objectifs </p>
+        <p>Sélectionnez une étape pour voir ses objectifs </p>
       </div>
     );
   }
@@ -85,7 +94,7 @@ export default function ObjectifPanel({
           </h2>
           {selectedEtape.image_src && (
             <Image
-              alt={`Badge ${selectedEtape.name}`}
+              alt={`Écusson ${selectedEtape.name}`}
               className="shrink-0 object-contain"
               height={24}
               src={selectedEtape.image_src}
@@ -136,13 +145,14 @@ export default function ObjectifPanel({
         </Tabs>
       </div>
 
-      <ObjectifModal
+      <JustificationModal
+        key={modale.cle}
         etapeValidee={Boolean(selectedEtape.isValidated)}
-        isOpen={isOpen}
+        isOpen={modale.estOuverte}
         niveauEtape={selectedEtape.niveau}
-        objectif={selectedObjectif}
+        objectif={modale.cible}
         viewer={viewer}
-        onOpenChange={onOpenChange}
+        onOpenChange={modale.fermer}
         onUpdateJustification={onUpdateJustification}
       />
     </div>

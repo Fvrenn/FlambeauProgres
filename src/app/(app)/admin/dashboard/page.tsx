@@ -1,11 +1,25 @@
 import Link from "next/link";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
+import { AlerteEmailsEnConflit } from "./_components/AlerteEmailsEnConflit";
+import { AlerteEtapesSansDestinataire } from "./_components/AlerteEtapesSansDestinataire";
+import { AlerteRattachementsEnAttente } from "./_components/AlerteRattachementsEnAttente";
+
 import { exigerRole } from "@/lib/auth-guards";
 import { Icon } from "@/lib/icons";
 import { AdminDashboardService } from "@/services/admin-dashboard.service";
-import { ROLES_ADMIN, roleColorMap } from "@/lib/roles";
-import { Badge, Card, CardBody, StatCard } from "@/components/ui";
+import {
+  peutGererAdministration,
+  ROLES_ADMIN,
+  roleColorMap,
+} from "@/lib/roles";
+import {
+  Badge,
+  Card,
+  CardBody,
+  PageEntete,
+  PageEnveloppe,
+  StatCard,
+} from "@/components/ui";
 
 const quickLinks = [
   {
@@ -35,76 +49,95 @@ const quickLinks = [
 ];
 
 export default async function AdminDashboardPage() {
-  await exigerRole(...ROLES_ADMIN);
+  const user = await exigerRole(...ROLES_ADMIN);
+  const peutGerer = peutGererAdministration(user.role);
 
-  const stats = await AdminDashboardService.getStats();
+  const [
+    stats,
+    etapesSansDestinataire,
+    emailsEnConflit,
+    rattachementsEnAttente,
+  ] = await Promise.all([
+    AdminDashboardService.getStats(),
+    AdminDashboardService.getEtapesSansDestinataire(),
+    AdminDashboardService.getEmailsEnConflit(),
+    AdminDashboardService.getRattachementsEnAttente(),
+  ]);
 
-  const totalUsers = stats.chefs + stats.referents + stats.admins;
+  const totalUsers = stats.chefs + stats.referents + stats.autresEncadrants;
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-extrabold">Tableau de bord admin</h1>
-          <p className="text-default-500">
-            Vue d&apos;ensemble de la plateforme Flambeaux Progrès.
-          </p>
-        </div>
+    <PageEnveloppe>
+      <PageEntete
+        description="Vue d'ensemble de la plateforme Flambeaux Progrès."
+        titre="Tableau de bord admin"
+      />
 
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          <Card className="bg-dashboard-panel">
-            <CardBody className="gap-3">
-              <div className="flex items-center justify-center w-11 h-11 rounded-full bg-dashboard-card text-nav-active">
-                <Icon icon="solar:users-group-rounded-linear" width={22} />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-3xl font-extrabold leading-none">
-                  {totalUsers}
-                </span>
-                <span className="text-small text-default-500 mt-1">
-                  Utilisateurs
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <Badge color={roleColorMap.CHEF}>{stats.chefs} Chefs</Badge>
-                <Badge color={roleColorMap.REFERENT}>
-                  {stats.referents} Référents
-                </Badge>
-                <Badge color={roleColorMap.ADMIN}>{stats.admins} Admins</Badge>
-              </div>
-            </CardBody>
-          </Card>
+      <AlerteEtapesSansDestinataire
+        etapes={etapesSansDestinataire}
+        peutGererAssignations={peutGerer}
+      />
 
-          <StatCard
-            icon="solar:flag-linear"
-            label="Étapes"
-            value={stats.etapes}
-          />
-          <StatCard
-            icon="solar:target-linear"
-            label="Objectifs"
-            value={stats.objectifs}
-          />
-          <StatCard
-            icon="solar:book-bookmark-linear"
-            label="Formations"
-            value={stats.formations}
-          />
-          <StatCard
-            icon="solar:user-cross-rounded-linear"
-            label="Étapes sans référent"
-            tone={stats.etapesSansReferent > 0 ? "warning" : "success"}
-            value={stats.etapesSansReferent}
-          />
-          <StatCard
-            icon="solar:clock-circle-linear"
-            label="Justifications en attente"
-            tone={stats.justificationsEnAttente > 0 ? "warning" : "success"}
-            value={stats.justificationsEnAttente}
-          />
-        </div>
+      <AlerteEmailsEnConflit
+        personnes={emailsEnConflit}
+        peutGererUtilisateurs={peutGerer}
+      />
 
+      <AlerteRattachementsEnAttente
+        personnes={rattachementsEnAttente}
+        peutGererUtilisateurs={peutGerer}
+      />
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <Card className="bg-dashboard-panel">
+          <CardBody className="gap-3">
+            <div className="flex items-center justify-center w-11 h-11 rounded-full bg-dashboard-card text-nav-active">
+              <Icon icon="solar:users-group-rounded-linear" width={22} />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-3xl font-extrabold leading-none">
+                {totalUsers}
+              </span>
+              <span className="text-small text-default-500 mt-1">
+                Utilisateurs
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge color={roleColorMap.CHEF}>{stats.chefs} Chefs</Badge>
+              <Badge color={roleColorMap.REFERENT}>
+                {stats.referents} Référents
+              </Badge>
+              <Badge color={roleColorMap.ADMIN}>
+                {stats.autresEncadrants} Autres encadrants
+              </Badge>
+            </div>
+          </CardBody>
+        </Card>
+
+        <StatCard
+          icon="solar:flag-linear"
+          label="Étapes"
+          value={stats.etapes}
+        />
+        <StatCard
+          icon="solar:target-linear"
+          label="Objectifs"
+          value={stats.objectifs}
+        />
+        <StatCard
+          icon="solar:book-bookmark-linear"
+          label="Formations"
+          value={stats.formations}
+        />
+        <StatCard
+          icon="solar:clock-circle-linear"
+          label="Justifications en attente"
+          tone={stats.justificationsEnAttente > 0 ? "warning" : "success"}
+          value={stats.justificationsEnAttente}
+        />
+      </div>
+
+      {peutGerer && (
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">Accès rapide</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -134,7 +167,7 @@ export default async function AdminDashboardPage() {
             ))}
           </div>
         </div>
-      </div>
-    </>
+      )}
+    </PageEnveloppe>
   );
 }

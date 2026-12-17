@@ -1,6 +1,6 @@
 "use client";
 
-import type { SessionUser } from "@/types";
+import type { Vue } from "@/lib/vue";
 
 import React from "react";
 import { usePathname } from "next/navigation";
@@ -11,9 +11,14 @@ import {
   SidebarNavItemClassNames,
 } from "@/components/application/sidebar/sidebar";
 import { SidebarContent } from "@/components/application/sidebar/SidebarContent";
+import { RafraichirALaNavigation } from "@/components/application/rafraichissement/RafraichirALaNavigation";
 import { SidebarDrawer } from "@/components/application/sidebar/SidebarDrawer";
 import { MobileNavbar } from "@/components/application/sidebar/MobileNavbar";
-import { COOKIE_DERNIERE_VUE, vueDepuisChemin } from "@/lib/vue";
+import {
+  COOKIE_DERNIERE_VUE,
+  cleDeLEntreeActive,
+  vueDepuisChemin,
+} from "@/lib/vue";
 
 const UN_AN_EN_SECONDES = 60 * 60 * 24 * 365;
 
@@ -26,74 +31,64 @@ const SIDEBARS_FIXES = [
   { key: "complete", className: "lg:flex w-60 xl:w-72", isCompact: false },
 ];
 
-type AppClientLayoutProps = {
+type AppClientLayoutProps = Pick<
+  React.ComponentProps<typeof SidebarContent>,
+  "compte" | "espaces" | "etapesSuivies"
+> & {
   children: React.ReactNode;
-  user: SessionUser;
-  sidebarItems: SidebarItem[];
+  sidebars: Record<Vue, SidebarItem[]>;
+  vueMemorisee: Vue;
   mainClassName?: string;
   sidebarClassName?: string;
-  navItemClassNames?: SidebarNavItemClassNames;
+  navItemClassNames: SidebarNavItemClassNames;
   contextSwitcherClassName?: string;
 };
 
 export default function AppClientLayout({
   children,
-  user,
-  sidebarItems,
+  compte,
+  espaces,
+  etapesSuivies,
+  sidebars,
+  vueMemorisee,
   mainClassName,
   sidebarClassName,
   navItemClassNames,
   contextSwitcherClassName,
 }: AppClientLayoutProps) {
   const pathname = usePathname();
+  const vueDuChemin = vueDepuisChemin(pathname);
+  const [derniereVue, setDerniereVue] = React.useState(vueMemorisee);
+
+  if (vueDuChemin && vueDuChemin !== derniereVue) {
+    setDerniereVue(vueDuChemin);
+  }
+
+  const sidebarItems = sidebars[vueDuChemin ?? derniereVue];
   const sidebarSurfaceClasses =
     sidebarClassName ?? "bg-background border-r-small border-divider";
-
-  const activeItem = React.useMemo(() => {
-    const findMatch = (items: SidebarItem[]): string | undefined => {
-      for (const item of items) {
-        if (
-          item.href &&
-          (pathname === item.href || pathname.startsWith(`${item.href}/`))
-        ) {
-          return item.key;
-        }
-        if (item.items) {
-          const nestedMatch = findMatch(item.items);
-
-          if (nestedMatch) return nestedMatch;
-        }
-      }
-
-      return undefined;
-    };
-
-    return findMatch(sidebarItems);
-  }, [pathname, sidebarItems]);
-
-  const defaultSelectedKey =
-    activeItem || pathname.split("/")[1] || "dashboard";
 
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
 
   const contenuSidebar = {
+    compte,
     contextSwitcherClassName,
-    defaultSelectedKey,
+    cleActive: cleDeLEntreeActive(sidebarItems, pathname),
+    espaces,
+    etapesSuivies,
     navItemClassNames,
     sidebarItems,
-    user,
   };
 
   React.useEffect(() => {
-    const vue = vueDepuisChemin(pathname);
-
-    if (vue) {
-      document.cookie = `${COOKIE_DERNIERE_VUE}=${vue}; path=/; max-age=${UN_AN_EN_SECONDES}; samesite=lax`;
+    if (vueDuChemin) {
+      document.cookie = `${COOKIE_DERNIERE_VUE}=${vueDuChemin}; path=/; max-age=${UN_AN_EN_SECONDES}; samesite=lax`;
     }
-  }, [pathname]);
+  }, [vueDuChemin]);
 
   return (
     <div className="h-screen min-h-[48rem] flex flex-col md:flex-row">
+      <RafraichirALaNavigation />
       <MobileNavbar isMenuOpen={isMenuOpen} onMenuOpenChange={setIsMenuOpen} />
 
       <SidebarDrawer

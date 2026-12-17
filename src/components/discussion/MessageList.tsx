@@ -7,6 +7,8 @@ import { Spinner } from "@heroui/react";
 
 import MessageBubble from "./MessageBubble";
 
+import { EtatVide } from "@/components/ui";
+
 interface MessageListProps {
   messages: UiMessage[];
   viewerId: string | undefined;
@@ -56,25 +58,19 @@ export default function MessageList({
   }
 
   if (messages.length === 0) {
-    return (
-      <div className="flex h-full items-center justify-center text-default-500">
-        <p className="text-sm">Aucun message pour le moment.</p>
-      </div>
-    );
+    return <EtatVide message="Aucun message pour le moment." />;
   }
 
-  let lastDay = "";
+  const jours = messages.map((message) => dayLabel(message.createdAt));
 
   return (
     <div
       ref={conteneurRef}
       className="flex h-full flex-col gap-4 overflow-y-auto overscroll-contain p-3"
     >
-      {messages.map((message) => {
-        const day = dayLabel(message.createdAt);
-        const showDay = day !== lastDay;
-
-        lastDay = day;
+      {messages.map((message, index) => {
+        const day = jours[index];
+        const showDay = index === 0 || day !== jours[index - 1];
 
         return (
           <Fragment key={message.id}>

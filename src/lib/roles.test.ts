@@ -1,16 +1,28 @@
 import { describe, it, expect } from "vitest";
 
+import { CAS_DROITS_ADR_0001 } from "../../test/cas-droits-etape";
+
 import {
-  estAdmin,
-  estReferent,
-  peutEvaluerEtape,
-  peutValiderEtape,
-  suitEtapeSansAssignation,
+  accedeEspaceCommission,
+  accedeEspaceCoordination,
   competenceSoumiseAEvaluation,
+  droitsSelonRole,
+  estAdmin,
+  estEncadrant,
+  estEtape3,
+  estReferentDOffice,
   etapeSeGereParAssignation,
+  MESSAGE_PAS_REFERENT_ETAPE_2,
+  messageRefusEvaluation,
+  messageRefusValidation,
+  peutEvaluerEtape3,
+  peutGererAdministration,
+  peutGererRemises,
+  peutTraiterDossierDe,
+  peutValiderEtape3,
 } from "@/lib/roles";
 
-describe("estAdmin / estReferent", () => {
+describe("estAdmin / estEncadrant", () => {
   it("donne les droits admin à la commission et au coordinateur", () => {
     expect(estAdmin("ADMIN")).toBe(true);
     expect(estAdmin("COMMISSION_FORMATION")).toBe(true);
@@ -20,61 +32,173 @@ describe("estAdmin / estReferent", () => {
     expect(estAdmin(undefined)).toBe(false);
   });
 
-  it("englobe les rôles référent", () => {
-    expect(estReferent("REFERENT")).toBe(true);
-    expect(estReferent("COMMISSION_FORMATION")).toBe(true);
-    expect(estReferent("COORDINATEUR_NATIONAL")).toBe(true);
-    expect(estReferent("CHEF")).toBe(false);
+  it("englobe le référent, la commission, le coordinateur et l'admin", () => {
+    expect(estEncadrant("REFERENT")).toBe(true);
+    expect(estEncadrant("COMMISSION_FORMATION")).toBe(true);
+    expect(estEncadrant("COORDINATEUR_NATIONAL")).toBe(true);
+    expect(estEncadrant("ADMIN")).toBe(true);
+    expect(estEncadrant("CHEF")).toBe(false);
+    expect(estEncadrant(undefined)).toBe(false);
   });
 });
 
-describe("peutEvaluerEtape", () => {
-  it("réserve l'évaluation de l'étape 3 à la commission Formation", () => {
-    expect(peutEvaluerEtape("COMMISSION_FORMATION", 3, false)).toBe(true);
-    expect(peutEvaluerEtape("COORDINATEUR_NATIONAL", 3, true)).toBe(false);
-    expect(peutEvaluerEtape("ADMIN", 3, true)).toBe(false);
-    expect(peutEvaluerEtape("REFERENT", 3, true)).toBe(false);
-  });
+describe("estReferentDOffice", () => {
+  it("ne vaut que pour l'admin, pas pour la commission ni le coordinateur", () => {
+    expect(estReferentDOffice("ADMIN")).toBe(true);
 
-  it("garde l'assignation comme règle sous l'étape 3", () => {
-    expect(peutEvaluerEtape("REFERENT", 2, true)).toBe(true);
-    expect(peutEvaluerEtape("REFERENT", 2, false)).toBe(false);
-    expect(peutEvaluerEtape("COMMISSION_FORMATION", 2, false)).toBe(false);
-    expect(peutEvaluerEtape("CHEF", 2, true)).toBe(false);
-  });
-});
-
-describe("peutValiderEtape", () => {
-  it("réserve la validation de l'étape 3 au Coordinateur National", () => {
-    expect(peutValiderEtape("COORDINATEUR_NATIONAL", 3, false)).toBe(true);
-    expect(peutValiderEtape("COMMISSION_FORMATION", 3, true)).toBe(false);
-    expect(peutValiderEtape("ADMIN", 3, true)).toBe(false);
-  });
-
-  it("garde l'assignation comme règle sous l'étape 3", () => {
-    expect(peutValiderEtape("REFERENT", 2, true)).toBe(true);
-    expect(peutValiderEtape("COORDINATEUR_NATIONAL", 2, false)).toBe(false);
+    for (const role of [
+      "COMMISSION_FORMATION",
+      "COORDINATEUR_NATIONAL",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(estReferentDOffice(role)).toBe(false);
+    }
   });
 });
 
-describe("suitEtapeSansAssignation", () => {
-  it("n'ouvre l'accès direct que sur l'étape 3", () => {
-    expect(suitEtapeSansAssignation("COMMISSION_FORMATION", 3)).toBe(true);
-    expect(suitEtapeSansAssignation("COORDINATEUR_NATIONAL", 3)).toBe(true);
-    expect(suitEtapeSansAssignation("COMMISSION_FORMATION", 2)).toBe(false);
-    expect(suitEtapeSansAssignation("ADMIN", 3)).toBe(false);
+describe("accedeEspaceCommission / accedeEspaceCoordination", () => {
+  it("sépare la commission, qui évalue, du coordinateur, qui valide", () => {
+    expect(accedeEspaceCommission("COMMISSION_FORMATION")).toBe(true);
+    expect(accedeEspaceCommission("COORDINATEUR_NATIONAL")).toBe(false);
+    expect(accedeEspaceCoordination("COORDINATEUR_NATIONAL")).toBe(true);
+    expect(accedeEspaceCoordination("COMMISSION_FORMATION")).toBe(false);
+  });
+
+  it("ouvre les deux espaces à l'admin, et aucun aux autres rôles", () => {
+    expect(accedeEspaceCommission("ADMIN")).toBe(true);
+    expect(accedeEspaceCoordination("ADMIN")).toBe(true);
+
+    for (const role of ["REFERENT", "CHEF", undefined] as const) {
+      expect(accedeEspaceCommission(role)).toBe(false);
+      expect(accedeEspaceCoordination(role)).toBe(false);
+    }
+  });
+});
+
+describe("peutGererRemises", () => {
+  it("réserve les remises d'écussons au Coordinateur et à l'admin", () => {
+    expect(peutGererRemises("COORDINATEUR_NATIONAL")).toBe(true);
+    expect(peutGererRemises("ADMIN")).toBe(true);
+
+    for (const role of [
+      "COMMISSION_FORMATION",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(peutGererRemises(role)).toBe(false);
+    }
+  });
+});
+
+describe("droitsSelonRole (ADR-0001)", () => {
+  it.each(CAS_DROITS_ADR_0001)(
+    "%s",
+    (
+      _libelle,
+      { role, type, estAssigne, peutOuvrir, peutEvaluer, peutValider },
+    ) => {
+      expect(droitsSelonRole({ role, type, estAssigne })).toEqual({
+        peutOuvrir,
+        peutEvaluer,
+        peutValider,
+      });
+    },
+  );
+
+  it("ne donne aucun droit à un utilisateur sans rôle", () => {
+    expect(
+      droitsSelonRole({ role: undefined, type: "ETAPE2", estAssigne: true }),
+    ).toEqual({ peutOuvrir: false, peutEvaluer: false, peutValider: false });
+  });
+});
+
+describe("peutEvaluerEtape3 / peutValiderEtape3", () => {
+  it("fait évaluer l'Étape 3 par la commission et l'admin", () => {
+    expect(peutEvaluerEtape3("COMMISSION_FORMATION")).toBe(true);
+    expect(peutEvaluerEtape3("ADMIN")).toBe(true);
+
+    for (const role of [
+      "COORDINATEUR_NATIONAL",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(peutEvaluerEtape3(role)).toBe(false);
+    }
+  });
+
+  it("fait valider l'Étape 3 par le coordinateur et l'admin", () => {
+    expect(peutValiderEtape3("COORDINATEUR_NATIONAL")).toBe(true);
+    expect(peutValiderEtape3("ADMIN")).toBe(true);
+
+    for (const role of [
+      "COMMISSION_FORMATION",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(peutValiderEtape3(role)).toBe(false);
+    }
+  });
+});
+
+describe("peutTraiterDossierDe", () => {
+  it("ADR-0001 ligne 15 : interdit d'évaluer ou de valider son propre dossier", () => {
+    for (const role of [
+      "CHEF",
+      "REFERENT",
+      "COMMISSION_FORMATION",
+      "COORDINATEUR_NATIONAL",
+    ] as const) {
+      expect(peutTraiterDossierDe(role, "u1", "u1")).toBe(false);
+    }
+  });
+
+  it("ADR-0001 ligne 16 : laisse un admin évaluer et valider son propre dossier, pour essayer l'app de bout en bout", () => {
+    expect(peutTraiterDossierDe("ADMIN", "u1", "u1")).toBe(true);
+  });
+
+  it("autorise de valider le dossier d'un autre", () => {
+    expect(peutTraiterDossierDe("REFERENT", "u1", "u2")).toBe(true);
+  });
+});
+
+describe("messages de refus", () => {
+  it("disent qui évalue et qui valide l'Étape 3", () => {
+    expect(messageRefusEvaluation("ETAPE3")).toContain("commission Formation");
+    expect(messageRefusValidation("ETAPE3")).toContain("Coordinateur National");
+  });
+
+  it("ADR-0001 ligne 45 : renvoient, pour une Étape 2, le même texte qui dit que seul son référent l'évalue et la valide", () => {
+    expect(MESSAGE_PAS_REFERENT_ETAPE_2).toBe(
+      "Vous n'êtes pas référent de cette étape : seul son référent l'évalue et la valide.",
+    );
+    expect(messageRefusEvaluation("ETAPE2")).toBe(MESSAGE_PAS_REFERENT_ETAPE_2);
+    expect(messageRefusValidation("ETAPE2")).toBe(MESSAGE_PAS_REFERENT_ETAPE_2);
+  });
+});
+
+describe("estEtape3", () => {
+  it.each([
+    ["ETAPE3", true],
+    ["ETAPE2", false],
+    ["JALON", false],
+  ] as const)("le type %s : %s", (type, attendu) => {
+    expect(estEtape3(type)).toBe(attendu);
   });
 });
 
 describe("etapeSeGereParAssignation", () => {
-  it("ne concerne que les badges des niveaux 1 et 2", () => {
-    expect(etapeSeGereParAssignation({ type: "BADGE", niveau: 2 })).toBe(true);
-    expect(etapeSeGereParAssignation({ type: "BADGE", niveau: 3 })).toBe(false);
+  it("ne concerne que les étapes 2", () => {
+    expect(etapeSeGereParAssignation({ type: "ETAPE2" })).toBe(true);
+    expect(etapeSeGereParAssignation({ type: "ETAPE3" })).toBe(false);
   });
 
   it("exclut les jalons, validés par la lecture du livret", () => {
-    expect(etapeSeGereParAssignation({ type: "JALON", niveau: 0 })).toBe(false);
-    expect(etapeSeGereParAssignation({ type: "JALON", niveau: 3 })).toBe(false);
+    expect(etapeSeGereParAssignation({ type: "JALON" })).toBe(false);
   });
 });
 
@@ -82,5 +206,23 @@ describe("competenceSoumiseAEvaluation", () => {
   it("fait évaluer les compétences de l'étape 3 par la commission", () => {
     expect(competenceSoumiseAEvaluation(3)).toBe(true);
     expect(competenceSoumiseAEvaluation(2)).toBe(false);
+  });
+});
+
+describe("peutGererAdministration (ADR-0005)", () => {
+  it("ADR-0005 lignes 15, 16, 27, 29, 31 et 33 : laisse l'admin et la commission gérer l'administration", () => {
+    expect(peutGererAdministration("ADMIN")).toBe(true);
+    expect(peutGererAdministration("COMMISSION_FORMATION")).toBe(true);
+  });
+
+  it("ADR-0005 lignes 17, 18, 28, 30, 32 et 34 : refuse le coordinateur, le référent, le chef et l'absence de rôle", () => {
+    for (const role of [
+      "COORDINATEUR_NATIONAL",
+      "REFERENT",
+      "CHEF",
+      undefined,
+    ] as const) {
+      expect(peutGererAdministration(role)).toBe(false);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import type { ContexteParcours } from "@/lib/parcours";
+import type { ContexteParcours, MotifRefus } from "@/lib/parcours";
 
 import { describe, it, expect } from "vitest";
 
@@ -8,9 +8,12 @@ import {
   jalonsImplicites,
   auMoinsUneSpecialiteValidee,
   construireContexteParcours,
-  etapeEstAccessible,
+  accessibilite,
+  MESSAGES_REFUS_ACCES,
   jalonProfilsEstValide,
   estJalonBloquant,
+  estEtapeAObtenir,
+  estProfilExpert,
   NIVEAU_PROFILS,
 } from "@/lib/parcours";
 
@@ -39,7 +42,7 @@ describe("niveauMaxDebloque", () => {
   });
 
   it("ignore les validations qui ne correspondent à aucun jalon", () => {
-    expect(niveauMaxDebloque(jalons, new Set(["badge-x"]))).toBe(0);
+    expect(niveauMaxDebloque(jalons, new Set(["etape-x"]))).toBe(0);
   });
 
   it("débloque tout en l'absence de jalon", () => {
@@ -70,7 +73,7 @@ describe("jalonsImplicites", () => {
     expect(jalonsImplicites([{ id: "e1", niveau: 1 }], jalons)).toEqual(["af"]);
   });
 
-  it("deduit les deux jalons quand un badge de niveau 2 est declare", () => {
+  it("deduit les deux jalons quand une etape 2 est declaree", () => {
     expect(jalonsImplicites([{ id: "2h", niveau: 2 }], jalons)).toEqual([
       "af",
       "e1",
@@ -101,11 +104,11 @@ describe("jalonsImplicites", () => {
 const catalogue = [
   { id: "af", niveau: 0, type: "JALON" },
   { id: "e1", niveau: 1, type: "JALON" },
-  { id: "2h", niveau: 2, type: "BADGE" },
-  { id: "3c", niveau: 3, type: "BADGE" },
+  { id: "2h", niveau: 2, type: "ETAPE2" },
+  { id: "3c", niveau: 3, type: "ETAPE3" },
 ];
 
-const profil = { id: "3c", niveau: 3, type: "BADGE" };
+const profil = { id: "3c", niveau: 3, type: "ETAPE3" };
 
 describe("auMoinsUneSpecialiteValidee", () => {
   it("detecte une specialite de niveau 2 validee", () => {
@@ -122,7 +125,7 @@ describe("auMoinsUneSpecialiteValidee", () => {
 describe("jalonProfilsEstValide", () => {
   const avecJalon = [
     { id: "3", niveau: 3, type: "JALON" },
-    { id: "3c", niveau: 3, type: "BADGE" },
+    { id: "3c", niveau: 3, type: "ETAPE3" },
   ];
 
   it("est vrai quand aucun jalon de niveau 3 n'existe", () => {
@@ -138,7 +141,13 @@ describe("jalonProfilsEstValide", () => {
   });
 });
 
-describe("etapeEstAccessible", () => {
+const ACCESSIBLE = { accessible: true };
+
+function refuse(motif: MotifRefus) {
+  return { accessible: false, motif };
+}
+
+describe("accessibilite", () => {
   const contexte = (surcharge: Partial<ContexteParcours> = {}) => ({
     niveauMax: Number.POSITIVE_INFINITY,
     specialiteValidee: true,
@@ -149,21 +158,23 @@ describe("etapeEstAccessible", () => {
 
   it("verrouille un profil sans specialite validee", () => {
     expect(
-      etapeEstAccessible(profil, contexte({ specialiteValidee: false })),
-    ).toBe(false);
+      accessibilite(profil, contexte({ specialiteValidee: false })),
+    ).toEqual(refuse("specialite-manquante"));
   });
 
   it("ouvre un profil des qu'une specialite est validee", () => {
-    expect(etapeEstAccessible(profil, contexte())).toBe(true);
+    expect(accessibilite(profil, contexte())).toEqual(ACCESSIBLE);
   });
 
   it("n'ouvre pas un profil si le niveau reste bloque par un jalon", () => {
-    expect(etapeEstAccessible(profil, contexte({ niveauMax: 1 }))).toBe(false);
+    expect(accessibilite(profil, contexte({ niveauMax: 1 }))).toEqual(
+      refuse("niveau-bloque"),
+    );
   });
 
   it("laisse toujours visible un profil deja valide", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         profil,
         contexte({
           niveauMax: 0,
@@ -171,40 +182,140 @@ describe("etapeEstAccessible", () => {
           etapesValidees: new Set(["3c"]),
         }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
   });
 
   it("n'impose pas de specialite aux etapes de niveau inferieur", () => {
     expect(
-      etapeEstAccessible(
-        { id: "2h", niveau: 2, type: "BADGE" },
+      accessibilite(
+        { id: "2h", niveau: 2, type: "ETAPE2" },
         contexte({ specialiteValidee: false }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
   });
 
   it("verrouille un profil tant que le livret Servir n'est pas lu", () => {
     expect(
-      etapeEstAccessible(profil, contexte({ jalonProfilsValide: false })),
-    ).toBe(false);
+      accessibilite(profil, contexte({ jalonProfilsValide: false })),
+    ).toEqual(refuse("livret-servir-non-lu"));
   });
 
   it("laisse le jalon Servir accessible avant sa propre validation", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         { id: "3", niveau: 3, type: "JALON" },
         contexte({ jalonProfilsValide: false }),
       ),
-    ).toBe(true);
+    ).toEqual(ACCESSIBLE);
   });
 
   it("verrouille le jalon Servir sans specialite validee", () => {
     expect(
-      etapeEstAccessible(
+      accessibilite(
         { id: "3", niveau: 3, type: "JALON" },
         contexte({ specialiteValidee: false, jalonProfilsValide: false }),
       ),
-    ).toBe(false);
+    ).toEqual(refuse("specialite-manquante"));
+  });
+
+  describe("priorité des motifs quand plusieurs conditions échouent", () => {
+    const toutEchoue = contexte({
+      niveauMax: 1,
+      specialiteValidee: false,
+      jalonProfilsValide: false,
+    });
+
+    it("le niveau d'abord", () => {
+      expect(accessibilite(profil, toutEchoue)).toEqual(
+        refuse("niveau-bloque"),
+      );
+    });
+
+    it("puis la specialite", () => {
+      expect(
+        accessibilite(profil, { ...toutEchoue, niveauMax: Infinity }),
+      ).toEqual(refuse("specialite-manquante"));
+    });
+
+    it("puis le livret Servir", () => {
+      expect(
+        accessibilite(profil, {
+          ...toutEchoue,
+          niveauMax: Infinity,
+          specialiteValidee: true,
+        }),
+      ).toEqual(refuse("livret-servir-non-lu"));
+    });
+  });
+});
+
+describe("accessibilite — profil Expert", () => {
+  const expertCuisine = {
+    id: "3a-2h",
+    niveau: 3,
+    type: "ETAPE3",
+    specialiteId: "2h",
+  };
+  const contexte = (surcharge: Partial<ContexteParcours> = {}) => ({
+    niveauMax: Number.POSITIVE_INFINITY,
+    specialiteValidee: true,
+    jalonProfilsValide: true,
+    etapesValidees: new Set<string>(["2h"]),
+    ...surcharge,
+  });
+
+  it("ouvre l'Expert d'une specialite validee", () => {
+    expect(accessibilite(expertCuisine, contexte())).toEqual(ACCESSIBLE);
+  });
+
+  it("verrouille l'Expert quand seule une autre specialite est validee, et dit que c'est la sienne qui manque", () => {
+    expect(
+      accessibilite(
+        expertCuisine,
+        contexte({ etapesValidees: new Set(["2f"]) }),
+      ),
+    ).toEqual(refuse("specialite-de-l-expert-manquante"));
+  });
+
+  it("verrouille l'Expert tant que le livret Servir n'est pas lu", () => {
+    expect(
+      accessibilite(expertCuisine, contexte({ jalonProfilsValide: false })),
+    ).toEqual(refuse("livret-servir-non-lu"));
+  });
+
+  it("annonce la specialite de l'Expert avant le livret Servir", () => {
+    expect(
+      accessibilite(
+        expertCuisine,
+        contexte({ etapesValidees: new Set(), jalonProfilsValide: false }),
+      ),
+    ).toEqual(refuse("specialite-de-l-expert-manquante"));
+  });
+
+  it("ouvre chaque Expert independamment des autres", () => {
+    const expertNature = { ...expertCuisine, id: "3a-2l", specialiteId: "2l" };
+    const validees = contexte({ etapesValidees: new Set(["2h", "2l"]) });
+
+    expect(accessibilite(expertCuisine, validees)).toEqual(ACCESSIBLE);
+    expect(accessibilite(expertNature, validees)).toEqual(ACCESSIBLE);
+  });
+
+  it("laisse visible un Expert deja valide", () => {
+    expect(
+      accessibilite(
+        expertCuisine,
+        contexte({ etapesValidees: new Set(["3a-2h"]) }),
+      ),
+    ).toEqual(ACCESSIBLE);
+  });
+});
+
+describe("MESSAGES_REFUS_ACCES", () => {
+  it("donne un texte distinct à chaque motif de refus", () => {
+    const textes = Object.values(MESSAGES_REFUS_ACCES);
+
+    expect(new Set(textes).size).toBe(textes.length);
+    expect(textes.every((texte) => texte.length > 0)).toBe(true);
   });
 });
 
@@ -212,7 +323,7 @@ describe("construireContexteParcours", () => {
   const parcours = [
     { id: "af", niveau: 0, type: "JALON" },
     { id: "e1", niveau: 1, type: "JALON" },
-    { id: "b2", niveau: 2, type: "BADGE" },
+    { id: "b2", niveau: 2, type: "ETAPE2" },
     { id: "servir", niveau: 3, type: "JALON" },
   ];
 
@@ -253,9 +364,31 @@ describe("estJalonBloquant", () => {
     expect(estJalonBloquant(jalon(NIVEAU_PROFILS))).toBe(false);
   });
 
-  it("ne bloque pas sur un jalon validé, verrouillé ou un badge", () => {
+  it("ne bloque pas sur un jalon validé, verrouillé ou une étape 2", () => {
     expect(estJalonBloquant(jalon(1, true))).toBe(false);
     expect(estJalonBloquant(jalon(1, false, true))).toBe(false);
-    expect(estJalonBloquant({ ...jalon(1), type: "BADGE" })).toBe(false);
+    expect(estJalonBloquant({ ...jalon(1), type: "ETAPE2" })).toBe(false);
+  });
+});
+
+describe("estProfilExpert", () => {
+  it("reconnait une etape reliee a une specialite", () => {
+    expect(estProfilExpert({ specialiteId: "2h" })).toBe(true);
+  });
+
+  it("ne confond pas les autres etapes avec un Expert", () => {
+    expect(estProfilExpert({ specialiteId: null })).toBe(false);
+    expect(estProfilExpert({})).toBe(false);
+  });
+});
+
+describe("estEtapeAObtenir", () => {
+  it("regroupe les étapes 2 et 3, qu'on obtient en validant des objectifs", () => {
+    expect(estEtapeAObtenir({ type: "ETAPE2" })).toBe(true);
+    expect(estEtapeAObtenir({ type: "ETAPE3" })).toBe(true);
+  });
+
+  it("exclut les jalons, qu'on franchit", () => {
+    expect(estEtapeAObtenir({ type: "JALON" })).toBe(false);
   });
 });

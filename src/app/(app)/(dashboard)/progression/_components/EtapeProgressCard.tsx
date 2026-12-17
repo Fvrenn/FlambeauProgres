@@ -54,7 +54,7 @@ export default function EtapeProgressCard({
         >
           {imageSrc ? (
             <Image
-              alt={`Badge étape ${name}`}
+              alt={`Écusson étape ${name}`}
               className="h-14 w-14 object-contain"
               height={56}
               src={imageSrc}

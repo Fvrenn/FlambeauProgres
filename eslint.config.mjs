@@ -1,6 +1,9 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import { fixupConfigRules, fixupPluginRules } from "@eslint/compat";
 import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import nextPlugin from "@next/eslint-plugin-next";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import unusedImports from "eslint-plugin-unused-imports";
 import _import from "eslint-plugin-import";
 import typescriptEslint from "@typescript-eslint/eslint-plugin";
@@ -21,35 +24,56 @@ const compat = new FlatCompat({
     allConfig: js.configs.all
 });
 
+const MESSAGE_EMAIL = "Seul services/prevenir.service.ts envoie un email : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).";
+const MESSAGE_PRISMA = "Une page ou une action ne parle pas à Prisma : passer par un service de src/services/ (GUIDE-CODE-PROPRE.md §3.4).";
+const MESSAGE_REVALIDATION = "Seul lib/revalidation.ts appelle revalidatePath : appeler revaliderApres(ecriture) (GUIDE-CODE-PROPRE.md §4, ADR-0007).";
+
+const MESSAGE_NOTIFICATION = "Seuls services/prevenir.service.ts et services/notification.service.ts écrivent dans prisma.notification : appeler prevenir(evenement) (GUIDE-CODE-PROPRE.md §3.5 et §4, ADR-0006).";
+const MESSAGE_VALIDATION = "Seul services/chef-etape-statut.service.ts écrit la validation d'un ChefEtapeStatut (statut, origine, valideeAt, valideeParId, valideePar) : appeler enregistrerSiPasDejaValidee pour une validation de l'app, ecrirePlanDeclaration pour la déclaration de la plateforme (GUIDE-CODE-PROPRE.md §4).";
+const MESSAGE_DONNEES_OPAQUES = "L'écriture d'un ChefEtapeStatut hors de services/chef-etape-statut.service.ts s'écrit avec des objets littéraux (l'argument, puis data, create ou update), sans variable ni « ... » : une validation cachée dans une variable ou dans un « ... » échapperait à la règle (GUIDE-CODE-PROPRE.md §4).";
+
+const cle = (motif) => `:matches(Property[key.name=/${motif}/], Property[key.value=/${motif}/])`;
+const APPEL_CHEF_ETAPE_STATUT = "CallExpression[callee.object.property.name='chefEtapeStatut'][callee.property.name=/^(create|createMany|update|updateMany|upsert)$/]";
+const DONNEES_ECRITES = `${APPEL_CHEF_ETAPE_STATUT} > ObjectExpression > ${cle("^(data|create|update)$")}`;
+
+const SANS_ECRITURE_DE_NOTIFICATION = {
+    selector: "CallExpression[callee.object.property.name='notification'][callee.property.name=/^(create|createMany|update|updateMany|upsert|delete|deleteMany)$/]",
+    message: MESSAGE_NOTIFICATION,
+};
+const SANS_VALIDATION_ECRITE_A_LA_MAIN = {
+    selector: `${DONNEES_ECRITES} ${cle("^(statut|origine|valideeAt|valideeParId|valideePar)$")}`,
+    message: MESSAGE_VALIDATION,
+};
+const SANS_DONNEES_OPAQUES = [
+    `${APPEL_CHEF_ETAPE_STATUT}[arguments.0.type!='ObjectExpression']`,
+    `${APPEL_CHEF_ETAPE_STATUT} > ObjectExpression > SpreadElement`,
+    `${DONNEES_ECRITES}:not([value.type='ObjectExpression']):not([value.type='ArrayExpression'])`,
+    `${DONNEES_ECRITES} > ArrayExpression > :not(ObjectExpression)`,
+    `${DONNEES_ECRITES} SpreadElement`,
+].map((selector) => ({ selector, message: MESSAGE_DONNEES_OPAQUES }));
+
+const SANS_ENVOI_D_EMAIL = { name: "@/services/email.service", message: MESSAGE_EMAIL };
+const SANS_PRISMA = { name: "@/lib/prisma", message: MESSAGE_PRISMA };
+const SANS_REVALIDATE_PATH = { name: "next/cache", importNames: ["revalidatePath"], message: MESSAGE_REVALIDATION };
+const SANS_PRISMA_PAR_CHEMIN = { group: ["**/lib/prisma"], message: MESSAGE_PRISMA };
+
 export default defineConfig([globalIgnores([
-    ".now/*",
     "**/*.css",
-    "**/.changeset",
-    "**/dist",
-    "esm/*",
     "public/*",
-    "tests/*",
     "scripts/*",
     "**/*.config.js",
-    "**/.DS_Store",
     "**/node_modules",
-    "**/coverage",
     "**/.next",
-    "**/build",
-    "!**/.commitlintrc.cjs",
-    "!**/.lintstagedrc.cjs",
-    "!**/jest.config.js",
-    "!**/plopfile.js",
-    "!**/react-shim.js",
-    "!**/tsup.config.ts",
 ]), {
-    extends: fixupConfigRules(compat.extends(
-        "plugin:react/recommended",
-        "plugin:prettier/recommended",
-        "plugin:react-hooks/recommended",
-        "plugin:jsx-a11y/recommended",
-        "plugin:@next/next/recommended",
-    )),
+    extends: [
+        ...fixupConfigRules(compat.extends(
+            "plugin:react/recommended",
+            "plugin:prettier/recommended",
+            "plugin:jsx-a11y/recommended",
+        )),
+        reactHooks.configs.flat.recommended,
+        nextPlugin.configs.recommended,
+    ],
 
     plugins: {
         react: fixupPluginRules(react),
@@ -58,6 +82,7 @@ export default defineConfig([globalIgnores([
         "@typescript-eslint": typescriptEslint,
         "jsx-a11y": fixupPluginRules(jsxA11Y),
         prettier: fixupPluginRules(prettier),
+        "@eslint-community/eslint-comments": eslintComments,
     },
 
     languageOptions: {
@@ -86,7 +111,30 @@ export default defineConfig([globalIgnores([
     files: ["**/*.ts", "**/*.tsx"],
 
     rules: {
-        "no-console": ["warn", { allow: ["warn", "error"] }],
+        "no-console": ["error", { allow: ["warn", "error"] }],
+        "no-alert": "error",
+        "@typescript-eslint/no-explicit-any": "error",
+
+        "no-warning-comments": ["error", {
+            terms: ["todo", "fixme", "xxx"],
+            location: "anywhere",
+        }],
+
+        "@eslint-community/eslint-comments/require-description": ["error", {
+            ignore: [],
+        }],
+
+        "@typescript-eslint/ban-ts-comment": ["error", {
+            "ts-expect-error": "allow-with-description",
+            "ts-ignore": true,
+            "ts-nocheck": true,
+            "ts-check": false,
+            minimumDescriptionLength: 10,
+        }],
+
+        "max-lines": ["warn", { max: 250, skipBlankLines: true, skipComments: true }],
+        "max-params": ["warn", 3],
+
         "react/prop-types": "off",
         "react/no-unescaped-entities": "off",
         "react/jsx-uses-react": "off",
@@ -154,5 +202,128 @@ export default defineConfig([globalIgnores([
 
     rules: {
         "no-console": "off",
+    },
+}, {
+    files: ["prisma/seed.ts"],
+
+    rules: {
+        "max-lines": "off",
+    },
+}, {
+    files: ["**/*.tsx"],
+
+    rules: {
+        "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
+    },
+}, {
+    files: [
+        "src/lib/**/*.ts",
+        "src/services/**/*.ts",
+        "src/actions/**/*.ts",
+        "src/app/**/_actions/**/*.ts",
+        "src/app/**/route.ts",
+        "src/components/**/*.ts",
+    ],
+
+    rules: {
+        "max-lines-per-function": ["warn", { max: 30, skipBlankLines: true, skipComments: true }],
+    },
+}, {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: [
+        "src/services/prevenir.service.ts",
+        "src/lib/revalidation.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+    ],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_ENVOI_D_EMAIL, SANS_REVALIDATE_PATH],
+        }],
+    },
+}, {
+    files: ["src/services/prevenir.service.ts"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_REVALIDATE_PATH],
+        }],
+    },
+}, {
+    files: ["src/lib/revalidation.ts"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_ENVOI_D_EMAIL],
+        }],
+    },
+}, {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: [
+        "src/services/prevenir.service.ts",
+        "src/services/notification.service.ts",
+        "src/services/chef-etape-statut.service.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+    ],
+
+    rules: {
+        "no-restricted-syntax": [
+            "error",
+            SANS_ECRITURE_DE_NOTIFICATION,
+            SANS_VALIDATION_ECRITE_A_LA_MAIN,
+            ...SANS_DONNEES_OPAQUES,
+        ],
+    },
+}, {
+    files: [
+        "src/services/prevenir.service.ts",
+        "src/services/notification.service.ts",
+    ],
+
+    rules: {
+        "no-restricted-syntax": [
+            "error",
+            SANS_VALIDATION_ECRITE_A_LA_MAIN,
+            ...SANS_DONNEES_OPAQUES,
+        ],
+    },
+}, {
+    files: ["src/services/chef-etape-statut.service.ts"],
+
+    rules: {
+        "no-restricted-syntax": ["error", SANS_ECRITURE_DE_NOTIFICATION],
+    },
+}, {
+    files: ["src/app/**", "src/actions/**"],
+    ignores: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_PRISMA, SANS_ENVOI_D_EMAIL, SANS_REVALIDATE_PATH],
+            patterns: [SANS_PRISMA_PAR_CHEMIN],
+        }],
+    },
+}, {
+    files: [
+        "src/app/**/*.test.ts",
+        "src/app/**/*.test.tsx",
+        "src/actions/**/*.test.ts",
+        "src/actions/**/*.test.tsx",
+    ],
+
+    rules: {
+        "no-restricted-imports": ["error", {
+            paths: [SANS_PRISMA, SANS_ENVOI_D_EMAIL],
+            patterns: [SANS_PRISMA_PAR_CHEMIN],
+        }],
+    },
+}, {
+    files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+
+    rules: {
+        "max-lines": "off",
+        "max-lines-per-function": "off",
     },
 }]);

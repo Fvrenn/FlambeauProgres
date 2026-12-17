@@ -8,7 +8,14 @@ import Image from "next/image";
 import AssignationModal from "./_components/AssignationModal";
 
 import { Icon } from "@/lib/icons";
-import { Avatar } from "@/components/ui";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
+import {
+  Avatar,
+  Button,
+  EtatVide,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 
 type AssignationsClientPageProps = {
   etapes: AdminEtapeWithReferents[];
@@ -19,24 +26,14 @@ export default function AssignationsClientPage({
   etapes,
   allReferents,
 }: AssignationsClientPageProps) {
-  const [selectedEtape, setSelectedEtape] =
-    React.useState<AdminEtapeWithReferents | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
-
-  const handleManage = (etape: AdminEtapeWithReferents) => {
-    setSelectedEtape(etape);
-    setIsModalOpen(true);
-  };
+  const modale = useOuvertureModal<AdminEtapeWithReferents>();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-extrabold">Assignation des Référents</h1>
-        <p className="text-default-500">
-          Gérez quels référents sont responsables de la validation de chaque
-          spécialité.
-        </p>
-      </div>
+    <PageEnveloppe>
+      <PageEntete
+        description="Gérez quels référents sont responsables de la validation de chaque spécialité."
+        titre="Assignation des Référents"
+      />
 
       <div className="flex items-start gap-3 rounded-[16px] border border-dashboard-border bg-dashboard-panel px-4 py-3 text-sm text-default-600">
         <Icon
@@ -53,11 +50,18 @@ export default function AssignationsClientPage({
         </p>
       </div>
 
+      {etapes.length === 0 && (
+        <EtatVide
+          message="Aucune étape à assigner pour le moment."
+          variante="cadre"
+        />
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {etapes.map((etape) => (
           <div
             key={etape.id}
-            className="flex flex-col rounded-[22px] overflow-hidden bg-[#FAF6EB]"
+            className="flex flex-col rounded-[22px] overflow-hidden bg-dashboard-panel"
           >
             <div className="flex items-center gap-4 px-6 pt-6 pb-4">
               <div className="w-11 h-11 flex items-center justify-center shrink-0">
@@ -95,7 +99,7 @@ export default function AssignationsClientPage({
                   {etape.referents.slice(0, 5).map((r) => (
                     <Avatar
                       key={r.referentId}
-                      className="ring-2 ring-[#FAF6EB]"
+                      className="ring-2 ring-dashboard-panel"
                       name={r.referent.name}
                       size="sm"
                       src={r.referent.image || undefined}
@@ -103,7 +107,7 @@ export default function AssignationsClientPage({
                   ))}
                   {etape.referents.length > 5 && (
                     <div
-                      className="flex items-center justify-center rounded-full bg-dashboard-border text-[11px] font-medium text-foreground ring-2 ring-[#FAF6EB]"
+                      className="flex items-center justify-center rounded-full bg-dashboard-border text-[11px] font-medium text-foreground ring-2 ring-dashboard-panel"
                       style={{ width: 28, height: 28 }}
                     >
                       +{etape.referents.length - 5}
@@ -118,35 +122,27 @@ export default function AssignationsClientPage({
             </div>
 
             <div className="px-6 pb-6">
-              <button
-                className="w-full rounded-[12px] py-2 text-[13px] font-semibold text-white cursor-pointer transition-colors"
-                style={{ backgroundColor: "#2f4a35" }}
-                onClick={() => handleManage(etape)}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.backgroundColor = "#4d634f")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.backgroundColor = "#2f4a35")
-                }
+              <Button
+                fullWidth
+                color="accent"
+                onClick={() => modale.modifier(etape)}
               >
                 Gérer les assignations
-              </button>
+              </Button>
             </div>
           </div>
         ))}
       </div>
 
-      {selectedEtape && (
+      {modale.cible && (
         <AssignationModal
+          key={modale.cle}
           allReferents={allReferents}
-          etape={selectedEtape}
-          isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedEtape(null);
-          }}
+          etape={modale.cible}
+          isOpen={modale.estOuverte}
+          onClose={modale.fermer}
         />
       )}
-    </div>
+    </PageEnveloppe>
   );
 }

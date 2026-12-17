@@ -1,59 +1,54 @@
 "use client";
 
-import type { FormationCard } from "@prisma/client";
+import type { FormationAffichee } from "@/types";
 
-import React from "react";
 import { Image } from "@heroui/react";
-
-import { deleteFormation } from "../_actions/formation.actions";
 
 import FormationModal from "./_components/FormationModal";
 
+import { deleteFormation } from "@/app/(app)/admin/_actions/formation.actions";
+import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import { Icon } from "@/lib/icons";
-import { Button, Card, CardBody, ConfirmPopover } from "@/components/ui";
+import {
+  Button,
+  Card,
+  CardBody,
+  ConfirmPopover,
+  EtatVide,
+  PageEntete,
+  PageEnveloppe,
+} from "@/components/ui";
 
 type FormationsClientPageProps = {
-  formations: FormationCard[];
+  formations: FormationAffichee[];
 };
 
 export default function FormationsClientPage({
   formations,
 }: FormationsClientPageProps) {
-  const [selectedFormation, setSelectedFormation] =
-    React.useState<FormationCard | null>(null);
-  const [isModalOpen, setIsModalOpen] = React.useState(false);
-
-  const handleCreate = () => {
-    setSelectedFormation(null);
-    setIsModalOpen(true);
-  };
-
-  const handleEdit = (formation: FormationCard) => {
-    setSelectedFormation(formation);
-    setIsModalOpen(true);
-  };
+  const modale = useOuvertureModal<FormationAffichee>();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-extrabold">Gestion de la Formation</h1>
-        <div>
+    <PageEnveloppe>
+      <PageEntete
+        action={
           <Button
-            className="!bg-nav-active hover:!bg-nav-hover !text-white cursor-pointer"
-            color="success"
+            color="accent"
             endIcon="solar:add-circle-linear"
-            onClick={handleCreate}
+            onClick={modale.creer}
           >
             Nouvelle formation
           </Button>
-        </div>
-      </div>
+        }
+        titre="Gestion de la Formation"
+      />
 
       {formations.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-10 text-default-400 border border-dashed border-dashboard-border rounded-large">
-          <Icon className="text-3xl" icon="solar:gallery-add-linear" />
-          <p className="text-sm">Aucune carte de formation pour le moment.</p>
-        </div>
+        <EtatVide
+          icone="solar:gallery-add-linear"
+          message="Aucune carte de formation pour le moment."
+          variante="cadre"
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {formations.map((formation) => (
@@ -109,7 +104,7 @@ export default function FormationsClientPage({
                     color="default"
                     size="sm"
                     variant="solid"
-                    onClick={() => handleEdit(formation)}
+                    onClick={() => modale.modifier(formation)}
                   >
                     Modifier
                   </Button>
@@ -136,10 +131,11 @@ export default function FormationsClientPage({
       )}
 
       <FormationModal
-        formation={selectedFormation}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        key={modale.cle}
+        formation={modale.cible}
+        isOpen={modale.estOuverte}
+        onClose={modale.fermer}
       />
-    </div>
+    </PageEnveloppe>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import type { ResultatAction } from "@/types";
 
-type ResultatAction = { success: boolean; error?: string };
+import { useState, useTransition } from "react";
 
 export function useSoumissionModal(onSucces: () => void) {
   const [isPending, startTransition] = useTransition();
@@ -11,7 +11,10 @@ export function useSoumissionModal(onSucces: () => void) {
   const soumettre = (action: () => Promise<ResultatAction>) => {
     setErreur(null);
     startTransition(async () => {
-      const result = await action();
+      const result = await action().catch(() => ({
+        success: false,
+        error: "Enregistrement impossible, vérifie ta connexion.",
+      }));
 
       if (!result.success) {
         setErreur(result.error ?? "Une erreur est survenue");

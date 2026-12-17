@@ -1,8 +1,11 @@
-import type { ObjectifInput } from "@/services/objectif.service";
+import "server-only";
+
+import type { ObjectifInput } from "@/lib/schemas-admin";
 
 import { prisma } from "@/lib/prisma";
+import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
 
-export type EtapeInfoInput = {
+type EtapeInfoInput = {
   number: string;
   name: string;
   description: string;
@@ -13,7 +16,7 @@ export type EtapeInfoInput = {
 export class EtapeAdminService {
   static async list() {
     return prisma.etape.findMany({
-      where: { type: "BADGE" },
+      where: FILTRE_ETAPES_A_OBTENIR,
       include: { _count: { select: { objectifs: true } } },
       orderBy: { ordre: "asc" },
     });

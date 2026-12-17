@@ -1,28 +1,21 @@
 "use client";
 
-import React from "react";
 import { Select, SelectItem, Textarea, Switch } from "@heroui/react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { TypeObjectif, type Objectif } from "@prisma/client";
 
+import { OBJECTIF_VIDE } from "./etape-formulaire";
+
 import {
   createObjectif,
   updateObjectif,
-} from "../../_actions/objectif.actions";
-
+} from "@/app/(app)/admin/_actions/objectif.actions";
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { Input } from "@/components/ui";
-
-const objectifSchema = z.object({
-  code: z.string().min(1, "Le code est requis"),
-  description: z.string().min(1, "La description est requise"),
-  type: z.nativeEnum(TypeObjectif),
-  fichiersRequis: z.boolean(),
-  texteRequis: z.boolean(),
-});
+import { objectifSchema } from "@/lib/schemas-admin";
 
 type ObjectifFormData = z.infer<typeof objectifSchema>;
 
@@ -39,53 +32,36 @@ export default function ObjectifModal({
   objectif,
   etapeId,
 }: ObjectifModalProps) {
-  const { isPending, erreur, setErreur, soumettre } =
-    useSoumissionModal(onClose);
+  const { isPending, erreur, soumettre } = useSoumissionModal(onClose);
 
   const {
     register,
     handleSubmit,
     setValue,
-    watch,
-    reset,
+    control,
     formState: { errors },
   } = useForm<ObjectifFormData>({
     resolver: zodResolver(objectifSchema),
-    defaultValues: {
-      code: "",
-      description: "",
-      type: TypeObjectif.COMPETENCE,
-      fichiersRequis: false,
-      texteRequis: true,
-    },
+    defaultValues: objectif
+      ? {
+          code: objectif.code,
+          description: objectif.description,
+          type: objectif.type,
+          fichiersRequis: objectif.fichiersRequis,
+          texteRequis: objectif.texteRequis,
+        }
+      : OBJECTIF_VIDE,
   });
 
-  React.useEffect(() => {
-    if (isOpen) {
-      setErreur(null);
-
-      if (objectif) {
-        setValue("code", objectif.code);
-        setValue("description", objectif.description);
-        setValue("type", objectif.type);
-        setValue("fichiersRequis", objectif.fichiersRequis);
-        setValue("texteRequis", objectif.texteRequis);
-      } else {
-        reset({
-          code: "",
-          description: "",
-          type: TypeObjectif.COMPETENCE,
-          fichiersRequis: false,
-          texteRequis: true,
-        });
-      }
-    }
-  }, [isOpen, objectif, setValue, reset, setErreur]);
+  const [type, fichiersRequis, texteRequis] = useWatch({
+    control,
+    name: ["type", "fichiersRequis", "texteRequis"],
+  });
 
   const onSubmit = (data: ObjectifFormData) => {
     soumettre(() =>
       objectif
-        ? updateObjectif(objectif.id, etapeId, data)
+        ? updateObjectif(objectif.id, data)
         : createObjectif(etapeId, data),
     );
   };
@@ -113,7 +89,7 @@ export default function ObjectifModal({
           className="w-2/3"
           label="Type"
           placeholder="Choisir un type"
-          selectedKeys={[watch("type")]}
+          selectedKeys={[type]}
           onChange={(e) => setValue("type", e.target.value as TypeObjectif)}
         >
           <SelectItem key={TypeObjectif.COMPETENCE}>Compétence</SelectItem>
@@ -131,10 +107,12 @@ export default function ObjectifModal({
 
       <div className="flex items-center justify-between py-2">
         <span className="text-small text-default-500">
-          Fichiers requis pour valider ?
+          Preuve obligatoire pour une réalisation
         </span>
         <Switch
-          isSelected={watch("fichiersRequis")}
+          aria-label="Preuve obligatoire pour une réalisation"
+          isDisabled={type !== TypeObjectif.REALISATION}
+          isSelected={fichiersRequis}
           onValueChange={(val) => setValue("fichiersRequis", val)}
         />
       </div>
@@ -144,7 +122,8 @@ export default function ObjectifModal({
           Texte obligatoire pour valider ?
         </span>
         <Switch
-          isSelected={watch("texteRequis")}
+          aria-label="Texte obligatoire"
+          isSelected={texteRequis}
           onValueChange={(val) => setValue("texteRequis", val)}
         />
       </div>

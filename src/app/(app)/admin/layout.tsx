@@ -1,30 +1,14 @@
 import React from "react";
-import { redirect } from "next/navigation";
 
-import AppClientLayout from "../AppClientLayout";
-
-import { getUser } from "@/lib/auth-server";
-import { estAdmin } from "@/lib/roles";
-import { adminSidebarItems, appShellClassNames } from "@/config/navigation";
+import { exigerRole } from "@/lib/auth-guards";
+import { ROLES_ADMIN } from "@/lib/roles";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getUser();
+  await exigerRole(...ROLES_ADMIN);
 
-  if (!user || !("role" in user) || !estAdmin(user.role)) {
-    redirect("/");
-  }
-
-  return (
-    <AppClientLayout
-      {...appShellClassNames}
-      sidebarItems={adminSidebarItems}
-      user={user}
-    >
-      {children}
-    </AppClientLayout>
-  );
+  return <>{children}</>;
 }

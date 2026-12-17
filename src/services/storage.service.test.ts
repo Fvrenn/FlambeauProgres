@@ -37,6 +37,30 @@ describe("StorageService.resolvePath", () => {
   });
 });
 
+describe("StorageService.uploadFile", () => {
+  it("écrit le fichier dans le dossier assaini et renvoie son chemin relatif", async () => {
+    const png = new File(["png"], "Icône 1.png", { type: "image/png" });
+
+    const { storedPath, fileName } = await StorageService.uploadFile(
+      png,
+      "../Icones",
+      REGLES_ICONE_ETAPE,
+    );
+
+    expect(storedPath).toBe(`icones/${fileName}`);
+    expect(fileName).toMatch(/^ic-ne-1-\d+-\d+\.png$/);
+    expect((await StorageService.read(storedPath)).toString()).toBe("png");
+  });
+
+  it("n'écrit rien quand le fichier est refusé", async () => {
+    const svg = new File(["<svg/>"], "icone.svg", { type: "image/svg+xml" });
+
+    await expect(
+      StorageService.uploadFile(svg, "icones", REGLES_ICONE_ETAPE),
+    ).rejects.toThrow("Type de fichier non autorisé");
+  });
+});
+
 describe("StorageService.validate", () => {
   it("refuse un type de fichier non autorisé", () => {
     const svg = new File(["<svg/>"], "icone.svg", { type: "image/svg+xml" });

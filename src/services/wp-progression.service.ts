@@ -1,11 +1,10 @@
-import type { OrigineValidation } from "@prisma/client";
+import "server-only";
+
 import type { WpTaxonomyEntry } from "@/lib/wordpress-profile";
 
-import { jalonsImplicites } from "@/lib/parcours";
 import { prisma } from "@/lib/prisma";
-import { fetchWpProgression } from "@/lib/wordpress-auth";
-import { estEntreeSelectionnable } from "@/lib/wordpress-profile";
 import {
+  planifierEtapesDeclarees,
   resoudreProgressionWp,
   valeursWpPourEtapes,
 } from "@/lib/wordpress-progression";
@@ -13,6 +12,7 @@ import {
   ecritureProgressionActive,
   pousserProgressionVersWp,
 } from "@/lib/wordpress-progression-client";
+import { ecrirePlanDeclaration } from "@/services/chef-etape-statut.service";
 
 const INTERVALLE_SYNC_MS = 5 * 60 * 1000;
 
@@ -23,21 +23,18 @@ type ResultatSyncProgression = {
   nonReconnues: WpTaxonomyEntry[];
 };
 
-export type EtapeProgressionPlateforme = {
-  id: string;
-  number: string;
-  name: string;
-  image_src: string | null;
-  couleur: string | null;
-  niveau: number;
-  wpValue: string | null;
-  declaree: boolean;
-  origine: OrigineValidation | null;
+type ValidationsAEnvoyer = {
+  chefId: string;
+  entries: WpTaxonomyEntry[];
+  etapeIdsSurPlateforme: string[];
+  etapes: { id: string; name: string; wpValue: string | null }[];
 };
 
-export type EtatProgressionPlateforme = {
-  etapes: EtapeProgressionPlateforme[];
-  ecritureActive: boolean;
+type DemandeSynchronisation = {
+  chefId: string;
+  entries: WpTaxonomyEntry[];
+  dernierSync: Date | null;
+  maintenant?: Date;
 };
 
 export class WpProgressionService {
@@ -53,153 +50,70 @@ export class WpProgressionService {
       prisma.etape.findMany({ select: { id: true, niveau: true, type: true } }),
     ]);
 
-    const parId = new Map(etapes.map((etape) => [etape.id, etape]));
-    const declareesAvecNiveau = etapeIds
-      .map((id) => parId.get(id))
-      .filter((etape) => etape !== undefined)
-      .map((etape) => ({ id: etape.id, niveau: etape.niveau }));
-    const jalons = etapes
-      .filter((etape) => etape.type === "JALON")
-      .map((etape) => ({ id: etape.id, niveau: etape.niveau }));
+    const plan = planifierEtapesDeclarees({ etapeIds, statuts, etapes });
+    const compteurs = {
+      importees: plan.etapesACreer.length + plan.statutsAPromouvoir.length,
+      retirees: plan.statutsARetirer.length,
+    };
 
-    etapeIds = [...etapeIds, ...jalonsImplicites(declareesAvecNiveau, jalons)];
-
-    const declarees = new Set(etapeIds);
-    const existantsParEtape = new Map(
-      statuts.map((statut) => [statut.etapeId, statut]),
-    );
-
-    const aCreer = etapeIds.filter(
-      (etapeId) => !existantsParEtape.has(etapeId),
-    );
-    const aPromouvoir = statuts.filter(
-      (statut) => declarees.has(statut.etapeId) && statut.statut !== "VALIDE",
-    );
-    const aRetirer = statuts.filter(
-      (statut) =>
-        statut.origine === "PLATEFORME" && !declarees.has(statut.etapeId),
-    );
-
-    if (
-      aCreer.length === 0 &&
-      aPromouvoir.length === 0 &&
-      aRetirer.length === 0
-    ) {
-      return { importees: 0, retirees: 0 };
+    if (compteurs.importees + compteurs.retirees > 0) {
+      await ecrirePlanDeclaration(chefId, plan);
     }
 
-    const maintenant = new Date();
-
-    await prisma.$transaction([
-      ...(aCreer.length > 0
-        ? [
-            prisma.chefEtapeStatut.createMany({
-              data: aCreer.map((etapeId) => ({
-                chefId,
-                etapeId,
-                statut: "VALIDE" as const,
-                origine: "PLATEFORME" as const,
-                valideeAt: maintenant,
-              })),
-              skipDuplicates: true,
-            }),
-          ]
-        : []),
-      ...aPromouvoir.map((statut) =>
-        prisma.chefEtapeStatut.update({
-          where: { id: statut.id },
-          data: {
-            statut: "VALIDE",
-            origine: "PLATEFORME",
-            valideeAt: maintenant,
-          },
-        }),
-      ),
-      ...(aRetirer.length > 0
-        ? [
-            prisma.chefEtapeStatut.deleteMany({
-              where: { id: { in: aRetirer.map((statut) => statut.id) } },
-            }),
-          ]
-        : []),
-    ]);
-
-    return {
-      importees: aCreer.length + aPromouvoir.length,
-      retirees: aRetirer.length,
-    };
+    return compteurs;
   }
 
   static async synchroniser(
     chefId: string,
     entries: WpTaxonomyEntry[],
   ): Promise<ResultatSyncProgression> {
-    const etapes = await prisma.etape.findMany({
-      select: { id: true, name: true, wpValue: true },
-    });
+    const [etapes, declareesHorsPlateforme] = await Promise.all([
+      prisma.etape.findMany({
+        select: { id: true, name: true, wpValue: true },
+      }),
+      lireDeclareesHorsPlateforme(chefId),
+    ]);
 
     const { etapeIds, nonReconnues } = resoudreProgressionWp(entries, etapes);
-    const compteurs = await this.appliquerEtapesDeclarees(chefId, etapeIds);
-    const envoyees = await this.envoyerValidationsManquantes(
+    const compteurs = await this.appliquerEtapesDeclarees(chefId, [
+      ...etapeIds,
+      ...declareesHorsPlateforme,
+    ]);
+    const envoyees = await this.envoyerValidationsManquantes({
       chefId,
       entries,
-      etapeIds,
+      etapeIdsSurPlateforme: etapeIds,
       etapes,
-    );
+    });
 
     return { ...compteurs, envoyees, nonReconnues };
   }
 
-  static async envoyerValidationsManquantes(
-    chefId: string,
-    entries: WpTaxonomyEntry[],
-    etapeIdsSurPlateforme: string[],
-    etapes: { id: string; name: string; wpValue: string | null }[],
-  ): Promise<number> {
+  static async envoyerValidationsManquantes({
+    chefId,
+    entries,
+    etapeIdsSurPlateforme,
+    etapes,
+  }: ValidationsAEnvoyer): Promise<number> {
     if (!ecritureProgressionActive()) {
       return 0;
     }
 
-    const validees = await prisma.chefEtapeStatut.findMany({
-      where: { chefId, statut: "VALIDE", origine: "APP" },
-      select: { etapeId: true },
-    });
-
-    const surPlateforme = new Set(etapeIdsSurPlateforme);
-    const { valeurs } = valeursWpPourEtapes(
-      validees
-        .map((statut) => statut.etapeId)
-        .filter((etapeId) => !surPlateforme.has(etapeId)),
+    const valeurs = await lireValeursManquantes(
+      chefId,
+      etapeIdsSurPlateforme,
       etapes,
     );
 
-    if (valeurs.length === 0) {
-      return 0;
-    }
-
-    const envoi = await pousserProgressionVersWp([
-      ...new Set([...entries.map((entry) => entry.value), ...valeurs]),
-    ]);
-
-    if (!envoi.success) {
-      console.warn(
-        "Progression non envoyée à la plateforme:",
-        envoi.error,
-        valeurs,
-      );
-
-      return 0;
-    }
-
-    return valeurs.length;
+    return valeurs.length === 0 ? 0 : envoyerValeurs(entries, valeurs);
   }
 
-  static async synchroniserSiNecessaire(
-    chefId: string,
-    entries: WpTaxonomyEntry[],
-    dernierSync: Date | null,
-    maintenant: Date = new Date(),
-  ): Promise<ResultatSyncProgression | null> {
+  static async synchroniserSiNecessaire({
+    chefId,
+    entries,
+    dernierSync,
+    maintenant = new Date(),
+  }: DemandeSynchronisation): Promise<ResultatSyncProgression | null> {
     if (
       dernierSync &&
       maintenant.getTime() - dernierSync.getTime() < INTERVALLE_SYNC_MS
@@ -214,13 +128,7 @@ export class WpProgressionService {
         where: { id: chefId },
         data: { wpProgressionSyncAt: maintenant },
       });
-
-      if (resultat.nonReconnues.length > 0) {
-        console.warn(
-          "Progression plateforme non reconnue:",
-          resultat.nonReconnues.map((entry) => `${entry.value} ${entry.label}`),
-        );
-      }
+      journaliserNonReconnues(resultat.nonReconnues);
 
       return resultat;
     } catch (error) {
@@ -229,97 +137,69 @@ export class WpProgressionService {
       return null;
     }
   }
+}
 
-  static async getEtat(chefId: string): Promise<EtatProgressionPlateforme> {
-    const [etapes, statuts] = await Promise.all([
-      prisma.etape.findMany({
-        orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
-        select: {
-          id: true,
-          number: true,
-          name: true,
-          image_src: true,
-          couleur: true,
-          niveau: true,
-          wpValue: true,
-        },
-      }),
-      prisma.chefEtapeStatut.findMany({
-        where: { chefId, statut: "VALIDE" },
-        select: { etapeId: true, origine: true },
-      }),
-    ]);
+async function lireDeclareesHorsPlateforme(chefId: string): Promise<string[]> {
+  const statuts = await prisma.chefEtapeStatut.findMany({
+    where: {
+      chefId,
+      statut: "VALIDE",
+      origine: "PLATEFORME",
+      etape: { wpValue: null, type: { not: "JALON" } },
+    },
+    select: { etapeId: true },
+  });
 
-    const originesParEtape = new Map(
-      statuts.map((statut) => [statut.etapeId, statut.origine]),
+  return statuts.map((statut) => statut.etapeId);
+}
+
+async function lireValeursManquantes(
+  chefId: string,
+  etapeIdsSurPlateforme: string[],
+  etapes: ValidationsAEnvoyer["etapes"],
+): Promise<string[]> {
+  const validees = await prisma.chefEtapeStatut.findMany({
+    where: { chefId, statut: "VALIDE", origine: "APP" },
+    select: { etapeId: true },
+  });
+
+  const surPlateforme = new Set(etapeIdsSurPlateforme);
+  const { valeurs } = valeursWpPourEtapes(
+    validees
+      .map((statut) => statut.etapeId)
+      .filter((etapeId) => !surPlateforme.has(etapeId)),
+    etapes,
+  );
+
+  return valeurs;
+}
+
+async function envoyerValeurs(
+  entries: WpTaxonomyEntry[],
+  valeurs: string[],
+): Promise<number> {
+  const envoi = await pousserProgressionVersWp([
+    ...new Set([...entries.map((entry) => entry.value), ...valeurs]),
+  ]);
+
+  if (!envoi.success) {
+    console.warn(
+      "Progression non envoyée à la plateforme:",
+      envoi.error,
+      valeurs,
     );
 
-    return {
-      etapes: etapes.map((etape) => ({
-        ...etape,
-        declaree: originesParEtape.has(etape.id),
-        origine: originesParEtape.get(etape.id) ?? null,
-      })),
-      ecritureActive: ecritureProgressionActive(),
-    };
+    return 0;
   }
 
-  static async declarerSurPlateforme(
-    chefId: string,
-    etapeIds: string[],
-  ): Promise<{ success: boolean; error?: string }> {
-    const [etapes, validees, entreesActuelles] = await Promise.all([
-      prisma.etape.findMany({
-        select: { id: true, name: true, wpValue: true },
-      }),
-      prisma.chefEtapeStatut.findMany({
-        where: { chefId, statut: "VALIDE", origine: "APP" },
-        select: { etapeId: true },
-      }),
-      fetchWpProgression(),
-    ]);
+  return valeurs.length;
+}
 
-    if (!entreesActuelles) {
-      return {
-        success: false,
-        error: "Impossible de lire la progression actuelle sur la plateforme.",
-      };
-    }
-
-    const cibles = Array.from(
-      new Set([...etapeIds, ...validees.map((statut) => statut.etapeId)]),
+function journaliserNonReconnues(nonReconnues: WpTaxonomyEntry[]): void {
+  if (nonReconnues.length > 0) {
+    console.warn(
+      "Progression plateforme non reconnue:",
+      nonReconnues.map((entry) => `${entry.value} ${entry.label}`),
     );
-
-    const { valeurs, sansCorrespondance } = valeursWpPourEtapes(cibles, etapes);
-
-    if (sansCorrespondance.length > 0) {
-      console.warn(
-        "Étapes sans équivalent sur la plateforme, non transmises:",
-        sansCorrespondance,
-      );
-    }
-
-    const { nonReconnues } = resoudreProgressionWp(
-      entreesActuelles.filter(estEntreeSelectionnable),
-      etapes,
-    );
-    const conservees = nonReconnues.map((entry) => entry.value);
-
-    const envoi = await pousserProgressionVersWp([
-      ...new Set([...conservees, ...valeurs]),
-    ]);
-
-    if (!envoi.success) {
-      return envoi;
-    }
-
-    await this.appliquerEtapesDeclarees(chefId, cibles);
-
-    await prisma.user.update({
-      where: { id: chefId },
-      data: { wpProgressionSyncAt: new Date() },
-    });
-
-    return { success: true };
   }
 }

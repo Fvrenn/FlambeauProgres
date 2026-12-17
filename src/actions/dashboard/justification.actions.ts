@@ -1,16 +1,16 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
-import { getUser } from "@/lib/auth-server";
-import { JustificationService } from "@/services/justification.service";
+import { ouvrirSession } from "@/lib/auth-server";
+import { revaliderApres } from "@/lib/revalidation";
+import { annulerSoumission } from "@/services/annulation-justification.service";
 
 const justificationIdSchema = z.string().min(1);
 
 export async function annulerJustification(justificationId: string) {
   try {
-    const user = await getUser();
+    const user = await ouvrirSession();
 
     if (!user) {
       return { success: false, error: "Non authentifié" };
@@ -22,7 +22,7 @@ export async function annulerJustification(justificationId: string) {
       return { success: false, error: "Données invalides" };
     }
 
-    const result = await JustificationService.annuler({
+    const result = await annulerSoumission({
       chefId: user.id,
       justificationId: parsed.data,
     });
@@ -31,7 +31,7 @@ export async function annulerJustification(justificationId: string) {
       return result;
     }
 
-    revalidatePath("/");
+    revaliderApres("justification-annulee");
 
     return { success: true };
   } catch (error) {

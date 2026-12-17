@@ -1,6 +1,6 @@
-import type { UserRole } from "@prisma/client";
+import type { TypeEtape, UserRole } from "@prisma/client";
 
-export const NIVEAU_ETAPE_3 = 3;
+const NIVEAU_ETAPE_3 = 3;
 
 export const ROLES_ADMIN: UserRole[] = [
   "ADMIN",
@@ -8,7 +8,33 @@ export const ROLES_ADMIN: UserRole[] = [
   "COORDINATEUR_NATIONAL",
 ];
 
-export const ROLES_REFERENT: UserRole[] = ["REFERENT", ...ROLES_ADMIN];
+export const ROLES_ENCADRANT: UserRole[] = ["REFERENT", ...ROLES_ADMIN];
+
+export const ROLES_ESPACE_COMMISSION: UserRole[] = [
+  "COMMISSION_FORMATION",
+  "ADMIN",
+];
+
+export const ROLES_ESPACE_COORDINATION: UserRole[] = [
+  "COORDINATEUR_NATIONAL",
+  "ADMIN",
+];
+
+export const ROLES_GESTION_REMISES: UserRole[] = [
+  "COORDINATEUR_NATIONAL",
+  "ADMIN",
+];
+
+export const ROLES_GESTION_ADMIN: UserRole[] = [
+  "ADMIN",
+  "COMMISSION_FORMATION",
+];
+
+export const MESSAGE_REFUS_ASSIGNATION =
+  "Seuls un administrateur et la commission Formation assignent des référents";
+
+export const MESSAGE_PAS_REFERENT_ETAPE_2 =
+  "Vous n'êtes pas référent de cette étape : seul son référent l'évalue et la valide.";
 
 export const roleColorMap: Record<
   UserRole,
@@ -29,76 +55,137 @@ export const roleLabelMap: Record<UserRole, string> = {
   COORDINATEUR_NATIONAL: "Coordinateur National",
 };
 
+export type TypeEtapeAObtenir = Exclude<TypeEtape, "JALON">;
+
+export type DroitsSurEtape = {
+  peutOuvrir: boolean;
+  peutEvaluer: boolean;
+  peutValider: boolean;
+};
+
+export const AUCUN_DROIT: DroitsSurEtape = {
+  peutOuvrir: false,
+  peutEvaluer: false,
+  peutValider: false,
+};
+
 export function estAdmin(role: UserRole | null | undefined): boolean {
   return Boolean(role && ROLES_ADMIN.includes(role));
 }
 
-export function estReferent(role: UserRole | null | undefined): boolean {
-  return Boolean(role && ROLES_REFERENT.includes(role));
+export function estEncadrant(role: UserRole | null | undefined): boolean {
+  return Boolean(role && ROLES_ENCADRANT.includes(role));
+}
+
+export function accedeEspaceCommission(
+  role: UserRole | null | undefined,
+): boolean {
+  return Boolean(role && ROLES_ESPACE_COMMISSION.includes(role));
+}
+
+export function accedeEspaceCoordination(
+  role: UserRole | null | undefined,
+): boolean {
+  return Boolean(role && ROLES_ESPACE_COORDINATION.includes(role));
 }
 
 export function estNiveauEtape3(niveau: number): boolean {
   return niveau >= NIVEAU_ETAPE_3;
 }
 
-export function suitEtapeSansAssignation(
-  role: UserRole | null | undefined,
-  niveau: number,
-): boolean {
-  return (
-    estNiveauEtape3(niveau) &&
-    (role === "COMMISSION_FORMATION" || role === "COORDINATEUR_NATIONAL")
-  );
+export function estReferentDOffice(role: UserRole | null | undefined): boolean {
+  return role === "ADMIN";
 }
 
-export function peutEvaluerEtape(
+export function peutGererAdministration(
   role: UserRole | null | undefined,
-  niveau: number,
-  estAssigne: boolean,
 ): boolean {
-  if (estNiveauEtape3(niveau)) {
-    return role === "COMMISSION_FORMATION";
+  return Boolean(role && ROLES_GESTION_ADMIN.includes(role));
+}
+
+export function peutGererRemises(role: UserRole | null | undefined): boolean {
+  return Boolean(role && ROLES_GESTION_REMISES.includes(role));
+}
+
+export function droitsSelonRole(input: {
+  role: UserRole | null | undefined;
+  type: TypeEtape;
+  estAssigne: boolean;
+}): DroitsSurEtape {
+  const { role, type, estAssigne } = input;
+
+  switch (type) {
+    case "ETAPE2": {
+      const estReferentDeLEtape =
+        estEncadrant(role) && (estReferentDOffice(role) || estAssigne);
+
+      return {
+        peutOuvrir: estReferentDeLEtape || peutConsulterTousLesDossiers(role),
+        peutEvaluer: estReferentDeLEtape,
+        peutValider: estReferentDeLEtape,
+      };
+    }
+    case "ETAPE3":
+      return {
+        peutOuvrir: peutConsulterTousLesDossiers(role),
+        peutEvaluer: accedeEspaceCommission(role),
+        peutValider: accedeEspaceCoordination(role),
+      };
+    case "JALON":
+      return AUCUN_DROIT;
   }
-
-  return estReferent(role) && estAssigne;
 }
 
-export function peutValiderEtape(
+function peutConsulterTousLesDossiers(
   role: UserRole | null | undefined,
-  niveau: number,
-  estAssigne: boolean,
 ): boolean {
-  if (estNiveauEtape3(niveau)) {
-    return role === "COORDINATEUR_NATIONAL";
-  }
-
-  return estReferent(role) && estAssigne;
+  return accedeEspaceCommission(role) || accedeEspaceCoordination(role);
 }
 
-export const FILTRE_ETAPES_PAR_ASSIGNATION = {
-  type: "BADGE",
-  niveau: { lt: NIVEAU_ETAPE_3 },
-} as const;
+export function peutEvaluerEtape3(role: UserRole | null | undefined): boolean {
+  return droitsSelonRole({ role, type: "ETAPE3", estAssigne: false })
+    .peutEvaluer;
+}
 
-export function etapeSeGereParAssignation(etape: {
-  type: string;
-  niveau: number;
-}): boolean {
-  return etape.type === "BADGE" && !estNiveauEtape3(etape.niveau);
+export function peutValiderEtape3(role: UserRole | null | undefined): boolean {
+  return droitsSelonRole({ role, type: "ETAPE3", estAssigne: false })
+    .peutValider;
+}
+
+function peutTraiterSonPropreDossier(
+  role: UserRole | null | undefined,
+): boolean {
+  return role === "ADMIN";
+}
+
+export function peutTraiterDossierDe(
+  role: UserRole | null | undefined,
+  valideurId: string,
+  chefId: string,
+): boolean {
+  return valideurId !== chefId || peutTraiterSonPropreDossier(role);
+}
+
+export function estEtape3(type: TypeEtape): boolean {
+  return type === "ETAPE3";
+}
+
+export function etapeSeGereParAssignation(etape: { type: TypeEtape }): boolean {
+  return etape.type === "ETAPE2";
 }
 
 export function competenceSoumiseAEvaluation(niveau: number): boolean {
   return estNiveauEtape3(niveau);
 }
 
-export function messageRefusEvaluation(niveau: number): string {
-  return estNiveauEtape3(niveau)
-    ? "Seule la commission Formation évalue les compétences et réalisations de l'étape 3"
-    : "Vous n'êtes pas référent de cette étape";
+export function messageRefusEvaluation(type: TypeEtape): string {
+  return estEtape3(type)
+    ? "Seuls la commission Formation et un administrateur évaluent les compétences et réalisations de l'étape 3"
+    : MESSAGE_PAS_REFERENT_ETAPE_2;
 }
 
-export function messageRefusValidation(niveau: number): string {
-  return estNiveauEtape3(niveau)
-    ? "Seul le Coordinateur National valide l'étape 3"
-    : "Vous n'êtes pas référent de cette étape";
+export function messageRefusValidation(type: TypeEtape): string {
+  return estEtape3(type)
+    ? "Seuls le Coordinateur National et un administrateur valident l'étape 3"
+    : MESSAGE_PAS_REFERENT_ETAPE_2;
 }

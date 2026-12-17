@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation";
 
-import RevisionClient from "./RevisionClient";
-
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
-import { exigerRole, suitEtape } from "@/lib/auth-guards";
-import { ROLES_REFERENT } from "@/lib/roles";
+import RevisionClient from "@/components/application/referent/RevisionClient";
+import { validerEtape2 } from "@/actions/etape/etape.actions";
+import { exigerRole } from "@/lib/auth-guards";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 import { ReferentService } from "@/services/referent.service";
 
 type RevisionPageProps = {
@@ -17,7 +16,7 @@ type RevisionPageProps = {
 export default async function RevisionPage({
   searchParams,
 }: RevisionPageProps) {
-  const user = await exigerRole(...ROLES_REFERENT);
+  const user = await exigerRole(...ROLES_ENCADRANT);
   const params = await searchParams;
   const { chefId, etapeId } = params;
 
@@ -25,30 +24,30 @@ export default async function RevisionPage({
     redirect("/referent/dashboard");
   }
 
-  if (!(await suitEtape(user.id, user.role, etapeId))) {
-    redirect("/referent/dashboard");
-  }
+  const dossier = await ReferentService.chargerDossier({
+    acteur: user,
+    chefId,
+    etapeId,
+    type: "ETAPE2",
+  });
 
-  const revision = await ReferentService.getRevision(chefId, etapeId, user);
-
-  if (!revision) {
+  if (!dossier.success) {
     redirect("/referent/dashboard");
   }
 
   const { chef, etape, objectifs, estComplet, peutValider, refusValidation } =
-    revision;
+    dossier.data;
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <RevisionClient
-        chef={chef}
-        estComplet={estComplet}
-        etape={etape}
-        objectifs={objectifs}
-        peutValider={peutValider}
-        refusValidation={refusValidation}
-      />
-    </>
+    <RevisionClient
+      chef={chef}
+      espace="referent"
+      estComplet={estComplet}
+      etape={etape}
+      objectifs={objectifs}
+      peutValider={peutValider}
+      refusValidation={refusValidation}
+      validerEtape={validerEtape2}
+    />
   );
 }

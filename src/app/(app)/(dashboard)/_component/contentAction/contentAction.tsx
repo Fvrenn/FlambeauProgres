@@ -1,6 +1,8 @@
 "use client";
+import type { NotificationAffichee } from "@/types";
+import type { AfficherSoumission } from "../DashboardClient";
+
 import React from "react";
-import { Justification, Notification } from "@prisma/client";
 
 import { EtapeAvecObjectifs } from "../DashboardClient";
 
@@ -14,13 +16,10 @@ interface ContentActionProps {
   selectedEtape: EtapeAvecObjectifs | null;
   activeTab: React.Key;
   onTabChange: (key: React.Key) => void;
-  onUpdateJustification: (
-    objectifId: string,
-    justification: Partial<Justification>,
-  ) => void;
-  notifications: Notification[];
+  onUpdateJustification: AfficherSoumission;
+  notifications: NotificationAffichee[];
   unreadCount: number;
-  onNotificationClick: (notification: Notification) => void;
+  onNotificationClick: (notification: NotificationAffichee) => void;
   targetSubTab: string | null;
   viewer: DiscussionViewer;
 }

@@ -1,12 +1,12 @@
 "use client";
 
-import type { SessionUser } from "@/types";
-
 import React from "react";
 import { Button, Card, CardBody, Chip, Divider } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
 import { BUG_REPORT_EMAIL } from "@/config/navigation";
+import { PageEntete, PageEnveloppe } from "@/components/ui";
+import { buildMailtoSignalement } from "@/lib/signalement-bug";
 
 const ETAPES = [
   {
@@ -41,46 +41,17 @@ const CONTEXTE = [
   "La date et l'heure approximatives",
 ];
 
-function buildMailtoHref(user: SessionUser) {
-  const subject = "[Bug Flambeaux Progrès] ";
-  const body = [
-    "Ce qui s'est passé :",
-    "",
-    "",
-    "Ce que j'attendais :",
-    "",
-    "",
-    "Page concernée :",
-    "",
-    "",
-    "Comment reproduire (étape par étape) :",
-    "1.",
-    "2.",
-    "3.",
-    "",
-    "Le problème revient-il à chaque fois ? (oui / non / parfois) :",
-    "",
-    "",
-    "Capture d'écran jointe : (oui / non)",
-    "",
-    "---",
-    `Compte : ${user.name} (${user.email})`,
-    `Navigateur : ${typeof navigator !== "undefined" ? navigator.userAgent : ""}`,
-    `Date : ${new Date().toLocaleString("fr-FR")}`,
-  ].join("\n");
-
-  return `mailto:${BUG_REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
-export default function ClientPage({ user }: { user: SessionUser }) {
-  const [mailtoHref, setMailtoHref] = React.useState(
-    `mailto:${BUG_REPORT_EMAIL}`,
-  );
+export default function ClientPage({ compte }: { compte: string }) {
   const [copied, setCopied] = React.useState(false);
 
-  React.useEffect(() => {
-    setMailtoHref(buildMailtoHref(user));
-  }, [user]);
+  const handleWriteMail = () => {
+    window.location.href = buildMailtoSignalement({
+      adresse: BUG_REPORT_EMAIL,
+      compte,
+      navigateur: navigator.userAgent,
+      date: new Date().toLocaleString("fr-FR"),
+    });
+  };
 
   const handleCopyEmail = async () => {
     await navigator.clipboard.writeText(BUG_REPORT_EMAIL);
@@ -89,7 +60,7 @@ export default function ClientPage({ user }: { user: SessionUser }) {
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-3xl w-full pt-4 md:pt-6">
+    <PageEnveloppe gabarit="compte">
       <div className="flex flex-col gap-2">
         <Chip
           className="bg-[#E06511]/10 text-[#E06511]"
@@ -98,15 +69,20 @@ export default function ClientPage({ user }: { user: SessionUser }) {
         >
           Version bêta
         </Chip>
-        <h1 className="text-3xl font-extrabold">Remonter un bug</h1>
-        <p className="text-default-500">
-          L&apos;application est en cours de test : si quelque chose ne
-          fonctionne pas comme prévu, envoyez-moi un mail à{" "}
-          <span className="font-medium text-foreground">
-            {BUG_REPORT_EMAIL}
-          </span>
-          . Plus votre description est précise, plus le correctif arrive vite.
-        </p>
+        <PageEntete
+          description={
+            <>
+              L&apos;application est en cours de test : si quelque chose ne
+              fonctionne pas comme prévu, envoyez-moi un mail à{" "}
+              <span className="font-medium text-foreground">
+                {BUG_REPORT_EMAIL}
+              </span>
+              . Plus votre description est précise, plus le correctif arrive
+              vite.
+            </>
+          }
+          titre="Remonter un bug"
+        />
       </div>
 
       <Card className="bg-dashboard-card shadow-none border border-dashboard-border">
@@ -167,10 +143,9 @@ export default function ClientPage({ user }: { user: SessionUser }) {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
-              as="a"
               className="bg-[#E06511] text-white font-medium"
-              href={mailtoHref}
               startContent={<Icon icon="solar:letter-linear" width={20} />}
+              onPress={handleWriteMail}
             >
               Écrire le mail
             </Button>
@@ -192,6 +167,6 @@ export default function ClientPage({ user }: { user: SessionUser }) {
           </div>
         </CardBody>
       </Card>
-    </div>
+    </PageEnveloppe>
   );
 }

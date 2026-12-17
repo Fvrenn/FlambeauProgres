@@ -1,8 +1,11 @@
+import "server-only";
+
 import path from "path";
 import { writeFile, mkdir, readFile, unlink } from "fs/promises";
 import { mkdirSync } from "fs";
 
 import { type ReglesFichier, validerFichier } from "@/lib/fichiers";
+import { nettoyerDossier, nomFichierStocke } from "@/lib/stockage-fichier";
 
 const UPLOAD_DIR =
   process.env.UPLOAD_DIR ||
@@ -36,27 +39,14 @@ export class StorageService {
     this.validate(file, regles);
 
     const buffer = Buffer.from(await file.arrayBuffer());
-
-    const safeFolder =
-      folder.replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "uploads";
+    const safeFolder = nettoyerDossier(folder);
     const targetDir = path.join(
       /*turbopackIgnore: true*/ UPLOAD_DIR,
       safeFolder,
     );
+    const fileName = nomFichierStocke(file.name, suffixeUnique());
 
     await mkdir(targetDir, { recursive: true });
-
-    const extension = path
-      .extname(file.name)
-      .replace(/[^a-z0-9.]/gi, "")
-      .toLowerCase();
-    const basename = path
-      .basename(file.name, path.extname(file.name))
-      .replace(/[^a-z0-9]/gi, "-")
-      .toLowerCase();
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    const fileName = `${basename || "fichier"}-${uniqueSuffix}${extension}`;
-
     await writeFile(
       path.join(/*turbopackIgnore: true*/ targetDir, fileName),
       buffer,
@@ -91,4 +81,8 @@ export class StorageService {
 
     return resolved;
   }
+}
+
+function suffixeUnique(): string {
+  return `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 }

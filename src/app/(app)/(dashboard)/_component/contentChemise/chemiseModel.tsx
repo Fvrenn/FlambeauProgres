@@ -2,39 +2,10 @@
 
 /* eslint-disable react/no-unknown-property -- React Three Fiber props (position, intensity, ...) unknown to eslint-plugin-react */
 
-import type { Branche } from "@/lib/wordpress-profile";
+import { Canvas, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useLayoutEffect, useMemo } from "react";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
-import {
-  Suspense,
-  useRef,
-  useLayoutEffect,
-  useMemo,
-  useEffect,
-  useState,
-} from "react";
-import {
-  Box3,
-  Group,
-  MathUtils,
-  Mesh,
-  MeshStandardMaterial,
-  Object3D,
-  Vector3,
-} from "three";
-
-const DRACO_DECODER_PATH = "/draco/";
-const ECHELLE_MODELE = 2;
-
-useGLTF.setDecoderPath(DRACO_DECODER_PATH);
-
-import { REQUETE_TELEPHONE } from "@/lib/apercu-chemise";
-import {
-  evaluerAvancementBarettes,
-  getChemiseVisibility,
-  type EtapeAvancement,
-} from "@/lib/chemise-parts";
+import ChemiseGLB, { type ChemiseGLBProps } from "./ChemiseGLB";
 
 const CAMERA_CONFIG = {
   fov: 20,
@@ -59,218 +30,10 @@ const LIGHTING_CONFIG = {
   },
 };
 
-const ANIMATION_CONFIG = {
-  desktop: {
-    default: {
-      rotation: [0, -0.3, 0] as [number, number, number],
-      scale: 1.0,
-      position: [0, 0, 0] as [number, number, number],
-    },
-    selected: {
-      rotation: [0.1, -1.4, 0] as [number, number, number],
-      scale: 2,
-      position: [-0.2, -3, 0] as [number, number, number],
-    },
-  },
-  mobile: {
-    default: {
-      rotation: [0, -0.3, 0] as [number, number, number],
-      scale: 1.0,
-      position: [0, -0.17, 0] as [number, number, number],
-    },
-    selected: {
-      rotation: [0.1, -1.4, 0] as [number, number, number],
-      scale: 1.45,
-      position: [-0.14, -1.25, 0] as [number, number, number],
-    },
-  },
-  lerpSpeed: 5,
-};
-
-const MATERIAL_CONFIG = {
-  base: { roughness: 0.8, metalness: 0.1, envMapIntensity: 0.3 },
-  badgeActive: { color: "#ffffff", roughness: 0.3, metalness: 0.2, opacity: 1 },
-  badgeInactive: {
-    color: "#9c9c9c",
-    roughness: 0.3,
-    metalness: 0,
-    opacity: 0.4,
-  },
-};
-
-function ChemiseGLB({
-  selectedBadge,
-  branche,
-  etapes,
-  isMobile,
-}: {
-  selectedBadge?: string | null;
-  branche?: Branche | null;
-  etapes?: EtapeAvancement[];
-  isMobile: boolean;
-}) {
-  const { scene } = useGLTF("/chemise/chemise.glb", DRACO_DECODER_PATH);
-  const meshRef = useRef<Group>(null);
-  const estEnPlace = useRef(false);
-  const centrage = useMemo(() => decalageDeCentrage(scene), [scene]);
-
-  useFrame((_, delta) => {
-    const group = meshRef.current;
-
-    if (!group) return;
-
-    const config = isMobile
-      ? ANIMATION_CONFIG.mobile
-      : ANIMATION_CONFIG.desktop;
-    const target = selectedBadge ? config.selected : config.default;
-    const lerpFactor = estEnPlace.current
-      ? delta * ANIMATION_CONFIG.lerpSpeed
-      : 1;
-
-    estEnPlace.current = true;
-
-    group.rotation.x = MathUtils.lerp(
-      group.rotation.x,
-      target.rotation[0],
-      lerpFactor,
-    );
-    group.rotation.y = MathUtils.lerp(
-      group.rotation.y,
-      target.rotation[1],
-      lerpFactor,
-    );
-    group.rotation.z = MathUtils.lerp(
-      group.rotation.z,
-      target.rotation[2],
-      lerpFactor,
-    );
-
-    const newScale = MathUtils.lerp(group.scale.x, target.scale, lerpFactor);
-
-    group.scale.set(newScale, newScale, newScale);
-
-    group.position.x = MathUtils.lerp(
-      group.position.x,
-      target.position[0],
-      lerpFactor,
-    );
-    group.position.y = MathUtils.lerp(
-      group.position.y,
-      target.position[1],
-      lerpFactor,
-    );
-    group.position.z = MathUtils.lerp(
-      group.position.z,
-      target.position[2],
-      lerpFactor,
-    );
-  });
-
-  useLayoutEffect(() => {
-    scene.traverse((child) => {
-      if (child instanceof Mesh && child.material) {
-        Object.assign(child.material, MATERIAL_CONFIG.base);
-      }
-    });
-  }, [scene]);
-
-  const { etape1Validee, etape2Validee } = useMemo(
-    () => evaluerAvancementBarettes(etapes ?? []),
-    [etapes],
-  );
-
-  const nodeVisibility = useMemo(
-    () => getChemiseVisibility(branche ?? null, etape1Validee, etape2Validee),
-    [branche, etape1Validee, etape2Validee],
-  );
-
-  useLayoutEffect(() => {
-    scene.traverse((obj) => {
-      const visible = nodeVisibility.get(obj.name);
-
-      if (visible !== undefined) {
-        obj.visible = visible;
-      }
-    });
-  }, [scene, nodeVisibility]);
-
-  useLayoutEffect(() => {
-    scene.traverse((obj) => {
-      if (obj.type === "Group" && obj.name.startsWith("badge_")) {
-        const isActive =
-          !!selectedBadge &&
-          obj.name.toLowerCase() === `badge_${selectedBadge.toLowerCase()}`;
-        const materialConfig = isActive
-          ? MATERIAL_CONFIG.badgeActive
-          : MATERIAL_CONFIG.badgeInactive;
-
-        obj.traverse((child) => {
-          if (child instanceof Mesh && child.material) {
-            const material = (child.material as MeshStandardMaterial).clone();
-
-            material.color.set(materialConfig.color);
-            material.roughness = materialConfig.roughness;
-            material.metalness = materialConfig.metalness;
-            material.opacity = materialConfig.opacity;
-            material.transparent = !isActive;
-            child.material = material;
-          }
-        });
-      }
-    });
-  }, [scene, selectedBadge]);
-
-  return (
-    <group position={centrage}>
-      <group ref={meshRef}>
-        <primitive object={scene} position={[0, 0, 0]} scale={ECHELLE_MODELE} />
-      </group>
-    </group>
-  );
-}
-
-function decalageDeCentrage(modele: Object3D): Vector3 {
-  const copie = modele.clone();
-
-  copie.position.set(0, 0, 0);
-  copie.scale.setScalar(ECHELLE_MODELE);
-  copie.updateMatrixWorld(true);
-
-  return new Box3()
-    .setFromObject(copie, true)
-    .getCenter(new Vector3())
-    .negate();
-}
-
-interface ChemiseModelProps {
-  selectedBadge?: string | null;
-  branche?: Branche | null;
-  etapes?: EtapeAvancement[];
-  onCharge: () => void;
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(
-    () => window.matchMedia(REQUETE_TELEPHONE).matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia(REQUETE_TELEPHONE);
-    const sync = () => setIsMobile(query.matches);
-
-    sync();
-    query.addEventListener("change", sync);
-
-    return () => query.removeEventListener("change", sync);
-  }, []);
-
-  return isMobile;
-}
-
 function CameraRig({ distance }: { distance: number }) {
   const { camera } = useThree();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     camera.position.set(0, 0, distance);
     camera.updateProjectionMatrix();
   }, [camera, distance]);
@@ -293,15 +56,12 @@ function detectLowEndDevice() {
 }
 
 export const ChemiseModel = ({
-  selectedBadge,
-  branche,
-  etapes,
   onCharge,
-}: ChemiseModelProps) => {
+  ...props
+}: ChemiseGLBProps & { onCharge: () => void }) => {
   const { ambient, directional, spot, point } = LIGHTING_CONFIG;
-  const isLowEnd = useMemo(detectLowEndDevice, []);
-  const isMobile = useIsMobile();
-  const distance = isMobile
+  const isLowEnd = useMemo(() => detectLowEndDevice(), []);
+  const distance = props.isMobile
     ? CAMERA_CONFIG.distance.mobile
     : CAMERA_CONFIG.distance.desktop;
 
@@ -313,7 +73,7 @@ export const ChemiseModel = ({
         gl={{ antialias: !isLowEnd, powerPreference: "high-performance" }}
         shadows={false}
       >
-        <CameraRig distance={distance} />
+        {props.niveauACelebrer === null && <CameraRig distance={distance} />}
         <ambientLight color={ambient.color} intensity={ambient.intensity} />
         <directionalLight
           color="#ffffff"
@@ -337,16 +97,9 @@ export const ChemiseModel = ({
 
         <Suspense fallback={null}>
           <SignalerChargement onCharge={onCharge} />
-          <ChemiseGLB
-            branche={branche}
-            etapes={etapes}
-            isMobile={isMobile}
-            selectedBadge={selectedBadge}
-          />
+          <ChemiseGLB {...props} />
         </Suspense>
       </Canvas>
     </div>
   );
 };
-
-useGLTF.preload("/chemise/chemise.glb", DRACO_DECODER_PATH);

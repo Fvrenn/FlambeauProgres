@@ -5,7 +5,7 @@ import { cn } from "@heroui/react";
 
 import { Icon } from "@/lib/icons";
 
-type Couleur = "default" | "primary" | "success" | "danger";
+type Couleur = "default" | "primary" | "accent" | "success" | "danger";
 type Variante = "solid" | "flat" | "ghost";
 type Taille = "sm" | "md";
 
@@ -28,6 +28,8 @@ const STYLES: Record<Variante, Partial<Record<Couleur, string>>> = {
       "bg-default text-foreground hover:bg-[#d4d3ca] focus-visible:ring-foreground",
     primary:
       "bg-primary text-foreground hover:bg-[#e5ae1e] focus-visible:ring-primary",
+    accent:
+      "bg-nav-active text-white hover:bg-nav-hover focus-visible:ring-nav-active",
     success:
       "bg-success text-white hover:bg-[#16a267] focus-visible:ring-success",
   },
@@ -69,6 +71,7 @@ export function Button({
   isIconOnly = false,
   fullWidth = false,
   disabled,
+  type = "button",
   ...props
 }: ButtonProps) {
   return (
@@ -82,6 +85,7 @@ export function Button({
         className,
       )}
       disabled={disabled || isLoading}
+      type={type}
       {...props}
     >
       {isLoading && (

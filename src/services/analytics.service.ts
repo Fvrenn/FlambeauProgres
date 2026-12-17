@@ -1,4 +1,6 @@
-import type { UserRole } from "@prisma/client";
+import "server-only";
+
+import type { Prisma } from "@prisma/client";
 
 import {
   type AnalyticsPeriode,
@@ -8,6 +10,7 @@ import {
   agregerParEtape,
   agregerParReferent,
   calculerKpis,
+  construireJournal,
   debutPeriode,
 } from "@/lib/analytics";
 import {
@@ -15,9 +18,9 @@ import {
   agregerValidationsParGroupe,
 } from "@/lib/groupes";
 import { prisma } from "@/lib/prisma";
-import { ROLES_REFERENT } from "@/lib/roles";
+import { ROLES_ENCADRANT } from "@/lib/roles";
 
-type AnalyticsFiltres = {
+export type AnalyticsFiltres = {
   periode: AnalyticsPeriode;
   etapeId?: string;
   referentId?: string;
@@ -42,69 +45,35 @@ const CHAMPS_VALIDATION = {
   chefId: true,
   chef: { select: { name: true } },
   etapeId: true,
-  etape: { select: { name: true } },
+  etape: { select: { name: true, niveau: true } },
 } as const;
+
+const VALIDATION_DECLAREE_SUR_PLATEFORME = {
+  origine: "PLATEFORME" as const,
+  etape: { wpValue: { not: null } },
+};
 
 export class AnalyticsService {
   static async getAnalytics(
     filtres: AnalyticsFiltres,
     maintenant: Date = new Date(),
   ): Promise<AnalyticsData> {
-    const debut = debutPeriode(filtres.periode, maintenant);
-    const filtreValidation = {
-      valideeParId: filtres.referentId ?? { not: null },
-      valideeAt: debut ? { gte: debut } : undefined,
-      etapeId: filtres.etapeId,
-    };
-
-    const [realisations, badges, etapesDisponibles, referentsDisponibles] =
-      await Promise.all([
-        prisma.justification.findMany({
-          where: { statut: "VALIDEE", ...filtreValidation },
-          select: {
-            ...CHAMPS_VALIDATION,
-            objectif: { select: { code: true, description: true } },
-          },
-        }),
-        prisma.chefEtapeStatut.findMany({
-          where: { statut: "VALIDE", origine: "APP", ...filtreValidation },
-          select: CHAMPS_VALIDATION,
-        }),
-        prisma.etape.findMany({
-          orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
-          select: { id: true, name: true },
-        }),
-        prisma.user.findMany({
-          where: { role: { in: ROLES_REFERENT } },
-          orderBy: { name: "asc" },
-          select: { id: true, name: true },
-        }),
-      ]);
-
-    const journal: ValidationEvent[] = [
-      ...realisations.map((realisation) => ({
-        ...toEvenement(realisation),
-        id: `r-${realisation.id}`,
-        type: "REALISATION" as const,
-        objet: `${realisation.objectif.code} - ${realisation.objectif.description}`,
-        justificationId: realisation.id,
-      })),
-      ...badges.map((badge) => ({
-        ...toEvenement(badge),
-        id: `b-${badge.id}`,
-        type: "BADGE" as const,
-        objet: "Badge complet",
-        justificationId: null,
-      })),
-    ].sort((a, b) => b.date.getTime() - a.date.getTime());
+    const filtre = filtreValidation(
+      filtres,
+      debutPeriode(filtres.periode, maintenant),
+    );
+    const [validations, options] = await Promise.all([
+      lireValidations(filtre),
+      lireOptionsFiltres(),
+    ]);
+    const journal = construireJournal(validations);
 
     return {
       kpis: calculerKpis(journal),
       parReferent: agregerParReferent(journal),
       parEtape: agregerParEtape(journal),
       journal,
-      etapesDisponibles,
-      referentsDisponibles,
+      ...options,
     };
   }
 
@@ -112,29 +81,14 @@ export class AnalyticsService {
     filtres: AnalyticsFiltres,
     maintenant: Date = new Date(),
   ): Promise<ValidationsGroupe[]> {
-    const debut = debutPeriode(filtres.periode, maintenant);
+    const where = filtreParGroupe(
+      filtres,
+      debutPeriode(filtres.periode, maintenant),
+    );
 
     const [validations, groupes] = await Promise.all([
       prisma.chefEtapeStatut.findMany({
-        where: {
-          statut: "VALIDE",
-          etapeId: filtres.etapeId,
-          OR: [
-            {
-              origine: "APP",
-              valideeParId: filtres.referentId ?? { not: null },
-              valideeAt: debut ? { gte: debut } : undefined,
-            },
-            ...(filtres.referentId
-              ? []
-              : [
-                  {
-                    origine: "PLATEFORME" as const,
-                    etape: { wpValue: { not: null } },
-                  },
-                ]),
-          ],
-        },
+        where,
         select: { origine: true, chef: { select: { groupe: true } } },
       }),
       prisma.user.findMany({
@@ -154,23 +108,60 @@ export class AnalyticsService {
   }
 }
 
-function toEvenement(validation: {
-  valideeAt: Date | null;
-  valideeParId: string | null;
-  valideePar: { name: string; role: UserRole } | null;
-  chefId: string;
-  chef: { name: string };
-  etapeId: string;
-  etape: { name: string };
-}) {
+function filtreValidation(filtres: AnalyticsFiltres, debut: Date | null) {
   return {
-    date: validation.valideeAt ?? new Date(0),
-    referentId: validation.valideeParId ?? "",
-    referentName: validation.valideePar?.name ?? "Inconnu",
-    referentRole: validation.valideePar?.role ?? "REFERENT",
-    chefId: validation.chefId,
-    chefName: validation.chef.name,
-    etapeId: validation.etapeId,
-    etapeName: validation.etape.name,
+    valideeParId: filtres.referentId ?? { not: null },
+    valideeAt: debut ? { gte: debut } : undefined,
+    etapeId: filtres.etapeId,
   };
+}
+
+function filtreParGroupe(
+  filtres: AnalyticsFiltres,
+  debut: Date | null,
+): Prisma.ChefEtapeStatutWhereInput {
+  const { etapeId, ...parReferentEtPeriode } = filtreValidation(filtres, debut);
+
+  return {
+    statut: "VALIDE",
+    etapeId,
+    OR: [
+      { origine: "APP", ...parReferentEtPeriode },
+      ...(filtres.referentId ? [] : [VALIDATION_DECLAREE_SUR_PLATEFORME]),
+    ],
+  };
+}
+
+async function lireValidations(filtre: ReturnType<typeof filtreValidation>) {
+  const [realisations, statutsValides] = await Promise.all([
+    prisma.justification.findMany({
+      where: { statut: "VALIDEE", ...filtre },
+      select: {
+        ...CHAMPS_VALIDATION,
+        objectif: { select: { code: true, description: true } },
+      },
+    }),
+    prisma.chefEtapeStatut.findMany({
+      where: { statut: "VALIDE", origine: "APP", ...filtre },
+      select: CHAMPS_VALIDATION,
+    }),
+  ]);
+
+  return { realisations, statutsValides };
+}
+
+async function lireOptionsFiltres() {
+  const [etapesDisponibles, referentsDisponibles] = await Promise.all([
+    prisma.etape.findMany({
+      orderBy: [{ niveau: "asc" }, { ordre: "asc" }],
+      select: { id: true, name: true },
+    }),
+    prisma.user.findMany({
+      where: { role: { in: ROLES_ENCADRANT } },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  ]);
+
+  return { etapesDisponibles, referentsDisponibles };
 }

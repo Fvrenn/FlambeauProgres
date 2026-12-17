@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/ui";
+import { libelleEmail } from "@/lib/email-provisoire";
 
 type CelluleUtilisateurProps = {
   utilisateur: { name: string; email: string; image?: string | null };
@@ -11,7 +12,7 @@ export function CelluleUtilisateur({ utilisateur }: CelluleUtilisateurProps) {
       <div className="flex flex-col">
         <p className="text-bold text-small">{utilisateur.name}</p>
         <p className="text-bold text-tiny text-default-400">
-          {utilisateur.email}
+          {libelleEmail(utilisateur.email)}
         </p>
       </div>
     </div>

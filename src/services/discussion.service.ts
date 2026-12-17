@@ -1,63 +1,73 @@
-import type { ServiceResult } from "@/types";
+import "server-only";
 
-import {
-  Prisma,
-  type MessageType,
-  type StatutJustification,
-  type UserRole,
-} from "@prisma/client";
+import type { Acteur, ServiceResult } from "@/types";
+import type { MessageType, Prisma, StatutJustification } from "@prisma/client";
+import type { FichierData } from "@/services/piece-jointe.service";
 
 import { prisma } from "@/lib/prisma";
-import { REGLES_JUSTIFICATION } from "@/lib/fichiers";
-import { StorageService } from "@/services/storage.service";
-import { canAccessJustification } from "@/lib/auth-guards";
-import {
-  estNiveauEtape3,
-  messageRefusEvaluation,
-  peutEvaluerEtape,
-} from "@/lib/roles";
+import { messageRefusEvaluation } from "@/lib/roles";
+import { refusDeStatutDeDepart } from "@/lib/statut-de-depart";
 import {
   LIBELLE_TYPE_OBJECTIF,
-  MESSAGE_ETAPE_DEJA_VALIDEE,
-  TITRE_VALIDATION,
+  MESSAGE_ACCES_REFUSE,
+  MESSAGE_JUSTIFICATION_INTROUVABLE,
   estJustificationValidee,
+  peutEcrireDansLeFil,
 } from "@/lib/justification";
-import { EtapeService } from "@/services/etape.service";
-import { NotificationService } from "@/services/notification.service";
+import {
+  droitsSurEtape,
+  peutOuvrirJustification,
+} from "@/services/acces.service";
+import {
+  marquerTraiteePourEvaluateurs,
+  prevenir,
+} from "@/services/prevenir.service";
 
-export type FichierData = {
-  nomOriginal: string;
-  nomStockage: string;
-  cheminFichier: string;
-  type: "IMAGE" | "DOCUMENT";
-  mimeType: string;
-  taille: number;
-};
+export const CONFLIT_JUSTIFICATION = {
+  success: false,
+  error: "Cette justification a changé. Recharge le fil avant de réessayer.",
+} as const;
+
+export const MESSAGE_CONTENU_VIDE = "Le message ne peut pas être vide";
+
+export const MESSAGE_FIL_INCLUDE = {
+  auteur: { select: { id: true, name: true, image: true } },
+  fichier: { select: { id: true, nomOriginal: true, mimeType: true } },
+} satisfies Prisma.MessageInclude;
 
 export type ThreadMessage = Prisma.MessageGetPayload<{
-  include: { auteur: true; fichier: true };
+  include: typeof MESSAGE_FIL_INCLUDE;
 }>;
 
-type ThreadData = {
+type MessageAEcrire = {
   justificationId: string;
-  statut: StatutJustification;
-  objectif: { code: string; description: string };
-  chef: { id: string; name: string };
-  etapeId: string;
-  etapeValidee: boolean;
-  messages: ThreadMessage[];
+  auteurId: string;
+  contenu: string | null;
+  type: MessageType;
+  fichierData?: FichierData | null;
 };
+
+type MiseAJourJustification = Pick<
+  Prisma.JustificationUncheckedUpdateInput,
+  "statut" | "soumiseAt" | "valideeAt" | "valideeParId"
+>;
+
+type DemandeMessage = {
+  acteur: Acteur;
+  authorName: string;
+  justification: JustificationANotifier;
+  contenu: string | null;
+  fichierData?: FichierData | null;
+};
+
+export type JustificationANotifier = NonNullable<
+  Awaited<ReturnType<typeof getJustificationANotifier>>
+>;
 
 export class DiscussionService {
   static addMessage(
     tx: Prisma.TransactionClient,
-    input: {
-      justificationId: string;
-      auteurId: string;
-      contenu: string | null;
-      type: MessageType;
-      fichierData?: FichierData | null;
-    },
+    input: MessageAEcrire,
   ): Promise<ThreadMessage> {
     const { justificationId, auteurId, contenu, type, fichierData } = input;
 
@@ -71,358 +81,162 @@ export class DiscussionService {
           ? { create: { justificationId, ...fichierData } }
           : undefined,
       },
-      include: { auteur: true, fichier: true },
+      include: MESSAGE_FIL_INCLUDE,
     });
   }
 
-  static async stockerPieceJointe(
-    file: File | undefined,
-  ): Promise<ServiceResult<FichierData | null>> {
-    if (!file) {
-      return { success: true, data: null };
-    }
+  static ajouterMessageEtChangerStatut(input: {
+    message: MessageAEcrire;
+    statutLu: StatutJustification;
+    miseAJour: MiseAJourJustification;
+  }): Promise<ServiceResult<ThreadMessage>> {
+    const { message, statutLu, miseAJour } = input;
 
-    try {
-      const { fileName, storedPath } = await StorageService.uploadFile(
-        file,
-        "justifications",
-        REGLES_JUSTIFICATION,
-      );
+    return prisma.$transaction(
+      async (tx): Promise<ServiceResult<ThreadMessage>> => {
+        const { count } = await tx.justification.updateMany({
+          where: { id: message.justificationId, statut: statutLu },
+          data: miseAJour,
+        });
 
-      return {
-        success: true,
-        data: {
-          nomOriginal: file.name,
-          nomStockage: fileName,
-          cheminFichier: storedPath,
-          type: file.type.startsWith("image/") ? "IMAGE" : "DOCUMENT",
-          mimeType: file.type || "application/octet-stream",
-          taille: file.size,
-        },
-      };
-    } catch (error) {
-      console.error("Erreur d'upload:", error);
+        if (!count) return CONFLIT_JUSTIFICATION;
 
-      return {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Erreur lors du téléchargement du fichier",
-      };
-    }
-  }
-
-  static async getThread(
-    viewerId: string,
-    viewerRole: UserRole | undefined,
-    justificationId: string,
-  ): Promise<ServiceResult<ThreadData>> {
-    const allowed = await canAccessJustification(
-      viewerId,
-      viewerRole,
-      justificationId,
-    );
-
-    if (!allowed) {
-      return { success: false, error: "Accès refusé" };
-    }
-
-    const justification = await prisma.justification.findUnique({
-      where: { id: justificationId },
-      include: {
-        chef: { select: { id: true, name: true } },
-        objectif: { select: { code: true, description: true, type: true } },
-        messages: {
-          include: { auteur: true, fichier: true },
-          orderBy: { createdAt: "asc" },
-        },
+        return {
+          success: true,
+          data: await DiscussionService.addMessage(tx, message),
+        };
       },
-    });
-
-    if (!justification) {
-      return { success: false, error: "Justification introuvable" };
-    }
-
-    const etapeValidee = await EtapeService.estValideePourChef(
-      justification.chefId,
-      justification.etapeId,
     );
-
-    return {
-      success: true,
-      data: {
-        justificationId: justification.id,
-        statut: justification.statut,
-        objectif: justification.objectif,
-        chef: justification.chef,
-        etapeId: justification.etapeId,
-        etapeValidee,
-        messages: justification.messages,
-      },
-    };
   }
 
   static async postMessage(input: {
-    viewerId: string;
-    viewerRole: UserRole | undefined;
+    acteur: Acteur;
     authorName: string;
     justificationId: string;
     contenu?: string | null;
     fichierData?: FichierData | null;
   }): Promise<ServiceResult<ThreadMessage>> {
-    const {
-      viewerId,
-      viewerRole,
-      authorName,
-      justificationId,
-      contenu,
-      fichierData,
-    } = input;
+    const { acteur, authorName, justificationId, fichierData } = input;
+    const contenu = input.contenu?.trim() || null;
 
-    const trimmed = contenu?.trim() || null;
-
-    if (!trimmed && !fichierData) {
-      return { success: false, error: "Le message ne peut pas être vide" };
+    if (!contenu && !fichierData) {
+      return { success: false, error: MESSAGE_CONTENU_VIDE };
     }
 
-    const allowed = await canAccessJustification(
-      viewerId,
-      viewerRole,
-      justificationId,
-    );
+    const verification = await verifierEcriture(acteur, justificationId);
 
-    if (!allowed) {
-      return { success: false, error: "Accès refusé" };
+    if (!verification.success) {
+      return verification;
     }
 
-    const justification = await getJustificationANotifier(justificationId);
+    const { justification, estLeChef } = verification.data;
+    const demande = { acteur, authorName, justification, contenu, fichierData };
 
-    if (!justification) {
-      return { success: false, error: "Justification introuvable" };
-    }
-
-    if (estJustificationValidee(justification.statut)) {
-      return {
-        success: false,
-        error: `Cette ${LIBELLE_TYPE_OBJECTIF[justification.objectif.type]} est validée, le fil est clôturé`,
-      };
-    }
-
-    const fromChef = justification.chefId === viewerId;
-
-    if (
-      !fromChef &&
-      !(await estEvaluateur(viewerId, viewerRole, justification))
-    ) {
-      return {
-        success: false,
-        error: messageRefusEvaluation(justification.etape.niveau),
-      };
-    }
-
-    const message = await prisma.$transaction(async (tx) => {
-      const created = await this.addMessage(tx, {
-        justificationId,
-        auteurId: viewerId,
-        contenu: trimmed,
-        type: "USER",
-        fichierData,
-      });
-
-      await tx.justification.update({
-        where: { id: justificationId },
-        data: {
-          statut: fromChef ? "SOUMISE" : "DEMANDE_PRECISION",
-          ...(fromChef ? { soumiseAt: new Date() } : {}),
-        },
-      });
-
-      return created;
-    });
-
-    const nouveauMessage = { auteur: authorName, texte: trimmed };
-
-    if (fromChef) {
-      await NotificationService.notifierMessageDuChef(
-        justification,
-        nouveauMessage,
-      );
-    } else {
-      await NotificationService.marquerTraiteePourEvaluateurs(
-        justificationId,
-        justification.chefId,
-      );
-      await NotificationService.notifierMessageAuChef(
-        justification,
-        nouveauMessage,
-      );
-    }
-
-    return { success: true, data: message };
-  }
-
-  static async validateRealisation(input: {
-    referentId: string;
-    referentName: string;
-    referentRole: UserRole | undefined;
-    justificationId: string;
-  }): Promise<ServiceResult<ThreadMessage>> {
-    const { referentId, referentName, referentRole, justificationId } = input;
-
-    const justification = await getJustificationANotifier(justificationId);
-
-    if (!justification) {
-      return { success: false, error: "Justification introuvable" };
-    }
-
-    if (!(await estEvaluateur(referentId, referentRole, justification))) {
-      return {
-        success: false,
-        error: messageRefusEvaluation(justification.etape.niveau),
-      };
-    }
-
-    if (justification.chefId === referentId) {
-      return {
-        success: false,
-        error: "Vous ne pouvez pas valider votre propre travail",
-      };
-    }
-
-    if (justification.statut === "VALIDEE") {
-      return {
-        success: false,
-        error: `Cette ${LIBELLE_TYPE_OBJECTIF[justification.objectif.type]} est déjà validée`,
-      };
-    }
-
-    const message = await prisma.$transaction(async (tx) => {
-      const created = await this.addMessage(tx, {
-        justificationId,
-        auteurId: referentId,
-        contenu: `✓ ${TITRE_VALIDATION[justification.objectif.type]}`,
-        type: "SYSTEM",
-      });
-
-      await tx.justification.update({
-        where: { id: justificationId },
-        data: {
-          statut: "VALIDEE",
-          valideeAt: new Date(),
-          valideeParId: referentId,
-        },
-      });
-
-      return created;
-    });
-
-    await NotificationService.marquerTraiteePourEvaluateurs(
-      justificationId,
-      justification.chefId,
-    );
-    await NotificationService.notifierValidation(justification, referentName);
-
-    if (
-      estNiveauEtape3(justification.etape.niveau) &&
-      (await EtapeService.estDossierComplet(
-        justification.chefId,
-        justification.etapeId,
-      ))
-    ) {
-      await NotificationService.notifierDossierAValider({
-        chefId: justification.chefId,
-        chefName: justification.chef.name,
-        etape: { id: justification.etapeId, name: justification.etape.name },
-      });
-    }
-
-    return { success: true, data: message };
-  }
-
-  static async annulerValidation(input: {
-    referentId: string;
-    referentRole: UserRole | undefined;
-    justificationId: string;
-  }): Promise<ServiceResult<ThreadMessage>> {
-    const { referentId, referentRole, justificationId } = input;
-
-    const justification = await getJustificationANotifier(justificationId);
-
-    if (!justification) {
-      return { success: false, error: "Justification introuvable" };
-    }
-
-    if (!(await estEvaluateur(referentId, referentRole, justification))) {
-      return {
-        success: false,
-        error: messageRefusEvaluation(justification.etape.niveau),
-      };
-    }
-
-    if (justification.statut !== "VALIDEE") {
-      return {
-        success: false,
-        error: `Cette ${LIBELLE_TYPE_OBJECTIF[justification.objectif.type]} n'est pas validée`,
-      };
-    }
-
-    if (
-      await EtapeService.estValideePourChef(
-        justification.chefId,
-        justification.etapeId,
-      )
-    ) {
-      return { success: false, error: MESSAGE_ETAPE_DEJA_VALIDEE };
-    }
-
-    const message = await prisma.$transaction(async (tx) => {
-      const created = await this.addMessage(tx, {
-        justificationId,
-        auteurId: referentId,
-        contenu: "↺ Validation annulée",
-        type: "SYSTEM",
-      });
-
-      await tx.justification.update({
-        where: { id: justificationId },
-        data: {
-          statut: "SOUMISE",
-          valideeAt: null,
-          valideeParId: null,
-        },
-      });
-
-      return created;
-    });
-
-    return { success: true, data: message };
+    return ecrireMessage(demande, estLeChef);
   }
 }
 
-function getJustificationANotifier(justificationId: string) {
+export function getJustificationANotifier(justificationId: string) {
   return prisma.justification.findUnique({
     where: { id: justificationId },
-    include: {
+    select: {
+      id: true,
+      chefId: true,
+      etapeId: true,
+      statut: true,
       objectif: { select: { code: true, description: true, type: true } },
-      etape: { select: { name: true, niveau: true } },
+      etape: { select: { name: true, type: true, niveau: true } },
       chef: { select: { name: true, email: true } },
     },
   });
 }
 
-async function estEvaluateur(
-  userId: string,
-  role: UserRole | undefined,
-  justification: { etapeId: string; etape: { niveau: number } },
+export async function estEvaluateur(
+  acteur: Acteur,
+  justification: { etapeId: string },
 ): Promise<boolean> {
-  const assignation = await prisma.etapeReferent.findFirst({
-    where: { referentId: userId, etapeId: justification.etapeId },
+  const droits = await droitsSurEtape(acteur, justification.etapeId);
+
+  return droits.peutEvaluer;
+}
+
+async function verifierEcriture(
+  acteur: Acteur,
+  justificationId: string,
+): Promise<
+  ServiceResult<{ justification: JustificationANotifier; estLeChef: boolean }>
+> {
+  if (!(await peutOuvrirJustification(acteur, justificationId))) {
+    return { success: false, error: MESSAGE_ACCES_REFUSE };
+  }
+
+  const justification = await getJustificationANotifier(justificationId);
+
+  if (!justification) {
+    return { success: false, error: MESSAGE_JUSTIFICATION_INTROUVABLE };
+  }
+
+  const estLeChef = justification.chefId === acteur.id;
+  const refus = await refusDEcriture(acteur, justification, estLeChef);
+
+  return refus
+    ? { success: false, error: refus }
+    : { success: true, data: { justification, estLeChef } };
+}
+
+async function refusDEcriture(
+  acteur: Acteur,
+  justification: JustificationANotifier,
+  estLeChef: boolean,
+): Promise<string | null> {
+  if (estJustificationValidee(justification.statut)) {
+    return `Cette ${LIBELLE_TYPE_OBJECTIF[justification.objectif.type]} est validée, le fil est clôturé`;
+  }
+
+  const peutEcrire = peutEcrireDansLeFil({
+    estProprietaire: estLeChef,
+    aLeDroit: await estEvaluateur(acteur, justification),
   });
 
-  return peutEvaluerEtape(
-    role,
-    justification.etape.niveau,
-    Boolean(assignation),
-  );
+  if (!peutEcrire) {
+    return messageRefusEvaluation(justification.etape.type);
+  }
+
+  return estLeChef
+    ? null
+    : refusDeStatutDeDepart(justification.statut, justification.objectif.type);
+}
+
+async function ecrireMessage(demande: DemandeMessage, estLeChef: boolean) {
+  const { justification } = demande;
+  const resultat = await DiscussionService.ajouterMessageEtChangerStatut({
+    message: messageUtilisateur(demande),
+    statutLu: justification.statut,
+    miseAJour: estLeChef
+      ? { statut: "SOUMISE", soumiseAt: new Date() }
+      : { statut: "DEMANDE_PRECISION" },
+  });
+
+  if (!resultat.success) return resultat;
+
+  if (!estLeChef) {
+    await marquerTraiteePourEvaluateurs(justification.id, justification.chefId);
+  }
+  await prevenir({
+    nom: estLeChef ? "MESSAGE_DU_CHEF" : "MESSAGE_D_EVALUATEUR",
+    justification,
+    message: { auteur: demande.authorName, texte: demande.contenu },
+  });
+
+  return resultat;
+}
+
+function messageUtilisateur(demande: DemandeMessage): MessageAEcrire {
+  return {
+    justificationId: demande.justification.id,
+    auteurId: demande.acteur.id,
+    contenu: demande.contenu,
+    type: "USER",
+    fichierData: demande.fichierData,
+  };
 }

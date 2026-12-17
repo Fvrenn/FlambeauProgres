@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseWpProfile } from "./wordpress-profile";
 import {
   avecCategories,
+  planifierEtapesDeclarees,
   resoudreProgressionWp,
   valeursWpPourEtapes,
 } from "./wordpress-progression";
@@ -200,5 +201,102 @@ describe("valeursWpPourEtapes", () => {
 
     expect(valeurs).toHaveLength(0);
     expect(sansCorrespondance).toEqual(["e-allume-feu"]);
+  });
+});
+
+describe("planifierEtapesDeclarees", () => {
+  const parcours = [
+    { id: "j1", niveau: 1, type: "JALON" as const },
+    { id: "j2", niveau: 2, type: "JALON" as const },
+    { id: "e2a", niveau: 2, type: "ETAPE2" as const },
+    { id: "e2b", niveau: 2, type: "ETAPE2" as const },
+    { id: "e3", niveau: 3, type: "ETAPE3" as const },
+  ];
+
+  function statut(
+    id: string,
+    etapeId: string,
+    surcharge: {
+      statut?: "EN_COURS" | "VALIDE";
+      origine?: "APP" | "PLATEFORME";
+    },
+  ) {
+    return {
+      id,
+      etapeId,
+      statut: "VALIDE" as const,
+      origine: "APP" as const,
+      ...surcharge,
+    };
+  }
+
+  it("crée les étapes déclarées qui n'ont pas de ligne, jalons de niveau inférieur compris", () => {
+    const plan = planifierEtapesDeclarees({
+      etapeIds: ["e2a"],
+      statuts: [],
+      etapes: parcours,
+    });
+
+    expect(plan.etapesACreer).toEqual(["e2a", "j1"]);
+    expect(plan.statutsAPromouvoir).toEqual([]);
+    expect(plan.statutsARetirer).toEqual([]);
+  });
+
+  it("ne crée pas une étape qui a déjà une ligne", () => {
+    const plan = planifierEtapesDeclarees({
+      etapeIds: ["e2a"],
+      statuts: [statut("s1", "e2a", {})],
+      etapes: parcours,
+    });
+
+    expect(plan.etapesACreer).toEqual(["j1"]);
+  });
+
+  it("promeut la ligne d'une étape déclarée qui n'est pas encore validée", () => {
+    const plan = planifierEtapesDeclarees({
+      etapeIds: ["e2a"],
+      statuts: [statut("s1", "e2a", { statut: "EN_COURS" })],
+      etapes: parcours,
+    });
+
+    expect(plan.statutsAPromouvoir).toEqual(["s1"]);
+  });
+
+  it("retire seulement les lignes PLATEFORME que la plateforme ne déclare plus", () => {
+    const plan = planifierEtapesDeclarees({
+      etapeIds: ["e2a"],
+      statuts: [
+        statut("s1", "e2a", { origine: "PLATEFORME" }),
+        statut("s2", "e2b", { origine: "PLATEFORME" }),
+        statut("s3", "e3", { origine: "APP" }),
+      ],
+      etapes: parcours,
+    });
+
+    expect(plan.statutsARetirer).toEqual(["s2"]);
+  });
+
+  it("planifie quand même la création d'un identifiant inconnu du parcours : c'est la clé étrangère de la base qui le refusera", () => {
+    const plan = planifierEtapesDeclarees({
+      etapeIds: ["inconnue"],
+      statuts: [],
+      etapes: parcours,
+    });
+
+    expect(plan.etapesACreer).toEqual(["inconnue"]);
+  });
+
+  it("ne planifie rien quand tout est déjà à jour", () => {
+    const plan = planifierEtapesDeclarees({
+      etapeIds: [],
+      statuts: [statut("s1", "e3", { origine: "APP" })],
+      etapes: parcours,
+    });
+
+    expect(plan).toEqual({
+      etapesACreer: [],
+      statutsAPromouvoir: [],
+      statutsARetirer: [],
+    });
   });
 });

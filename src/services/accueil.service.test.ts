@@ -13,8 +13,9 @@ vi.mock("@/lib/wordpress-progression-client", () => ({
   pousserGroupeVersWp: vi.fn(),
 }));
 
-vi.mock("@/services/wp-progression.service", () => ({
-  WpProgressionService: { getEtat: vi.fn(), declarerSurPlateforme: vi.fn() },
+vi.mock("@/services/progression-plateforme.service", () => ({
+  getEtatProgressionPlateforme: vi.fn(),
+  declarerSurPlateforme: vi.fn(),
 }));
 
 import { prisma } from "@/lib/prisma";
@@ -23,22 +24,34 @@ import {
   ecritureProgressionActive,
   pousserGroupeVersWp,
 } from "@/lib/wordpress-progression-client";
-import { AccueilService } from "@/services/accueil.service";
-import { WpProgressionService } from "@/services/wp-progression.service";
+import {
+  AccueilService,
+  MESSAGE_GROUPE_INCONNU,
+} from "@/services/accueil.service";
+import {
+  declarerSurPlateforme,
+  getEtatProgressionPlateforme,
+} from "@/services/progression-plateforme.service";
 
 const db = vi.mocked(prisma, true);
 const choix = vi.mocked(fetchWpChoix);
 const ecriture = vi.mocked(ecritureProgressionActive);
 const pousserGroupe = vi.mocked(pousserGroupeVersWp);
-const progression = vi.mocked(WpProgressionService, true);
+const declarer = vi.mocked(declarerSurPlateforme);
+const lireEtat = vi.mocked(getEtatProgressionPlateforme);
 
-const etape = (id: string, wpValue: string | null) => ({
+const etape = (
+  id: string,
+  wpValue: string | null,
+  type: "ETAPE2" | "JALON" = "ETAPE2",
+) => ({
   id,
   number: id,
   name: id,
   image_src: null,
   couleur: null,
   niveau: 2,
+  type,
   wpValue,
   declaree: false,
   origine: null,
@@ -55,20 +68,24 @@ beforeEach(() => {
     progression: [],
   });
   pousserGroupe.mockResolvedValue({ success: true });
-  progression.declarerSurPlateforme.mockResolvedValue({ success: true });
+  declarer.mockResolvedValue({ success: true });
 });
 
 describe("AccueilService.getEtat", () => {
-  it("propose les étapes connues de la plateforme et les groupes nettoyés", async () => {
-    progression.getEtat.mockResolvedValue({
-      etapes: [etape("2b", "202"), etape("0", null)],
+  it("propose les étapes à déclarer, hors jalons, et les groupes nettoyés", async () => {
+    lireEtat.mockResolvedValue({
+      etapes: [
+        etape("2b", "202"),
+        etape("3a", null),
+        etape("0", null, "JALON"),
+      ],
       ecritureActive: true,
     });
 
     const etat = await AccueilService.getEtat("u1", "7");
 
     expect(etat).toEqual({
-      etapes: [etape("2b", "202")],
+      etapes: [etape("2b", "202"), etape("3a", null)],
       groupes: [
         { value: "1", label: "BARR" },
         { value: "7", label: "COLMAR" },
@@ -84,7 +101,7 @@ describe("AccueilService.getEtat", () => {
   });
 
   it("ne propose rien quand la liste des groupes est illisible", async () => {
-    progression.getEtat.mockResolvedValue({ etapes: [], ecritureActive: true });
+    lireEtat.mockResolvedValue({ etapes: [], ecritureActive: true });
     choix.mockResolvedValue(null);
 
     expect(await AccueilService.getEtat("u1", null)).toBeNull();
@@ -104,9 +121,7 @@ describe("AccueilService.terminer", () => {
       where: { id: "u1" },
       data: { groupe: "COLMAR" },
     });
-    expect(progression.declarerSurPlateforme).toHaveBeenCalledWith("u1", [
-      "e1",
-    ]);
+    expect(declarer).toHaveBeenCalledWith("u1", ["e1"]);
     expect(db.user.update).toHaveBeenCalledWith({
       where: { id: "u1" },
       data: { accueilTermineAt: expect.any(Date) },
@@ -117,7 +132,7 @@ describe("AccueilService.terminer", () => {
     await AccueilService.terminer("u1", { etapeIds: null, groupe: null });
 
     expect(pousserGroupe).not.toHaveBeenCalled();
-    expect(progression.declarerSurPlateforme).not.toHaveBeenCalled();
+    expect(declarer).not.toHaveBeenCalled();
     expect(db.user.update).toHaveBeenCalledTimes(1);
   });
 
@@ -127,13 +142,13 @@ describe("AccueilService.terminer", () => {
       groupe: "999",
     });
 
-    expect(result.success).toBe(false);
+    expect(result).toEqual({ success: false, error: MESSAGE_GROUPE_INCONNU });
     expect(pousserGroupe).not.toHaveBeenCalled();
     expect(db.user.update).not.toHaveBeenCalled();
   });
 
   it("laisse l'accueil ouvert si la plateforme refuse les étapes", async () => {
-    progression.declarerSurPlateforme.mockResolvedValue({
+    declarer.mockResolvedValue({
       success: false,
       error: "Refus",
     });
@@ -145,5 +160,25 @@ describe("AccueilService.terminer", () => {
 
     expect(result).toEqual({ success: false, error: "Refus" });
     expect(db.user.update).not.toHaveBeenCalled();
+  });
+
+  it("renvoie un refus dont le message est toujours une chaîne", async () => {
+    declarer.mockResolvedValue({
+      success: false,
+      error: "Refus",
+    });
+
+    const result = await AccueilService.terminer("u1", {
+      etapeIds: ["e1"],
+      groupe: null,
+    });
+
+    if (result.success) {
+      throw new Error("Le refus attendu n'a pas eu lieu.");
+    }
+
+    const message: string = result.error;
+
+    expect(message).toBe("Refus");
   });
 });

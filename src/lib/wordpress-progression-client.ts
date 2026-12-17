@@ -1,3 +1,5 @@
+import type { ServiceResult } from "@/types";
+
 import {
   appelerProfilWp,
   getWordpressCookieHeader,
@@ -5,7 +7,7 @@ import {
 } from "@/lib/wordpress-auth";
 import { avecCategories } from "@/lib/wordpress-progression";
 
-type ResultatEcritureWp = { success: boolean; error?: string };
+export const MESSAGE_PLATEFORME_INJOIGNABLE = "Plateforme injoignable.";
 
 export function ecritureProgressionActive(): boolean {
   return process.env.WORDPRESS_PROGRESSION_WRITE === "true";
@@ -13,17 +15,15 @@ export function ecritureProgressionActive(): boolean {
 
 export function pousserProgressionVersWp(
   valeurs: string[],
-): Promise<ResultatEcritureWp> {
+): Promise<ServiceResult> {
   return ecrireProfilWp({ progression: avecCategories(valeurs) });
 }
 
-export function pousserGroupeVersWp(
-  valeur: string,
-): Promise<ResultatEcritureWp> {
+export function pousserGroupeVersWp(valeur: string): Promise<ServiceResult> {
   return ecrireProfilWp({ groupe: valeur });
 }
 
-async function ecrireProfilWp(corps: unknown): Promise<ResultatEcritureWp> {
+async function ecrireProfilWp(corps: unknown): Promise<ServiceResult> {
   if (!ecritureProgressionActive()) {
     return {
       success: false,
@@ -38,6 +38,13 @@ async function ecrireProfilWp(corps: unknown): Promise<ResultatEcritureWp> {
     return { success: false, error: "Session WordPress introuvable." };
   }
 
+  return envoyerAuProfilWp(cookieHeader, corps);
+}
+
+async function envoyerAuProfilWp(
+  cookieHeader: string,
+  corps: unknown,
+): Promise<ServiceResult> {
   try {
     const res = await appelerProfilWp(cookieHeader, { corps });
 
@@ -47,11 +54,24 @@ async function ecrireProfilWp(corps: unknown): Promise<ResultatEcritureWp> {
         error: `La plateforme a refusé la mise à jour (${res.status}).`,
       };
     }
+  } catch (error) {
+    console.error("Écriture du profil sur la plateforme impossible:", error);
 
+    return { success: false, error: MESSAGE_PLATEFORME_INJOIGNABLE };
+  }
+
+  await oublierSessionEnCache();
+
+  return { success: true };
+}
+
+async function oublierSessionEnCache(): Promise<void> {
+  try {
     await oublierSessionWp();
-
-    return { success: true };
-  } catch {
-    return { success: false, error: "Plateforme injoignable." };
+  } catch (error) {
+    console.error(
+      "Session WordPress en cache non oubliée après l'écriture du profil:",
+      error,
+    );
   }
 }

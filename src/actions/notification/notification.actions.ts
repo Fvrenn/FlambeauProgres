@@ -1,35 +1,15 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
+import { revaliderApres } from "@/lib/revalidation";
 import { NotificationService } from "@/services/notification.service";
 
 const idSchema = z.string().min(1);
 
-export async function getMyNotifications() {
-  const user = await getUser();
-
-  if (!user) {
-    return [];
-  }
-
-  return NotificationService.getForUser(user.id);
-}
-
-export async function getSignatureNotifications(): Promise<string | null> {
-  const user = await getUser();
-
-  if (!user) {
-    return null;
-  }
-
-  return NotificationService.getSignature(user.id);
-}
-
 export async function markNotificationAsRead(notificationId: string) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false, error: "Non autorisé" };
@@ -43,7 +23,7 @@ export async function markNotificationAsRead(notificationId: string) {
 
   try {
     await NotificationService.markAsRead(parsed.data, user.id);
-    revalidatePath("/");
+    revaliderApres("notification-lue");
 
     return { success: true };
   } catch (error) {
@@ -54,7 +34,7 @@ export async function markNotificationAsRead(notificationId: string) {
 }
 
 export async function markAllNotificationsAsRead() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false, error: "Non autorisé" };
@@ -62,7 +42,7 @@ export async function markAllNotificationsAsRead() {
 
   try {
     await NotificationService.markAllAsRead(user.id);
-    revalidatePath("/");
+    revaliderApres("notification-lue");
 
     return { success: true };
   } catch (error) {
@@ -78,7 +58,7 @@ export async function markAllNotificationsAsRead() {
 export async function markNotificationsAsReadForJustification(
   justificationId: string,
 ) {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     return { success: false, error: "Non autorisé" };
@@ -92,8 +72,7 @@ export async function markNotificationsAsReadForJustification(
 
   try {
     await NotificationService.markAsReadForJustification(user.id, parsed.data);
-    revalidatePath("/");
-    revalidatePath("/referent/dashboard");
+    revaliderApres("notification-lue");
 
     return { success: true };
   } catch (error) {

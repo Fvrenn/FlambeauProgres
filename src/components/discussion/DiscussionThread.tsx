@@ -1,35 +1,33 @@
 "use client";
 
-import type { UserRole } from "@prisma/client";
 import type { ThreadObjectif } from "./types";
+import type { ResultatAction } from "@/types";
 
 import { Button } from "@heroui/react";
 
 import MessageList from "./MessageList";
 import MessageComposer from "./MessageComposer";
-import ValidateRealisation from "./ValidateRealisation";
+import ValiderRealisation from "./ValiderRealisation";
 import { useDiscussionThread } from "./useDiscussionThread";
 
 import { Icon } from "@/lib/icons";
 import { ConfirmPopover } from "@/components/ui";
-import { LIBELLE_TYPE_OBJECTIF, STATUTS_EN_ATTENTE } from "@/lib/justification";
-import { estReferent } from "@/lib/roles";
+import { retraitPossible } from "@/lib/statut-de-depart";
+import { LIBELLE_TYPE_OBJECTIF } from "@/lib/justification";
 
 export type DiscussionViewer = {
   id: string;
   name: string;
   image: string | null;
-  role?: UserRole;
 } | null;
-
-type ResultatAction = { success: boolean; error?: string };
 
 interface DiscussionThreadProps {
   justificationId: string;
   objectif: ThreadObjectif;
   viewer: DiscussionViewer;
-  peutValider?: boolean;
+  peutValider: boolean;
   peutEcrire?: boolean;
+  refusEvaluation?: string;
   onRetirer?: () => Promise<ResultatAction>;
 }
 
@@ -39,15 +37,11 @@ export default function DiscussionThread({
   viewer,
   peutValider,
   peutEcrire = true,
+  refusEvaluation = "",
   onRetirer,
 }: DiscussionThreadProps) {
   const libelle = LIBELLE_TYPE_OBJECTIF[objectif.type];
   const viewerId = viewer?.id;
-  const viewerRole = viewer?.role;
-  const author = viewer
-    ? { id: viewer.id, name: viewer.name, image: viewer.image }
-    : null;
-
   const {
     messages,
     statut,
@@ -58,14 +52,9 @@ export default function DiscussionThread({
     sendMessage,
     validate,
     annulerValidation,
-  } = useDiscussionThread(justificationId, { id: viewerId, author });
+  } = useDiscussionThread(justificationId, viewer);
 
-  const evalue = peutValider ?? estReferent(viewerRole);
-  const peutRetirer =
-    Boolean(onRetirer) &&
-    !etapeValidee &&
-    statut !== null &&
-    STATUTS_EN_ATTENTE.includes(statut);
+  const peutRetirer = retraitPossible(statut, etapeValidee) === "soumission";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -100,7 +89,7 @@ export default function DiscussionThread({
               {libelle.charAt(0).toUpperCase()}
               {libelle.slice(1)} validée, fil clôturé
             </div>
-            {evalue && !etapeValidee && (
+            {peutValider && !etapeValidee && (
               <ConfirmPopover
                 confirmLabel="Annuler la validation"
                 message={`La ${libelle} repassera dans la liste « à valider ».`}
@@ -119,9 +108,9 @@ export default function DiscussionThread({
           </>
         ) : (
           <>
-            {evalue && (
+            {peutValider && (
               <>
-                <ValidateRealisation
+                <ValiderRealisation
                   disabled={!viewerId}
                   libelle={libelle}
                   onValidate={validate}
@@ -134,16 +123,16 @@ export default function DiscussionThread({
                 )}
               </>
             )}
-            {peutEcrire ? (
+            {refusEvaluation && (
+              <p className="text-center text-xs text-default-500">
+                {refusEvaluation}
+              </p>
+            )}
+            {peutEcrire && (
               <MessageComposer
                 disabled={!viewerId}
                 onSend={(text, file) => sendMessage({ text, file })}
               />
-            ) : (
-              <p className="text-center text-xs text-default-500">
-                Lecture seule : l&apos;évaluation revient à la commission
-                Formation.
-              </p>
             )}
             {peutRetirer && onRetirer && (
               <ConfirmPopover

@@ -87,6 +87,38 @@ export function parseWpProfile(wp: {
   };
 }
 
+export type CompteWp = {
+  id: number;
+  nickname: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  avatar_url: string;
+};
+
+export type IdentiteWp = {
+  wpUserId: number;
+  email: string;
+  name: string;
+  image: string;
+  groupe: string | null;
+};
+
+export function identiteWp(compte: CompteWp, profil: WpProfile): IdentiteWp {
+  const nomComplet = [compte.first_name, compte.last_name]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return {
+    wpUserId: compte.id,
+    email: compte.email,
+    name: nomComplet || compte.nickname,
+    image: compte.avatar_url,
+    groupe: profil.group,
+  };
+}
+
 export function getWpProfile(user: unknown): WpProfile | null {
   if (user && typeof user === "object" && "wp" in user) {
     return (user as { wp?: WpProfile | null }).wp ?? null;

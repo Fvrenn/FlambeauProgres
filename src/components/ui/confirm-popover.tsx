@@ -1,14 +1,15 @@
 "use client";
 
+import type { ResultatAction } from "@/types";
+
 import React, { useState, useTransition } from "react";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
-
-type ResultatAction = { success: boolean; error?: string };
 
 type ConfirmPopoverProps = {
   titre: string;
   message: string;
   confirmLabel: string;
+  intention?: "danger" | "validation";
   onConfirm: () => Promise<ResultatAction>;
   children: React.ReactElement;
 };
@@ -17,6 +18,7 @@ export function ConfirmPopover({
   titre,
   message,
   confirmLabel,
+  intention = "danger",
   onConfirm,
   children,
 }: ConfirmPopoverProps) {
@@ -54,7 +56,11 @@ export function ConfirmPopover({
             <p className="text-xs text-default-500">{message}</p>
           </div>
 
-          {erreur && <p className="text-xs text-danger">{erreur}</p>}
+          {erreur && (
+            <p className="text-xs text-danger" role="alert">
+              {erreur}
+            </p>
+          )}
 
           <div className="flex justify-end gap-2">
             <Button
@@ -66,7 +72,12 @@ export function ConfirmPopover({
               Annuler
             </Button>
             <Button
-              color="danger"
+              className={
+                intention === "validation"
+                  ? "bg-nav-active text-white data-[hover=true]:bg-nav-hover"
+                  : undefined
+              }
+              color={intention === "danger" ? "danger" : "default"}
               isLoading={isPending}
               size="sm"
               onPress={handleConfirm}

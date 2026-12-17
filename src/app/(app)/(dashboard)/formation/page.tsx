@@ -1,12 +1,12 @@
 import FormationClientPage from "./ClientPage";
 
-import { RafraichissementArrierePlan } from "@/components/application/rafraichissement/RafraichissementArrierePlan";
-import { getUser } from "@/lib/auth-server";
+import { ouvrirSession } from "@/lib/auth-server";
 import { redirectToLogin } from "@/lib/auth-redirect";
 import { FormationService } from "@/services/formation.service";
+import { PageEntete, PageEnveloppe } from "@/components/ui";
 
 export default async function FormationPage() {
-  const user = await getUser();
+  const user = await ouvrirSession();
 
   if (!user) {
     await redirectToLogin();
@@ -17,12 +17,9 @@ export default async function FormationPage() {
   const formations = await FormationService.list();
 
   return (
-    <>
-      <RafraichissementArrierePlan />
-      <div className="h-full flex flex-col gap-6">
-        <h4 className="text-3xl font-extrabold flex-shrink-0">Formation</h4>
-        <FormationClientPage formations={formations} />
-      </div>
-    </>
+    <PageEnveloppe>
+      <PageEntete titre="Formation" />
+      <FormationClientPage formations={formations} />
+    </PageEnveloppe>
   );
 }
