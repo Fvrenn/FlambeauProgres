@@ -3,10 +3,10 @@
 import type { OrigineGroupe, ValidationsGroupe } from "@/lib/groupes";
 
 import React from "react";
-import { cn } from "@heroui/react";
 
 import { ClassementChart } from "./ClassementChart";
 
+import { FiltreSegmente } from "@/components/ui";
 import { classerGroupes } from "@/lib/groupes";
 
 const ORIGINES: { key: OrigineGroupe; label: string }[] = [
@@ -34,28 +34,13 @@ export function ClassementGroupes({
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        aria-label="Origine des validations"
-        className="flex w-fit rounded-full bg-dashboard-card p-1"
-        role="group"
-      >
-        {ORIGINES.map((option) => (
-          <button
-            key={option.key}
-            aria-pressed={option.key === origine}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-tiny font-medium transition-colors duration-fast",
-              option.key === origine
-                ? "bg-nav-active text-white"
-                : "text-default-500 hover:text-foreground",
-            )}
-            type="button"
-            onClick={() => setOrigine(option.key)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <FiltreSegmente
+        className="flex-nowrap"
+        libelle="Origine des validations"
+        options={ORIGINES}
+        valeur={origine}
+        onChange={setOrigine}
+      />
 
       <ClassementChart
         data={data}

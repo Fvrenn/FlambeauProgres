@@ -1,21 +1,14 @@
 import "server-only";
 
+import type { ObjectifInput } from "@/lib/schemas-admin";
 import type { ServiceResult } from "@/types";
 
-import { Prisma, type TypeObjectif } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
 export const MESSAGE_OBJECTIF_AVEC_JUSTIFICATIONS =
   "Cet objectif a déjà reçu des justifications de chefs : le supprimer effacerait leur travail. Il ne pourra être supprimé que lorsque le référentiel permettra de l'archiver.";
-
-export type ObjectifInput = {
-  code: string;
-  description: string;
-  type: TypeObjectif;
-  fichiersRequis: boolean;
-  texteRequis: boolean;
-};
 
 export class ObjectifService {
   static async create(etapeId: string, data: ObjectifInput) {

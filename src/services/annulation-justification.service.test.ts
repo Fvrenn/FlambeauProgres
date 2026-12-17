@@ -1,15 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/prisma", () => {
-  const prisma = {
-    justification: { findUnique: vi.fn(), update: vi.fn() },
-    message: { create: vi.fn() },
-    notification: { deleteMany: vi.fn() },
-    $transaction: vi.fn(),
-  };
-
-  return { prisma };
-});
+vi.mock("@/lib/prisma", async () =>
+  (await import("../../test/fil-discussion")).baseDeTest(),
+);
 
 vi.mock("@/services/dossier.service", () => ({
   estValideePourChef: vi.fn(),
@@ -18,6 +11,8 @@ vi.mock("@/services/dossier.service", () => ({
 vi.mock("@/services/prevenir.service", () => ({
   supprimerPourEvaluateurs: vi.fn(),
 }));
+
+import { simulerFil } from "../../test/fil-discussion";
 
 import {
   MESSAGE_JUSTIFICATION_INTROUVABLE,
@@ -29,16 +24,13 @@ import { annulerSoumission } from "@/services/annulation-justification.service";
 import { estValideePourChef } from "@/services/dossier.service";
 import { supprimerPourEvaluateurs } from "@/services/prevenir.service";
 
-const db = vi.mocked(prisma, true);
+const { db, preparerFil } = simulerFil(prisma);
 const lireValidee = vi.mocked(estValideePourChef);
 const supprimer = vi.mocked(supprimerPourEvaluateurs);
 
 beforeEach(() => {
   vi.resetAllMocks();
-  db.$transaction.mockImplementation(async (cb: (tx: typeof db) => unknown) =>
-    cb(db),
-  );
-  db.message.create.mockResolvedValue({ id: "m1" } as never);
+  preparerFil();
   lireValidee.mockResolvedValue(false);
 });
 
@@ -62,8 +54,8 @@ describe("annulerSoumission", () => {
     });
 
     expect(result.success).toBe(true);
-    expect(db.justification.update).toHaveBeenCalledWith({
-      where: { id: "j1" },
+    expect(db.justification.updateMany).toHaveBeenCalledWith({
+      where: { id: "j1", statut: "AUTO_VALIDEE" },
       data: { statut: "BROUILLON", soumiseAt: null, valideeAt: null },
     });
     expect(db.message.create).not.toHaveBeenCalled();
@@ -103,7 +95,7 @@ describe("annulerSoumission", () => {
       success: false,
       error: `Cette ${LIBELLE_TYPE_OBJECTIF.REALISATION} a déjà été validée par ton évaluateur`,
     });
-    expect(db.justification.update).not.toHaveBeenCalled();
+    expect(db.justification.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuse quand l'étape est déjà validée", async () => {
@@ -121,7 +113,7 @@ describe("annulerSoumission", () => {
       success: false,
       error: MESSAGE_RETOUR_EN_ARRIERE_REFUSE,
     });
-    expect(db.justification.update).not.toHaveBeenCalled();
+    expect(db.justification.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuse la justification d'un autre chef", async () => {
@@ -138,7 +130,7 @@ describe("annulerSoumission", () => {
       success: false,
       error: MESSAGE_JUSTIFICATION_INTROUVABLE,
     });
-    expect(db.justification.update).not.toHaveBeenCalled();
+    expect(db.justification.updateMany).not.toHaveBeenCalled();
   });
 });
 
@@ -170,8 +162,8 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'annulation
     });
 
     expect(result).toEqual({ success: true });
-    expect(db.justification.update).toHaveBeenCalledWith({
-      where: { id: "j1" },
+    expect(db.justification.updateMany).toHaveBeenCalledWith({
+      where: { id: "j1", statut: "SOUMISE" },
       data: { statut: "BROUILLON", soumiseAt: null, valideeAt: null },
     });
     expect(console.error).toHaveBeenCalledWith(

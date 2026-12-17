@@ -1,16 +1,19 @@
 import "server-only";
 
 import type { ServiceResult } from "@/types";
-import type { StatutJustification, TypeObjectif } from "@prisma/client";
+import type { StatutJustification } from "@prisma/client";
 
 import {
   LIBELLE_TYPE_OBJECTIF,
   MESSAGE_JUSTIFICATION_INTROUVABLE,
   MESSAGE_RETOUR_EN_ARRIERE_REFUSE,
-  STATUTS_EN_ATTENTE,
 } from "@/lib/justification";
+import { retraitPossible } from "@/lib/statut-de-depart";
 import { prisma } from "@/lib/prisma";
-import { DiscussionService } from "@/services/discussion.service";
+import {
+  CONFLIT_JUSTIFICATION,
+  DiscussionService,
+} from "@/services/discussion.service";
 import { estValideePourChef } from "@/services/dossier.service";
 import { supprimerPourEvaluateurs } from "@/services/prevenir.service";
 
@@ -31,22 +34,38 @@ export async function annulerSoumission(input: {
     return { success: false, error: MESSAGE_JUSTIFICATION_INTROUVABLE };
   }
 
-  const refus = await refusDAnnulation(chefId, justification);
+  const { statut, etapeId, objectif } = justification;
+  const libelle = LIBELLE_TYPE_OBJECTIF[objectif.type];
 
-  if (refus) {
-    return { success: false, error: refus };
+  if (statut === "VALIDEE") {
+    return {
+      success: false,
+      error: `Cette ${libelle} a déjà été validée par ton évaluateur`,
+    };
   }
 
-  if (STATUTS_EN_ATTENTE.includes(justification.statut)) {
-    await retirerSoumissionEnAttente(chefId, justificationId);
-  } else {
-    await prisma.justification.update({
-      where: { id: justificationId },
-      data: STATUT_BROUILLON,
-    });
+  const etapeValidee = await estValideePourChef(chefId, etapeId);
+  const retrait = retraitPossible(statut, etapeValidee);
+
+  if (!retrait) {
+    return {
+      success: false,
+      error:
+        statut === "BROUILLON"
+          ? `Cette ${libelle} n'est pas envoyée`
+          : MESSAGE_RETOUR_EN_ARRIERE_REFUSE,
+    };
+  }
+  if (retrait === "soumission") {
+    return retirerSoumissionEnAttente(chefId, justificationId, statut);
   }
 
-  return { success: true };
+  const { count } = await prisma.justification.updateMany({
+    where: { id: justificationId, statut },
+    data: STATUT_BROUILLON,
+  });
+
+  return count ? { success: true } : CONFLIT_JUSTIFICATION;
 }
 
 function lireJustification(justificationId: string) {
@@ -56,37 +75,13 @@ function lireJustification(justificationId: string) {
   });
 }
 
-async function refusDAnnulation(
-  chefId: string,
-  justification: {
-    statut: StatutJustification;
-    etapeId: string;
-    objectif: { type: TypeObjectif };
-  },
-): Promise<string | null> {
-  const libelle = LIBELLE_TYPE_OBJECTIF[justification.objectif.type];
-
-  if (justification.statut === "VALIDEE") {
-    return `Cette ${libelle} a déjà été validée par ton évaluateur`;
-  }
-
-  if (
-    justification.statut !== "AUTO_VALIDEE" &&
-    !STATUTS_EN_ATTENTE.includes(justification.statut)
-  ) {
-    return `Cette ${libelle} n'est pas envoyée`;
-  }
-
-  return (await estValideePourChef(chefId, justification.etapeId))
-    ? MESSAGE_RETOUR_EN_ARRIERE_REFUSE
-    : null;
-}
-
 async function retirerSoumissionEnAttente(
   chefId: string,
   justificationId: string,
-): Promise<void> {
-  await DiscussionService.ajouterMessageEtChangerStatut({
+  statutLu: StatutJustification,
+): Promise<ServiceResult> {
+  const resultat = await DiscussionService.ajouterMessageEtChangerStatut({
+    statutLu,
     message: {
       justificationId,
       auteurId: chefId,
@@ -96,5 +91,9 @@ async function retirerSoumissionEnAttente(
     miseAJour: STATUT_BROUILLON,
   });
 
+  if (!resultat.success) return resultat;
+
   await supprimerPourEvaluateurs(justificationId, chefId);
+
+  return { success: true };
 }

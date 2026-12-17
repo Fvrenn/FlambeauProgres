@@ -21,6 +21,12 @@ vi.mock("@/services/validation-etape.service", async (importOriginal) => ({
 }));
 
 import { verifierRevalidation } from "../../../test/ecrans-revalides";
+import {
+  session,
+  REFUS_DE_ROLE,
+  REFUS_DE_DONNEES,
+  PANNE,
+} from "../../../test/session";
 
 import { validerEtape2, validerEtape3, validerJalon } from "./etape.actions";
 
@@ -34,25 +40,12 @@ import {
   validerEtape3PourChef,
 } from "@/services/validation-etape.service";
 
-const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
-const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
-const PANNE = { success: false, error: "Erreur serveur" };
-
 const ROLES_ENCADRANT: UserRole[] = [
   "REFERENT",
   "ADMIN",
   "COMMISSION_FORMATION",
   "COORDINATEUR_NATIONAL",
 ];
-
-function session(role: UserRole) {
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "u1",
-    name: "Alex",
-    email: "alex@exemple.fr",
-    role,
-  } as never);
-}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -87,7 +80,7 @@ describe.each([
   });
 
   it("refuse quand la session manque", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await action("c1", "e1")).toEqual(REFUS_DE_ROLE);
     expect(service).not.toHaveBeenCalled();
@@ -150,7 +143,7 @@ describe.each([
 
 describe("validerJalon", () => {
   it("refuse quand la session manque, sans appeler le service", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await validerJalon("e1")).toEqual(REFUS_DE_ROLE);
     expect(autoValiderJalon).not.toHaveBeenCalled();

@@ -3,18 +3,29 @@
 import { cn } from "@heroui/react";
 
 type FiltreSegmenteProps<T extends string> = {
+  libelle: string;
+  className?: string;
   options: readonly { key: T; label: string }[];
   valeur: T;
   onChange: (valeur: T) => void;
 };
 
 export function FiltreSegmente<T extends string>({
+  libelle,
+  className,
   options,
   valeur,
   onChange,
 }: FiltreSegmenteProps<T>) {
   return (
-    <div className="flex w-fit flex-wrap rounded-full bg-dashboard-card p-1">
+    <div
+      aria-label={libelle}
+      className={cn(
+        "flex w-fit flex-wrap rounded-full bg-dashboard-card p-1",
+        className,
+      )}
+      role="group"
+    >
       {options.map((option) => (
         <button
           key={option.key}

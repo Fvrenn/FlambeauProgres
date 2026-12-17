@@ -2,9 +2,10 @@
 
 import type { StatutJustification } from "@prisma/client";
 import type { ThreadMessage } from "@/services/discussion.service";
-import type { ThreadAuthor, UiMessage } from "./types";
+import type { DiscussionViewer } from "./DiscussionThread";
+import type { UiMessage } from "./types";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   annulerValidationRealisation,
@@ -20,81 +21,52 @@ const MESSAGE_NON_ENVOYE =
   "Message non envoyé : vérifie ta connexion puis réessaie";
 
 function toUiMessage(message: ThreadMessage): UiMessage {
-  return {
-    id: message.id,
-    auteurId: message.auteurId,
-    contenu: message.contenu,
-    type: message.type,
-    createdAt: new Date(message.createdAt),
-    auteur: {
-      id: message.auteur.id,
-      name: message.auteur.name,
-      image: message.auteur.image,
-    },
-    fichier: message.fichier
-      ? {
-          id: message.fichier.id,
-          nomOriginal: message.fichier.nomOriginal,
-          mimeType: message.fichier.mimeType,
-        }
-      : null,
-  };
+  return { ...message, createdAt: new Date(message.createdAt) };
 }
 
-type Viewer = { id: string | undefined; author: ThreadAuthor | null };
+async function lireFil(justificationId: string) {
+  return getThread(justificationId).catch(() => ({
+    success: false as const,
+    error: "Impossible de charger la discussion. Vérifie ta connexion.",
+  }));
+}
 
-type ResultatFil = Awaited<ReturnType<typeof getThread>>;
-
-export function useDiscussionThread(justificationId: string, viewer: Viewer) {
+function useLectureFil(justificationId: string) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [statut, setStatut] = useState<StatutJustification | null>(null);
   const [etapeValidee, setEtapeValidee] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const appliquerSiLu = useCallback((result: ResultatFil) => {
-    if (!result.success) {
-      return;
-    }
+  const derniereLecture = useRef<symbol | null>(null);
+  const refresh = useCallback(() => {
+    const lecture = Symbol();
 
-    const server = result.data.messages.map(toUiMessage);
+    derniereLecture.current = lecture;
 
-    setMessages((prev) => [...server, ...prev.filter((m) => m.pending)]);
-    setStatut(result.data.statut);
-    setEtapeValidee(result.data.etapeValidee);
-    setError(null);
-  }, []);
+    return lireFil(justificationId).then((result) => {
+      if (lecture !== derniereLecture.current) return;
+      setIsLoading(false);
+      if (!result.success) {
+        setError(result.error);
 
-  const refresh = useCallback(async () => {
-    appliquerSiLu(await getThread(justificationId));
-  }, [justificationId, appliquerSiLu]);
-
-  useEffect(() => {
-    let estAnnule = false;
-
-    getThread(justificationId).then((result) => {
-      if (estAnnule) {
         return;
       }
 
-      appliquerSiLu(result);
+      const server = result.data.messages.map(toUiMessage);
 
-      if (!result.success) {
-        setError(result.error);
-      }
-
-      setIsLoading(false);
+      setMessages((prev) => [...server, ...prev.filter((m) => m.pending)]);
+      setStatut(result.data.statut);
+      setEtapeValidee(result.data.etapeValidee);
+      setError(null);
     });
-
-    return () => {
-      estAnnule = true;
-    };
-  }, [justificationId, appliquerSiLu]);
+  }, [justificationId]);
 
   useEffect(() => {
+    void refresh();
     const tick = () => {
       if (document.visibilityState === "visible") {
-        refresh();
+        void refresh();
       }
     };
 
@@ -103,10 +75,31 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
     document.addEventListener("visibilitychange", tick);
 
     return () => {
+      derniereLecture.current = null;
       clearInterval(intervalId);
       document.removeEventListener("visibilitychange", tick);
     };
   }, [refresh]);
+
+  return {
+    messages,
+    setMessages,
+    setStatut,
+    statut,
+    etapeValidee,
+    isLoading,
+    error,
+    setError,
+    refresh,
+  };
+}
+
+export function useDiscussionThread(
+  justificationId: string,
+  viewer: DiscussionViewer,
+) {
+  const { setMessages, setStatut, setError, refresh, ...fil } =
+    useLectureFil(justificationId);
 
   const sendMessage = async ({
     text,
@@ -116,9 +109,8 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
     file: File | null;
   }): Promise<boolean> => {
     const trimmed = text.trim();
-    const { id: viewerId, author } = viewer;
 
-    if ((!trimmed && !file) || !viewerId || !author) {
+    if ((!trimmed && !file) || !viewer) {
       return false;
     }
 
@@ -135,11 +127,11 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
     const tempId = `temp-${Date.now()}`;
     const optimistic: UiMessage = {
       id: tempId,
-      auteurId: viewerId,
+      auteurId: viewer.id,
       contenu: trimmed || null,
       type: "USER",
       createdAt: new Date(),
-      auteur: author,
+      auteur: viewer,
       fichier: file
         ? { id: tempId, nomOriginal: file.name, mimeType: file.type }
         : null,
@@ -164,56 +156,39 @@ export function useDiscussionThread(justificationId: string, viewer: Viewer) {
 
     const real = toUiMessage(result.data);
 
-    setMessages((prev) => prev.map((m) => (m.id === tempId ? real : m)));
+    setMessages((prev) =>
+      prev
+        .filter((m) => m.id !== real.id)
+        .map((m) => (m.id === tempId ? real : m)),
+    );
     await refresh();
 
     return true;
   };
 
-  const validate = async () => {
-    if (!viewer.id) {
-      return;
-    }
-
-    const result = await validerRealisation(justificationId).catch(() => ({
+  const modifierValidation = async (statut: "VALIDEE" | "SOUMISE") => {
+    if (!viewer) return { success: false, error: "Non authentifié" };
+    const valider = statut === "VALIDEE";
+    const action = valider ? validerRealisation : annulerValidationRealisation;
+    const result = await action(justificationId).catch(() => ({
       success: false as const,
-      error: "Validation non enregistrée : vérifie ta connexion puis réessaie",
+      error: valider
+        ? "Validation non enregistrée : vérifie ta connexion puis réessaie"
+        : "Annulation non enregistrée : vérifie ta connexion puis réessaie",
     }));
 
-    if (result.success) {
-      await refresh();
-    } else {
-      setError(result.error);
-    }
-  };
+    if (!result.success) return result;
+    setStatut(statut);
+    await refresh();
 
-  const annulerValidation = async () => {
-    const result = await annulerValidationRealisation(justificationId).catch(
-      () => ({
-        success: false as const,
-        error:
-          "Annulation non enregistrée : vérifie ta connexion puis réessaie",
-      }),
-    );
-
-    if (result.success) {
-      await refresh();
-
-      return { success: true };
-    }
-
-    return { success: false, error: result.error };
+    return { success: true };
   };
 
   return {
-    messages,
-    statut,
-    etapeValidee,
-    isLoading,
-    error,
-    readOnly: statut ? estJustificationValidee(statut) : false,
+    ...fil,
+    readOnly: fil.statut ? estJustificationValidee(fil.statut) : false,
     sendMessage,
-    validate,
-    annulerValidation,
+    validate: () => modifierValidation("VALIDEE"),
+    annulerValidation: () => modifierValidation("SOUMISE"),
   };
 }

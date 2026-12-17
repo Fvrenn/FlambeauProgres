@@ -60,17 +60,7 @@ export default function EtapeModal({
   const onSubmit = (data: EtapeFormData) => {
     soumettre(() =>
       etape
-        ? updateEtape(
-            etape.id,
-            {
-              number: data.number,
-              name: data.name,
-              description: data.description,
-              ordre: data.ordre,
-              wpValue: data.wpValue,
-            },
-            icone ?? undefined,
-          )
+        ? updateEtape(etape.id, data, icone ?? undefined)
         : createEtape(data, icone ?? undefined),
     );
   };

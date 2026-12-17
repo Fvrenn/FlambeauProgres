@@ -112,8 +112,11 @@ Ne s'affiche que si `accueilTermineAt` est vide.
       (`submitCompetence`).
 - [ ] Pour une étape sous le niveau 3, la compétence est **auto-validée** immédiatement.
 - [ ] Pour l'étape 3 et au-delà, la compétence part en « soumise » et attend la commission.
-- [ ] Ouvrir un objectif de type **réalisation** exige un fichier de preuve ; sans fichier, un
-      message l'indique et rien n'est envoyé (`submitRealisation`).
+- [ ] Pour une **réalisation**, activer la preuve obligatoire dans l’administration. Le formulaire et le serveur refusent alors le texte seul.
+- [ ] Désactiver la preuve obligatoire. Un texte suffit et, si le texte est facultatif, un fichier seul suffit aussi. Une réalisation vide reste refusée.
+- [ ] Couper le réseau pendant une première soumission. Au retour de l’erreur, la compétence retrouve son état initial.
+- [ ] Faire valider simultanément la même justification par deux évaluateurs. Un seul message système apparaît et une seule notification part.
+- [ ] Après un envoi enregistré, une erreur de relecture du fil conserve le message et vide la zone de saisie.
 - [ ] Un objectif dont le texte est requis refuse un envoi avec un texte vide.
 - [ ] Un fichier trop gros ou d'un type non autorisé est refusé avec un message lisible
       (`lib/fichiers.ts`).

@@ -6,6 +6,7 @@ import type { EspaceSuivi } from "@/lib/espaces-suivi";
 import { Button, Divider } from "@heroui/react";
 import Link from "next/link";
 
+import { filDisponible } from "@/lib/saisie-justification";
 import { Icon } from "@/lib/icons";
 import { lienDiscussion } from "@/lib/espaces-suivi";
 import { Card, CardBody, StatusChip } from "@/components/ui";
@@ -26,7 +27,7 @@ export function CarteObjectifRevise({
   espace,
 }: CarteObjectifReviseProps) {
   const justification = objectif.justifications[0] ?? null;
-  const aUnFil = justification && justification.statut !== "AUTO_VALIDEE";
+  const aUnFil = justification && filDisponible(justification.statut);
 
   return (
     <Card className="bg-dashboard-panel">

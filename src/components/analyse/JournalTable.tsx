@@ -25,14 +25,13 @@ import { telechargerCsv } from "@/lib/csv";
 import { lienDiscussion } from "@/lib/espaces-suivi";
 import { extrairePage } from "@/lib/pagination";
 import { estNiveauEtape3 } from "@/lib/roles";
-import { Icon } from "@/lib/icons";
 import {
   Badge,
   Button,
   CLASSES_PAGINATION,
   CLASSES_TABLEAU,
   FiltreSegmente,
-  Input,
+  ChampRecherche,
 } from "@/components/ui";
 
 const LIGNES_PAR_PAGE = 20;
@@ -106,16 +105,18 @@ export function JournalTable({ evenements, espace }: JournalTableProps) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-          <Input
-            isClearable
+          <ChampRecherche
             className="sm:max-w-72"
             placeholder="Chef, référent, étape, objectif…"
-            startContent={<Icon icon="solar:magnifer-linear" />}
             value={recherche}
-            onClear={() => handleRecherche("")}
             onValueChange={handleRecherche}
           />
-          <FiltreSegmente options={TYPES} valeur={type} onChange={handleType} />
+          <FiltreSegmente
+            libelle="Type de validation"
+            options={TYPES}
+            valeur={type}
+            onChange={handleType}
+          />
         </div>
         <Button
           size="sm"

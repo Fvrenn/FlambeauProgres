@@ -1,11 +1,11 @@
 import "server-only";
 
-import type { ObjectifInput } from "@/services/objectif.service";
+import type { ObjectifInput } from "@/lib/schemas-admin";
 
 import { prisma } from "@/lib/prisma";
 import { FILTRE_ETAPES_A_OBTENIR } from "@/services/etape-filtres.service";
 
-export type EtapeInfoInput = {
+type EtapeInfoInput = {
   number: string;
   name: string;
   description: string;

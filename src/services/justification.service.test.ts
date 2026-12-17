@@ -1,10 +1,12 @@
+import type { Objectif, TypeObjectif } from "@prisma/client";
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/prisma", () => {
   const prisma = {
     justification: {
       findUnique: vi.fn(),
-      update: vi.fn(),
+      updateMany: vi.fn(),
       findFirst: vi.fn(),
       create: vi.fn(),
     },
@@ -35,10 +37,11 @@ vi.mock("@/services/prevenir.service", () => ({
 import { LIBELLE_TYPE_OBJECTIF } from "@/lib/justification";
 import {
   MESSAGE_COMPETENCE_A_DECRIRE,
-  MESSAGE_OBJECTIF_INTROUVABLE,
+  MESSAGE_PREUVE_OBLIGATOIRE,
   MESSAGE_SOUMISSION_VIDE,
   MESSAGE_TEXTE_OBLIGATOIRE,
-} from "@/services/justification.service";
+} from "@/lib/saisie-justification";
+import { MESSAGE_OBJECTIF_INTROUVABLE } from "@/services/justification.service";
 import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";
 import { messageDejaValidee } from "@/lib/statut-de-depart";
 import { prisma } from "@/lib/prisma";
@@ -56,11 +59,37 @@ const lireValidee = vi.mocked(estValideePourChef);
 const prevenirDe = vi.mocked(prevenir);
 const supprimer = vi.mocked(supprimerPourEvaluateurs);
 
+const demande = { chefId: "c1", chefName: "Chef", objectifId: "o1" };
+
+function objectifEnBase(
+  type: TypeObjectif,
+  options: Partial<Pick<Objectif, "texteRequis" | "fichiersRequis">> = {},
+) {
+  const objectif = {
+    id: "o1",
+    etapeId: "e1",
+    code: "G8",
+    description: "Description",
+    type,
+    etape: { name: "E", niveau: 2, type: "ETAPE2" },
+    texteRequis: false,
+    fichiersRequis: false,
+    ...options,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  db.objectif.findUnique.mockResolvedValue(objectif);
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   db.$transaction.mockImplementation(async (cb: (tx: typeof db) => unknown) =>
     cb(db),
   );
+  db.justification.updateMany.mockResolvedValue({ count: 1 });
+  db.justification.findFirst.mockResolvedValue(null);
+  db.justification.create.mockResolvedValue({ id: "j1" } as never);
   db.message.create.mockResolvedValue({ id: "m1" } as never);
   etapeService.verifierAcces.mockResolvedValue({ success: true });
   lireValidee.mockResolvedValue(false);
@@ -77,38 +106,23 @@ describe("JustificationService - étape verrouillée", () => {
   });
 
   it("refuse une compétence d'une étape verrouillée", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "COMPETENCE",
-      etapeId: "e1",
-      etape: { niveau: 2 },
-      texteRequis: false,
-    } as never);
+    objectifEnBase("COMPETENCE");
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
     });
 
     expect(result).toEqual(refus);
     expect(db.justification.create).not.toHaveBeenCalled();
-    expect(db.justification.update).not.toHaveBeenCalled();
+    expect(db.justification.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuse une réalisation d'une étape verrouillée", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "REALISATION",
-      etapeId: "e1",
-      texteRequis: false,
-    } as never);
+    objectifEnBase("REALISATION");
 
     const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
       fichierData: null,
     });
@@ -131,13 +145,9 @@ describe("JustificationService.submitCompetence - étape 3", () => {
 
   it("envoie la compétence en évaluation à la commission au lieu de l'auto-valider", async () => {
     db.objectif.findUnique.mockResolvedValue(competenceEtape3 as never);
-    db.justification.findFirst.mockResolvedValue(null as never);
-    db.justification.create.mockResolvedValue({ id: "j1" } as never);
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "Mon expérience",
     });
 
@@ -159,9 +169,7 @@ describe("JustificationService.submitCompetence - étape 3", () => {
     db.objectif.findUnique.mockResolvedValue(competenceEtape3 as never);
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "   ",
     });
 
@@ -180,9 +188,7 @@ describe("JustificationService.submitCompetence - étape 3", () => {
     } as never);
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "",
     });
 
@@ -202,9 +208,7 @@ describe("JustificationService.submitCompetence - étape 3", () => {
     } as never);
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "Encore",
     });
 
@@ -217,12 +221,10 @@ describe("JustificationService.submitCompetence - étape 3", () => {
 
 describe("JustificationService.submitCompetence", () => {
   it("fails when the objectif is not found", async () => {
-    db.objectif.findUnique.mockResolvedValue(null as never);
+    db.objectif.findUnique.mockResolvedValue(null);
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
     });
 
@@ -233,16 +235,10 @@ describe("JustificationService.submitCompetence", () => {
   });
 
   it("rejects an objectif that is not a COMPETENCE", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "REALISATION",
-      etapeId: "e1",
-    } as never);
+    objectifEnBase("REALISATION");
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
     });
 
@@ -254,19 +250,10 @@ describe("JustificationService.submitCompetence", () => {
   });
 
   it("creates an AUTO_VALIDEE justification when none exists yet", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "COMPETENCE",
-      etapeId: "e1",
-      etape: { niveau: 2 },
-    } as never);
-    db.justification.findFirst.mockResolvedValue(null as never);
-    db.justification.create.mockResolvedValue({} as never);
+    objectifEnBase("COMPETENCE");
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
     });
 
@@ -284,25 +271,22 @@ describe("JustificationService.submitCompetence", () => {
   });
 
   it("updates the existing justification instead of creating a new one", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "COMPETENCE",
-      etapeId: "e1",
-      etape: { niveau: 2 },
+    objectifEnBase("COMPETENCE");
+    db.justification.findFirst.mockResolvedValue({
+      id: "j-existing",
+      statut: "BROUILLON",
     } as never);
-    db.justification.findFirst.mockResolvedValue({ id: "j-existing" } as never);
-    db.justification.update.mockResolvedValue({} as never);
 
     const result = await JustificationService.submitCompetence({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
     });
 
     expect(result.success).toBe(true);
-    expect(db.justification.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "j-existing" } }),
+    expect(db.justification.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "j-existing", statut: "BROUILLON" },
+      }),
     );
     expect(db.justification.create).not.toHaveBeenCalled();
   });
@@ -310,17 +294,10 @@ describe("JustificationService.submitCompetence", () => {
 
 describe("JustificationService.submitRealisation", () => {
   it("rejects an objectif that is not a REALISATION", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "COMPETENCE",
-      etapeId: "e1",
-      etape: { niveau: 2 },
-    } as never);
+    objectifEnBase("COMPETENCE");
 
     const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "txt",
       fichierData: null,
     });
@@ -330,43 +307,55 @@ describe("JustificationService.submitRealisation", () => {
       error: "Cet objectif n'est pas une réalisation",
     });
     expect(db.justification.create).not.toHaveBeenCalled();
-  });
-
-  it("rejects an objectif that is not a REALISATION", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "COMPETENCE",
-      etapeId: "e1",
-      etape: { name: "E", niveau: 2 },
-    } as never);
-
-    const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
-      contenu: "txt",
-      fichierData: null,
-    });
-
-    expect(result).toEqual({
-      success: false,
-      error: `Cet objectif n'est pas une ${LIBELLE_TYPE_OBJECTIF.REALISATION}`,
-    });
     expect(db.message.create).not.toHaveBeenCalled();
   });
 
+  it("refuse le texte seul quand la preuve est obligatoire", async () => {
+    objectifEnBase("REALISATION", { fichiersRequis: true });
+    const resultat = await JustificationService.submitRealisation({
+      ...demande,
+      contenu: "texte",
+      fichierData: null,
+    });
+
+    expect(resultat).toEqual({
+      success: false,
+      error: MESSAGE_PREUVE_OBLIGATOIRE,
+    });
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("accepte une preuve seule si le texte est facultatif", async () => {
+    objectifEnBase("REALISATION", { fichiersRequis: true });
+    const fichierData = {
+      nomOriginal: "preuve.pdf",
+      nomStockage: "a.pdf",
+      cheminFichier: "justifications/a.pdf",
+      type: "DOCUMENT" as const,
+      mimeType: "application/pdf",
+      taille: 123,
+    };
+    const resultat = await JustificationService.submitRealisation({
+      ...demande,
+      contenu: "",
+      fichierData,
+    });
+
+    expect(resultat).toEqual({ success: true });
+    expect(db.message.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          fichier: { create: { justificationId: "j1", ...fichierData } },
+        }),
+      }),
+    );
+  });
+
   it("rejects a submission with neither text nor file", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "REALISATION",
-      etapeId: "e1",
-      etape: { name: "E" },
-    } as never);
+    objectifEnBase("REALISATION");
 
     const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "   ",
       fichierData: null,
     });
@@ -376,19 +365,11 @@ describe("JustificationService.submitRealisation", () => {
   });
 
   it("creates a SOUMISE justification with a first message and notifies the referents", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "REALISATION",
-      etapeId: "e1",
-      etape: { name: "E", niveau: 2, type: "ETAPE2" },
-    } as never);
-    db.justification.findFirst.mockResolvedValue(null as never);
+    objectifEnBase("REALISATION");
     db.justification.create.mockResolvedValue({ id: "j-new" } as never);
 
     const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "ma réalisation",
       fichierData: null,
     });
@@ -410,28 +391,44 @@ describe("JustificationService.submitRealisation", () => {
     );
   });
 
-  it("re-submits an existing justification by updating it (no duplicate create)", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      type: "REALISATION",
-      etapeId: "e1",
-      etape: { name: "E", niveau: 2, type: "ETAPE2" },
+  it("ne rouvre pas une réalisation validée pendant sa resoumission", async () => {
+    objectifEnBase("REALISATION");
+    db.justification.findFirst.mockResolvedValue({
+      id: "j1",
+      statut: "SOUMISE",
     } as never);
-    db.justification.findFirst.mockResolvedValue({ id: "j-existing" } as never);
-    db.justification.update.mockResolvedValue({ id: "j-existing" } as never);
+    db.justification.updateMany.mockResolvedValue({ count: 0 });
+    const result = await JustificationService.submitRealisation({
+      ...demande,
+      contenu: "texte",
+      fichierData: null,
+    });
+
+    expect(result.success).toBe(false);
+    expect(db.justification.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "j1", statut: "SOUMISE" } }),
+    );
+    expect(db.message.create).not.toHaveBeenCalled();
+    expect(prevenirDe).not.toHaveBeenCalled();
+  });
+
+  it("re-submits an existing justification by updating it (no duplicate create)", async () => {
+    objectifEnBase("REALISATION");
+    db.justification.findFirst.mockResolvedValue({
+      id: "j-existing",
+      statut: "BROUILLON",
+    } as never);
 
     const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "nouvelle version",
       fichierData: null,
     });
 
     expect(result.success).toBe(true);
-    expect(db.justification.update).toHaveBeenCalledWith(
+    expect(db.justification.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "j-existing" },
+        where: { id: "j-existing", statut: "BROUILLON" },
         data: expect.objectContaining({ statut: "SOUMISE" }),
       }),
     );
@@ -459,21 +456,11 @@ describe("ADR-0006 : une panne de notification ne fait pas échouer l'action (av
   });
 
   it("ADR-0006 ligne 12 : la justification soumise reste enregistrée, avec un succès", async () => {
-    db.objectif.findUnique.mockResolvedValue({
-      id: "o1",
-      code: "G8",
-      description: "Description",
-      type: "REALISATION",
-      etapeId: "e1",
-      etape: { name: "E", niveau: 2, type: "ETAPE2" },
-    } as never);
-    db.justification.findFirst.mockResolvedValue(null as never);
+    objectifEnBase("REALISATION");
     db.justification.create.mockResolvedValue({ id: "j-new" } as never);
 
     const result = await JustificationService.submitRealisation({
-      chefId: "c1",
-      chefName: "Chef",
-      objectifId: "o1",
+      ...demande,
       contenu: "ma réalisation",
       fichierData: null,
     });

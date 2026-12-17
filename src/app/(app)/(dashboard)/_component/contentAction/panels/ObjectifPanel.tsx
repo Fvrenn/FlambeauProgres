@@ -1,8 +1,9 @@
 "use client";
 
+import type { AfficherSoumission } from "../../DashboardClient";
+
 import React, { useState } from "react";
 import Image from "next/image";
-import { Justification } from "@prisma/client";
 import { Tabs, Tab } from "@heroui/react";
 import { Divider } from "@heroui/divider";
 
@@ -23,10 +24,7 @@ import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 
 interface ObjectifPanelProps {
   selectedEtape: EtapeAvecObjectifs | null;
-  onUpdateJustification: (
-    objectifId: string,
-    justification: Partial<Justification>,
-  ) => void;
+  onUpdateJustification: AfficherSoumission;
   targetSubTab?: string | null;
   viewer: DiscussionViewer;
 }

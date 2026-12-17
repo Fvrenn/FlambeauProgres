@@ -84,7 +84,12 @@ export function ecransApres(ecriture: Ecriture): readonly Ecran[] {
 
 export function revaliderApres(ecriture: Ecriture): void {
   for (const ecran of ecransApres(ecriture)) {
-    revaliderEcran(ecran);
+    // L'écriture est déjà validée. Un écran en échec ne doit pas faire rejouer l'action.
+    try {
+      revaliderEcran(ecran);
+    } catch (erreur) {
+      console.error("Échec du rafraîchissement", ecriture, ecran, erreur);
+    }
   }
 }
 

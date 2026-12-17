@@ -55,13 +55,15 @@ export async function validerJustification(input: {
     return { success: false, error: refus };
   }
 
-  const message = await ecrireValidation(acteur, justification);
+  const resultat = await ecrireValidation(acteur, justification);
+
+  if (!resultat.success) return resultat;
 
   await marquerTraiteePourEvaluateurs(justificationId, justification.chefId);
   await prevenir({ nom: "OBJECTIF_VALIDE", justification, valideurName });
   await prevenirSiDossierAValider(justification);
 
-  return { success: true, data: message };
+  return resultat;
 }
 
 export async function annulerValidation(input: {
@@ -81,7 +83,8 @@ export async function annulerValidation(input: {
     return { success: false, error: refus };
   }
 
-  const message = await DiscussionService.ajouterMessageEtChangerStatut({
+  return DiscussionService.ajouterMessageEtChangerStatut({
+    statutLu: justification.statut,
     message: {
       justificationId,
       auteurId: acteur.id,
@@ -90,15 +93,14 @@ export async function annulerValidation(input: {
     },
     miseAJour: STATUT_APRES_ANNULATION,
   });
-
-  return { success: true, data: message };
 }
 
 function ecrireValidation(
   acteur: Acteur,
   justification: JustificationANotifier,
-): Promise<ThreadMessage> {
+): Promise<ServiceResult<ThreadMessage>> {
   return DiscussionService.ajouterMessageEtChangerStatut({
+    statutLu: justification.statut,
     message: {
       justificationId: justification.id,
       auteurId: acteur.id,

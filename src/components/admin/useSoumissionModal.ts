@@ -11,7 +11,10 @@ export function useSoumissionModal(onSucces: () => void) {
   const soumettre = (action: () => Promise<ResultatAction>) => {
     setErreur(null);
     startTransition(async () => {
-      const result = await action();
+      const result = await action().catch(() => ({
+        success: false,
+        error: "Enregistrement impossible, vérifie ta connexion.",
+      }));
 
       if (!result.success) {
         setErreur(result.error ?? "Une erreur est survenue");

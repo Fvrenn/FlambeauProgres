@@ -10,7 +10,7 @@ import {
   Justification,
   OrigineValidation,
 } from "@prisma/client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useOptimistic } from "react";
 import { useRouter } from "next/navigation";
 
 import ContentChemise from "./contentChemise/contentChemise";
@@ -21,13 +21,17 @@ import {
   markNotificationAsRead,
   markNotificationsAsReadForJustification,
 } from "@/actions/notification/notification.actions";
-import { creerIdTemporaire } from "@/lib/justification";
 import { estJalonBloquant } from "@/lib/parcours";
 import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
 
+type ApercuJustification = Pick<Justification, "id" | "statut" | "contenu">;
+export type AfficherSoumission = (
+  apercu: ApercuJustification & { objectifId: string },
+) => void;
+
 export type ObjectifAvecJustification = Objectif & {
-  justifications: Justification[];
+  justifications: ApercuJustification[];
 };
 
 export type EtapeAvecObjectifs = Etape & {
@@ -54,14 +58,11 @@ export default function DashboardClient({
 }: DashboardClientProps) {
   const router = useRouter();
 
-  const [etapes, setEtapes] = useState<EtapeAvecObjectifs[]>(initialEtapes);
-
-  const [lastInitialEtapes, setLastInitialEtapes] = useState(initialEtapes);
-
-  if (initialEtapes !== lastInitialEtapes) {
-    setLastInitialEtapes(initialEtapes);
-    setEtapes(initialEtapes);
-  }
+  const [etapes, afficherSoumission] = useOptimistic(
+    initialEtapes,
+    appliquerSoumission,
+  );
+  const unreadCount = notifications.filter((n) => !n.lue).length;
 
   const [selectedEtapeId, setSelectedEtapeId] = useState<string | null>(
     cible.etapeId,
@@ -95,35 +96,6 @@ export default function DashboardClient({
     if (etape) {
       setActiveTab("objectif");
     }
-  };
-
-  const updateJustification = (
-    objectifId: string,
-    justification: Partial<Justification>,
-  ) => {
-    setEtapes((prevEtapes) =>
-      prevEtapes.map((etape) => ({
-        ...etape,
-        objectifs: etape.objectifs.map((objectif) => {
-          if (objectif.id === objectifId) {
-            const existingJustification = objectif.justifications[0];
-            const updatedJustification = existingJustification
-              ? { ...existingJustification, ...justification }
-              : ({
-                  id: creerIdTemporaire(Date.now()),
-                  ...justification,
-                } as Justification);
-
-            return {
-              ...objectif,
-              justifications: [updatedJustification],
-            };
-          }
-
-          return objectif;
-        }),
-      })),
-    );
   };
 
   const handleNotificationClick = async (
@@ -160,11 +132,11 @@ export default function DashboardClient({
         notifications={notifications}
         selectedEtape={selectedEtape}
         targetSubTab={targetSubTab}
-        unreadCount={notifications.filter((n) => !n.lue).length}
+        unreadCount={unreadCount}
         viewer={viewer}
         onEtapeSelect={handleEtapeSelect}
         onNotificationClick={handleNotificationClick}
-        onUpdateJustification={updateJustification}
+        onUpdateJustification={afficherSoumission}
       />
       <div className="hidden md:flex flex-1 h-full min-h-0">
         <ContentAction
@@ -172,11 +144,11 @@ export default function DashboardClient({
           notifications={notifications}
           selectedEtape={selectedEtape}
           targetSubTab={targetSubTab}
-          unreadCount={notifications.filter((n) => !n.lue).length}
+          unreadCount={unreadCount}
           viewer={viewer}
           onNotificationClick={handleNotificationClick}
           onTabChange={setActiveTab}
-          onUpdateJustification={updateJustification}
+          onUpdateJustification={afficherSoumission}
         />
       </div>
 
@@ -188,10 +160,24 @@ export default function DashboardClient({
         objectif={modaleLienProfond.cible}
         viewer={viewer}
         onOpenChange={modaleLienProfond.fermer}
-        onUpdateJustification={updateJustification}
+        onUpdateJustification={afficherSoumission}
       />
     </div>
   );
+}
+
+function appliquerSoumission(
+  etapes: EtapeAvecObjectifs[],
+  { objectifId, ...apercu }: Parameters<AfficherSoumission>[0],
+): EtapeAvecObjectifs[] {
+  return etapes.map((etape) => ({
+    ...etape,
+    objectifs: etape.objectifs.map((objectif) =>
+      objectif.id === objectifId
+        ? { ...objectif, justifications: [apercu] }
+        : objectif,
+    ),
+  }));
 }
 
 function trouverObjectif(

@@ -101,11 +101,7 @@ export default function ReferentValidationModal({
           <DiscussionThread
             key={justification.id}
             justificationId={justification.id}
-            objectif={{
-              code: justification.objectif.code,
-              description: justification.objectif.description,
-              type: justification.objectif.type,
-            }}
+            objectif={justification.objectif}
             peutEcrire={justification.peutEcrire}
             peutValider={justification.peutValider}
             refusEvaluation={justification.refusEvaluation}

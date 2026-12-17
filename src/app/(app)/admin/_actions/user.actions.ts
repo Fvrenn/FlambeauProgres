@@ -1,47 +1,19 @@
 "use server";
 
-import { z } from "zod";
-import { UserRole } from "@prisma/client";
+import type { UserRole } from "@prisma/client";
 
+import { actionAdmin } from "./action-admin";
 import { idSchema } from "./schemas";
 
-import { authorizeRole } from "@/lib/auth-guards";
-import { revaliderApres } from "@/lib/revalidation";
-import { ROLES_GESTION_ADMIN } from "@/lib/roles";
+import { userSchema } from "@/lib/schemas-admin";
 import { UserService } from "@/services/user.service";
 
-const updateRoleSchema = z.object({
-  userId: idSchema,
-  role: z.nativeEnum(UserRole),
-});
-
 export async function updateUserRole(userId: string, role: UserRole) {
-  const user = await authorizeRole(...ROLES_GESTION_ADMIN);
-
-  if (!user) {
-    return { success: false, error: "Non autorisé" };
-  }
-
-  const parsed = updateRoleSchema.safeParse({ userId, role });
-
-  if (!parsed.success) {
-    return { success: false, error: "Données invalides" };
-  }
-
-  try {
-    const result = await UserService.updateRole({
-      acteur: user,
-      ...parsed.data,
-    });
-
-    if (result.success) {
-      revaliderApres("role-modifie");
-    }
-
-    return result;
-  } catch (error) {
-    console.error("Error updating user role:", error);
-
-    return { success: false, error: "Échec de la mise à jour du rôle" };
-  }
+  return actionAdmin({
+    schema: userSchema.extend({ userId: idSchema }),
+    saisie: { userId, role },
+    ecriture: "role-modifie",
+    erreur: "Échec de la mise à jour du rôle",
+    executer: (data, acteur) => UserService.updateRole({ acteur, ...data }),
+  });
 }

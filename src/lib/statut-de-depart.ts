@@ -14,11 +14,25 @@ export function messageNonSoumise(type: TypeObjectif): string {
   return `Cette ${LIBELLE_TYPE_OBJECTIF[type]} n'est pas soumise`;
 }
 
+function estEnAttente(statut: StatutJustification | null) {
+  return statut !== null && STATUTS_EN_ATTENTE.includes(statut);
+}
+
+export function retraitPossible(
+  statut: StatutJustification | null,
+  etapeValidee: boolean,
+) {
+  if (etapeValidee) return null;
+  if (statut === "AUTO_VALIDEE") return "auto-validation";
+
+  return estEnAttente(statut) ? "soumission" : null;
+}
+
 export function refusDeStatutDeDepart(
   statut: StatutJustification,
   type: TypeObjectif,
 ): string | null {
-  if (STATUTS_EN_ATTENTE.includes(statut)) {
+  if (estEnAttente(statut)) {
     return null;
   }
 

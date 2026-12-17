@@ -10,10 +10,9 @@ import { SelectGroupe } from "./SelectGroupe";
 import { SyntheseParEtape } from "./SyntheseParEtape";
 import { TableauEnAttente } from "./TableauEnAttente";
 
-import { Icon } from "@/lib/icons";
 import { extrairePage } from "@/lib/pagination";
 import { filtrerEnAttente, listerGroupes, TOUS } from "@/lib/suivi-filtres";
-import { Button, FiltreSegmente, Input } from "@/components/ui";
+import { Button, FiltreSegmente, ChampRecherche } from "@/components/ui";
 
 const LIGNES_PAR_PAGE = 15;
 
@@ -78,6 +77,7 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <FiltreSegmente
+            libelle="Statut de la justification"
             options={FILTRES_STATUT}
             valeur={statut}
             onChange={(valeur) => modifierFiltre({ statut: valeur })}
@@ -88,13 +88,10 @@ export function EnAttente({ lignes, synthese }: EnAttenteProps) {
             valeur={groupe}
             onChange={(valeur) => modifierFiltre({ groupe: valeur })}
           />
-          <Input
-            isClearable
+          <ChampRecherche
             className="lg:max-w-72"
             placeholder="Chef, étape, objectif…"
-            startContent={<Icon icon="solar:magnifer-linear" />}
             value={recherche}
-            onClear={() => modifierFiltre({ recherche: "" })}
             onValueChange={(valeur) => modifierFiltre({ recherche: valeur })}
           />
           {etapeId !== TOUS && (

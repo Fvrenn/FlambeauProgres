@@ -3,7 +3,7 @@
 import type { FormationAffichee } from "@/types";
 
 import { Image } from "@heroui/react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
@@ -14,12 +14,7 @@ import {
 import { FormModal } from "@/components/admin/FormModal";
 import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { Input } from "@/components/ui";
-
-const formationSchema = z.object({
-  titre: z.string().min(1, "Le titre est requis"),
-  imageUrl: z.string().url("URL d'image invalide"),
-  lien: z.string().url("Lien invalide"),
-});
+import { formationSchema } from "@/lib/schemas-admin";
 
 type FormationFormData = z.infer<typeof formationSchema>;
 
@@ -39,7 +34,7 @@ export default function FormationModal({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm<FormationFormData>({
     resolver: zodResolver(formationSchema),
@@ -50,7 +45,7 @@ export default function FormationModal({
     },
   });
 
-  const imageUrl = watch("imageUrl");
+  const imageUrl = useWatch({ control, name: "imageUrl" });
 
   const onSubmit = (data: FormationFormData) => {
     soumettre(() =>

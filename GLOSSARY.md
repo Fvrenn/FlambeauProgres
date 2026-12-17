@@ -110,8 +110,7 @@ Trois genres, à nommer précisément :
 
 Un passant n'est **pas** un écusson : il ne s'obtient pas en validant des objectifs et il ne se
 remet pas en cérémonie.
-_Éviter_ : barette, barrette (le mot employé aujourd'hui dans le code de la chemise 3D ne désigne
-correctement aucun des trois genres ; voir le §1 de `GUIDE-CODE-PROPRE.md`)
+_Éviter_ : barette, barrette.
 
 **Remise** :
 La cérémonie où les écussons obtenus sont effectivement donnés aux chefs, et son suivi. Elle a lieu

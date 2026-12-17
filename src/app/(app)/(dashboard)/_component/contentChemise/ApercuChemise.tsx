@@ -1,20 +1,17 @@
 import type { Branche } from "@/lib/wordpress-profile";
 
-import {
-  type BarettesApercu,
-  cheminApercuChemise,
-  REQUETE_TELEPHONE,
-} from "@/lib/apercu-chemise";
+import { cheminApercuChemise, REQUETE_TELEPHONE } from "@/lib/apercu-chemise";
+import { type NiveauChemise } from "@/lib/chemise-parts";
 
 type ApercuChemiseProps = {
   branche: Branche | null;
-  barettes: BarettesApercu;
+  niveau: NiveauChemise;
   className?: string;
 };
 
 export default function ApercuChemise({
   branche,
-  barettes,
+  niveau,
   className = "",
 }: ApercuChemiseProps) {
   return (
@@ -23,13 +20,13 @@ export default function ApercuChemise({
     >
       <source
         media={REQUETE_TELEPHONE}
-        srcSet={cheminApercuChemise("telephone", branche, barettes)}
+        srcSet={cheminApercuChemise("telephone", branche, niveau)}
       />
       <img
         alt=""
         className="absolute left-1/2 top-0 h-full w-auto max-w-none -translate-x-1/2"
         fetchPriority="high"
-        src={cheminApercuChemise("ordinateur", branche, barettes)}
+        src={cheminApercuChemise("ordinateur", branche, niveau)}
       />
     </picture>
   );

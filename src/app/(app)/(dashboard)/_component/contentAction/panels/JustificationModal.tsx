@@ -1,17 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import type { AfficherSoumission } from "../../DashboardClient";
+
+import { useState, useTransition } from "react";
 import { Modal, ModalContent, ModalBody } from "@heroui/react";
 import { useRouter } from "next/navigation";
-import { Justification } from "@prisma/client";
 
 import { ObjectifAvecJustification } from "../../DashboardClient";
 
 import { PiedJustification } from "./PiedJustification";
 import { SaisieJustification } from "./SaisieJustification";
 
-import { justificationALaSoumission } from "@/lib/justification";
-import { etatSaisieJustification } from "@/lib/saisie-justification";
+import {
+  creerIdTemporaire,
+  justificationALaSoumission,
+} from "@/lib/justification";
+import {
+  etatSaisieJustification,
+  peutSoumettre,
+} from "@/lib/saisie-justification";
 import { CLASSES_MODALE_DISCUSSION } from "@/components/discussion/types";
 import DiscussionThread, {
   type DiscussionViewer,
@@ -27,10 +34,7 @@ interface JustificationModalProps {
   niveauEtape: number;
   etapeValidee: boolean;
   viewer: DiscussionViewer;
-  onUpdateJustification: (
-    objectifId: string,
-    justification: Partial<Justification>,
-  ) => void;
+  onUpdateJustification: AfficherSoumission;
 }
 
 export default function JustificationModal({
@@ -47,24 +51,23 @@ export default function JustificationModal({
     objectif?.justifications[0]?.contenu ?? "",
   );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitting, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
 
+  if (!objectif) return null;
+
+  const etat = etatSaisieJustification({ objectif, niveauEtape, etapeValidee });
+  const justification = objectif.justifications[0];
+
   const handleAnnuler = async () => {
-    const justification = objectif?.justifications[0];
+    if (!justification) return { success: false, error: "Rien à annuler" };
 
-    if (!objectif || !justification) {
-      return { success: false, error: "Rien à annuler" };
-    }
-
-    const result = await annulerJustification(justification.id);
+    const result = await annulerJustification(justification.id).catch(() => ({
+      success: false,
+      error: "Annulation impossible, vérifie ta connexion.",
+    }));
 
     if (result.success) {
-      onUpdateJustification(objectif.id, {
-        statut: "BROUILLON",
-        soumiseAt: null,
-        valideeAt: null,
-      });
       onOpenChange();
       router.refresh();
     }
@@ -72,52 +75,40 @@ export default function JustificationModal({
     return result;
   };
 
-  const handleSubmit = async () => {
-    if (!objectif) return;
-    if (objectif.texteRequis && !contenu.trim()) return;
-
-    if (objectif.type === "REALISATION" && !selectedFile) {
-      setErreur("Ajoute un fichier de preuve pour ta réalisation");
-
-      return;
-    }
-
+  const handleSubmit = () => {
+    if (!peutSoumettre(etat, { contenu, aUnFichier: !!selectedFile })) return;
     setErreur(null);
-    setIsSubmitting(true);
+    startTransition(async () => {
+      const maintenant = new Date();
 
-    onUpdateJustification(objectif.id, {
-      contenu,
-      ...justificationALaSoumission(objectif.type, niveauEtape, new Date()),
-    });
+      onUpdateJustification({
+        objectifId: objectif.id,
+        id: justification?.id ?? creerIdTemporaire(maintenant.getTime()),
+        contenu,
+        statut: justificationALaSoumission(
+          objectif.type,
+          niveauEtape,
+          maintenant,
+        ).statut,
+      });
 
-    try {
-      const result = await envoyerSoumission(objectif, contenu, selectedFile);
+      const result = await envoyerSoumission(
+        objectif,
+        contenu,
+        selectedFile,
+      ).catch(() => ({
+        success: false,
+        error: "Une erreur est survenue lors de la soumission",
+      }));
 
       if (result.success) {
         onOpenChange();
       } else {
-        const previousJustification = objectif.justifications[0];
-
-        if (previousJustification) {
-          onUpdateJustification(objectif.id, previousJustification);
-        }
-
-        router.refresh();
-
         setErreur(result.error || "Une erreur est survenue");
+        router.refresh();
       }
-    } catch (error) {
-      console.error("Erreur lors de la soumission:", error);
-      setErreur("Une erreur est survenue lors de la soumission");
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
   };
-
-  if (!objectif) return null;
-
-  const etat = etatSaisieJustification({ objectif, niveauEtape, etapeValidee });
-  const justification = objectif.justifications[0];
 
   return (
     <Modal
@@ -137,11 +128,7 @@ export default function JustificationModal({
               <DiscussionThread
                 key={justification.id}
                 justificationId={justification.id}
-                objectif={{
-                  code: objectif.code,
-                  description: objectif.description,
-                  type: objectif.type,
-                }}
+                objectif={objectif}
                 peutValider={false}
                 viewer={viewer}
                 onRetirer={handleAnnuler}

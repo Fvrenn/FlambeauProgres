@@ -3,6 +3,8 @@
 import { Input as HeroInput, type InputProps } from "@heroui/react";
 import { mergeClasses } from "@heroui/theme";
 
+import { Icon } from "@/lib/icons";
+
 const inputClassNames: InputProps["classNames"] = {
   inputWrapper: [
     "bg-dashboard-panel",
@@ -37,3 +39,23 @@ export function Input({ classNames, ...rest }: InputProps) {
 }
 
 Input.displayName = "Input";
+
+type RechercheProps = {
+  className?: string;
+  placeholder: string;
+  value: string;
+  onValueChange: (recherche: string) => void;
+};
+
+export function ChampRecherche({ onValueChange, ...props }: RechercheProps) {
+  return (
+    <Input
+      isClearable
+      aria-label={props.placeholder}
+      startContent={<Icon icon="solar:magnifer-linear" />}
+      onClear={() => onValueChange("")}
+      onValueChange={onValueChange}
+      {...props}
+    />
+  );
+}

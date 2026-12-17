@@ -16,6 +16,13 @@ vi.mock("@/services/validation-justification.service", () => ({
 }));
 
 import {
+  session,
+  REFUS_DE_ROLE,
+  REFUS_DE_DONNEES,
+} from "../../../test/session";
+import { verifierRevalidation } from "../../../test/ecrans-revalides";
+
+import {
   annulerValidationRealisation,
   getThread,
   postMessage,
@@ -23,7 +30,6 @@ import {
 } from "./discussion.actions";
 
 import { ouvrirSession } from "@/lib/auth-server";
-import { type Ecriture, revaliderApres } from "@/lib/revalidation";
 import { DiscussionService } from "@/services/discussion.service";
 import { getFil } from "@/services/fil-discussion.service";
 import { StorageService } from "@/services/storage.service";
@@ -35,36 +41,6 @@ import {
 const CHEMIN_STOCKE = "justifications/piece.pdf";
 const pieceJointe = () =>
   new File(["contenu"], "piece.pdf", { type: "application/pdf" });
-
-const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
-const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
-
-function session(role: "REFERENT" | "CHEF") {
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "u1",
-    name: "Alex",
-    email: "alex@exemple.fr",
-    role,
-  } as never);
-}
-
-function ecransRevalides() {
-  return vi
-    .mocked(revalidatePath)
-    .mock.calls.map(([chemin, type]) => (type ? `${chemin} (${type})` : chemin))
-    .sort();
-}
-
-function ecransDe(ecriture: Ecriture) {
-  vi.mocked(revalidatePath).mockClear();
-  revaliderApres(ecriture);
-
-  const ecrans = ecransRevalides();
-
-  vi.mocked(revalidatePath).mockClear();
-
-  return ecrans;
-}
 
 describe("discussion.actions : les écrans revalidés après une écriture", () => {
   beforeEach(() => {
@@ -84,10 +60,7 @@ describe("discussion.actions : les écrans revalidés après une écriture", () 
 
     await postMessage("j1", "Bonjour");
 
-    const revalides = ecransRevalides();
-
-    expect(revalides).toEqual(ecransDe("message-envoye"));
-    expect(revalides.length).toBeGreaterThan(0);
+    verifierRevalidation("message-envoye");
   });
 
   it("passe l'auteur de la session au service comme acteur", async () => {
@@ -127,7 +100,9 @@ describe("discussion.actions : les écrans revalidés après une écriture", () 
       throw new Error("revalidation impossible");
     });
 
-    await postMessage("j1", "Bonjour", pieceJointe());
+    const resultat = await postMessage("j1", "Bonjour", pieceJointe());
+
+    expect(resultat.success).toBe(true);
 
     expect(StorageService.deleteFile).not.toHaveBeenCalled();
   });
@@ -175,7 +150,7 @@ describe("getThread", () => {
   });
 
   it("refuse une session absente ou un identifiant vide sans appeler le service", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await getThread("j1")).toEqual({
       success: false,
@@ -210,10 +185,7 @@ describe.each([
 
     await action("j1");
 
-    const revalides = ecransRevalides();
-
-    expect(revalides).toEqual(ecransDe("objectif-valide"));
-    expect(revalides.length).toBeGreaterThan(0);
+    verifierRevalidation("objectif-valide");
   });
 
   it("ADR-0007 ligne 5 : un refus du service ne revalide rien", async () => {

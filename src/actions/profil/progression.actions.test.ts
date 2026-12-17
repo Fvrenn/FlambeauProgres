@@ -1,5 +1,3 @@
-import type { UserRole } from "@prisma/client";
-
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,33 +8,19 @@ vi.mock("@/services/progression-plateforme.service", () => ({
 }));
 
 import { verifierRevalidation } from "../../../test/ecrans-revalides";
+import {
+  session,
+  REFUS_DE_ROLE,
+  REFUS_DE_DONNEES,
+  PANNE,
+  TOUS_LES_ROLES,
+} from "../../../test/session";
 
 import { declarerProgressionPlateforme } from "./progression.actions";
 
 import { ouvrirSession } from "@/lib/auth-server";
 import { MESSAGE_PLATEFORME_INJOIGNABLE } from "@/lib/wordpress-progression-client";
 import { declarerSurPlateforme } from "@/services/progression-plateforme.service";
-
-const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
-const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
-const PANNE = { success: false, error: "Erreur serveur" };
-
-const TOUS_LES_ROLES: UserRole[] = [
-  "CHEF",
-  "REFERENT",
-  "ADMIN",
-  "COMMISSION_FORMATION",
-  "COORDINATEUR_NATIONAL",
-];
-
-function session(role: UserRole) {
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "u1",
-    name: "Alex",
-    email: "alex@exemple.fr",
-    role,
-  } as never);
-}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -46,7 +30,7 @@ beforeEach(() => {
 
 describe("declarerProgressionPlateforme", () => {
   it("refuse quand la session manque, sans appeler le service", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await declarerProgressionPlateforme(["e1"])).toEqual(REFUS_DE_ROLE);
     expect(declarerSurPlateforme).not.toHaveBeenCalled();

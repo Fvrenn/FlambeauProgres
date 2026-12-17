@@ -78,7 +78,9 @@ export function OngletObjectifsEtape({
                       size="sm"
                       {...register(`objectifs.${index}.fichiersRequis`)}
                     >
-                      <span className="text-tiny">Fichiers</span>
+                      <span className="text-tiny">
+                        Preuve requise (réalisation)
+                      </span>
                     </Switch>
                   </div>
                   <div className="flex items-center">

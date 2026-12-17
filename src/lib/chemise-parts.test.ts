@@ -1,135 +1,112 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
-  evaluerAvancementBarettes,
-  getBaretteVisibility,
-  getChemiseVisibility,
+  MODELE_CHEMISE,
+  ecussonsAllumes,
+  estNoeudEcusson,
+  niveauChemise,
+  visibiliteChemise,
   toSceneNodeName,
 } from "@/lib/chemise-parts";
 
-const allumeFeu = { number: "0", type: "JALON" };
-const decouvrir = { number: "1", type: "JALON" };
-const brancheFlambeaux = { number: "2c", type: "ETAPE2" };
-const brancheePetitsFlambeaux = { number: "2b", type: "ETAPE2" };
-const profilLeader = { number: "3c", type: "ETAPE3" };
+const allumeFeu = { number: "0", type: "JALON", isValidated: true };
+const decouvrir = { number: "1", type: "JALON", isValidated: true };
+const specialite = { number: "2c", type: "ETAPE2", isValidated: true };
+const profil = { number: "3c", type: "ETAPE3", isValidated: true };
 
-describe("evaluerAvancementBarettes", () => {
-  it("ne valide rien tant que Decouvrir n'est pas validee", () => {
+describe("niveauChemise", () => {
+  it("ignore Allume-feu, un parcours vide et les étapes non validées", () => {
+    expect(niveauChemise([])).toBe(0);
     expect(
-      evaluerAvancementBarettes([
-        { ...allumeFeu, isValidated: true },
-        { ...decouvrir, isValidated: false },
-        { ...brancheFlambeaux, isValidated: false },
+      niveauChemise([allumeFeu, { ...decouvrir, isValidated: false }]),
+    ).toBe(0);
+    expect(
+      niveauChemise([decouvrir, { ...specialite, isValidated: false }]),
+    ).toBe(1);
+  });
+
+  it("exige Découvrir même si une spécialité ou un profil est validé", () => {
+    expect(niveauChemise([specialite, profil])).toBe(0);
+  });
+
+  it("distingue la première spécialité du livret Servir et du profil", () => {
+    const servir = { ...allumeFeu, number: "3" };
+
+    expect(niveauChemise([decouvrir, servir])).toBe(1);
+    expect(
+      niveauChemise([
+        decouvrir,
+        specialite,
+        servir,
+        { ...profil, isValidated: false },
       ]),
-    ).toEqual({ etape1Validee: false, etape2Validee: false });
+    ).toBe(2);
+    expect(niveauChemise([decouvrir, specialite, profil])).toBe(3);
   });
 
-  it("valide l'etape 1 quand le jalon Decouvrir est validee", () => {
-    expect(
-      evaluerAvancementBarettes([
-        { ...allumeFeu, isValidated: true },
-        { ...decouvrir, isValidated: true },
-        { ...brancheFlambeaux, isValidated: false },
-      ]),
-    ).toEqual({ etape1Validee: true, etape2Validee: false });
-  });
-
-  it("valide l'etape 2 des qu'une specialite est validee", () => {
-    expect(
-      evaluerAvancementBarettes([
-        { ...decouvrir, isValidated: true },
-        { ...brancheePetitsFlambeaux, isValidated: false },
-        { ...brancheFlambeaux, isValidated: true },
-      ]),
-    ).toEqual({ etape1Validee: true, etape2Validee: true });
-  });
-
-  it("valide aussi l'etape 2 des qu'une etape 3 est validee", () => {
-    expect(
-      evaluerAvancementBarettes([
-        { ...decouvrir, isValidated: true },
-        { ...profilLeader, isValidated: true },
-      ]),
-    ).toEqual({ etape1Validee: true, etape2Validee: true });
-  });
-
-  it("ne valide pas l'etape 2 sans l'etape 1, meme avec une specialite validee", () => {
-    expect(
-      evaluerAvancementBarettes([
-        { ...decouvrir, isValidated: false },
-        { ...brancheFlambeaux, isValidated: true },
-      ]),
-    ).toEqual({ etape1Validee: false, etape2Validee: false });
-  });
-
-  it("ignore le jalon Allume-feu", () => {
-    expect(
-      evaluerAvancementBarettes([{ ...allumeFeu, isValidated: true }]),
-    ).toEqual({ etape1Validee: false, etape2Validee: false });
-  });
-
-  it("gere une liste vide", () => {
-    expect(evaluerAvancementBarettes([])).toEqual({
-      etape1Validee: false,
-      etape2Validee: false,
-    });
+  it("un profil validé donne aussi le deuxième passant", () => {
+    expect(niveauChemise([decouvrir, profil])).toBe(3);
   });
 });
 
-describe("getBaretteVisibility", () => {
-  it("sanitise le point de Etape 1.001 comme le GLTFLoader", () => {
-    expect(toSceneNodeName("Etape 1.001")).toBe("Etape_1001");
+describe("visibiliteChemise", () => {
+  it.each([0, 1, 2, 3] as const)(
+    "affiche les passants acquis au niveau %i",
+    (niveau) => {
+      const visibles = visibiliteChemise("PF", niveau);
+
+      expect(visibles.size).toBe(8);
+      expect(visibles.get("Epaulette_branche_PF_droite")).toBe(true);
+      expect(visibles.get("Epaulette_branche_F_droite")).toBe(false);
+      expect(visibles.get("Etape_1")).toBe(niveau >= 1);
+      expect(visibles.get("Etape_2")).toBe(niveau >= 2);
+      expect(visibles.get("Etape_3")).toBe(niveau >= 3);
+      expect(visibles.get("Etape_1001")).toBe(false);
+    },
+  );
+
+  it("laisse à l’animation le contrôle du seul passant célébré", () => {
+    const visibles = visibiliteChemise(null, 1, 2);
+
+    expect(visibles.get("Etape_1")).toBe(true);
+    expect(visibles.has("Etape_2")).toBe(false);
+    expect(visibles.get("Etape_3")).toBe(false);
   });
 
-  it("masque les deux barettes avant l'etape 1", () => {
-    const visibility = getBaretteVisibility(false, false);
+  it("renouvelle la clé de cache du chargeur 3D quand le modèle change", () => {
+    const glb = readFileSync("public/chemise/chemise.glb");
+    const version = createHash("sha256").update(glb).digest("hex").slice(0, 12);
 
-    expect(visibility.get("Etape_1")).toBe(false);
-    expect(visibility.get("Etape_2")).toBe(false);
+    expect(MODELE_CHEMISE).toBe(`/chemise/chemise.glb?v=${version}`);
   });
 
-  it("affiche la premiere barette apres l'etape 1", () => {
-    const visibility = getBaretteVisibility(true, false);
+  it("retrouve les pièces dans le modèle livré, y compris le doublon Blender", () => {
+    const glb = readFileSync("public/chemise/chemise.glb");
+    const { nodes } = JSON.parse(
+      glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)),
+    ) as { nodes: { name?: string }[] };
+    const noms = nodes.map(({ name }) => toSceneNodeName(name ?? ""));
 
-    expect(visibility.get("Etape_1")).toBe(true);
-    expect(visibility.get("Etape_2")).toBe(false);
-  });
-
-  it("affiche les deux barettes apres une etape 2", () => {
-    const visibility = getBaretteVisibility(true, true);
-
-    expect(visibility.get("Etape_1")).toBe(true);
-    expect(visibility.get("Etape_2")).toBe(true);
-  });
-
-  it("garde le doublon Blender Etape 1.001 toujours masque", () => {
-    for (const etat of [
-      [false, false],
-      [true, false],
-      [true, true],
-    ] as const) {
-      expect(getBaretteVisibility(etat[0], etat[1]).get("Etape_1001")).toBe(
-        false,
-      );
-    }
+    for (const nom of visibiliteChemise(null, 0).keys())
+      expect(noms).toContain(nom);
+    expect(noms.filter(estNoeudEcusson)).toEqual(
+      expect.arrayContaining(["badge_2C", "badge_3C"]),
+    );
   });
 });
 
-describe("getChemiseVisibility", () => {
-  it("couvre les 4 epaulettes et les 3 barettes", () => {
-    const visibility = getChemiseVisibility("PF", true, true);
-
-    expect(visibility.size).toBe(7);
-    expect(visibility.get("Epaulette_branche_PF_droite")).toBe(true);
-    expect(visibility.get("Epaulette_branche_F_droite")).toBe(false);
-    expect(visibility.get("Etape_1")).toBe(true);
-    expect(visibility.get("Etape_2")).toBe(true);
-    expect(visibility.get("Etape_1001")).toBe(false);
+describe("ecussonsAllumes", () => {
+  it("garde les écussons obtenus allumés en sélectionnant un autre, sans tenir compte de la casse", () => {
+    expect(ecussonsAllumes([decouvrir, specialite, profil], "2B")).toEqual(
+      new Set(["badge_2c", "badge_3c", "badge_2b"]),
+    );
   });
-
-  it("ne laisse aucun noeud gere hors de la map", () => {
-    const visibility = getChemiseVisibility(null, false, false);
-
-    expect([...visibility.values()].every((v) => v === false)).toBe(true);
+  it("ignore les jalons et les étapes non validées hors sélection", () => {
+    expect(
+      ecussonsAllumes([decouvrir, { ...profil, isValidated: false }]),
+    ).toEqual(new Set());
   });
 });

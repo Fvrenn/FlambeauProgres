@@ -20,12 +20,11 @@ import { MarquerRemisModal } from "./MarquerRemisModal";
 import { SelectGroupe } from "./SelectGroupe";
 
 import { telechargerCsv } from "@/lib/csv";
-import { Icon } from "@/lib/icons";
 import { nomGroupe, versCsvARemettre } from "@/lib/suivi";
 import { filtrerARemettre, listerGroupes, TOUS } from "@/lib/suivi-filtres";
 import { CelluleUtilisateur } from "@/components/admin/CelluleUtilisateur";
 import { useOuvertureModal } from "@/components/ui/useOuvertureModal";
-import { Button, CLASSES_TABLEAU, Input } from "@/components/ui";
+import { Button, CLASSES_TABLEAU, ChampRecherche } from "@/components/ui";
 
 type EcussonARemettreLigne = {
   id: string;
@@ -91,13 +90,10 @@ export function ARemettre({
             valeur={groupe}
             onChange={handleGroupe}
           />
-          <Input
-            isClearable
+          <ChampRecherche
             className="sm:max-w-72"
             placeholder="Chef, écusson…"
-            startContent={<Icon icon="solar:magnifer-linear" />}
             value={recherche}
-            onClear={() => setRecherche("")}
             onValueChange={setRecherche}
           />
         </div>

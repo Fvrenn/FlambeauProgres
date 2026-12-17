@@ -10,6 +10,8 @@ vi.mock("@/services/justification.service", () => ({
   JustificationService: { submitRealisation: vi.fn() },
 }));
 
+import { session } from "../../../test/session";
+
 import { submitRealisation } from "./realisation.actions";
 
 import { ouvrirSession } from "@/lib/auth-server";
@@ -23,10 +25,7 @@ const pieceJointe = () =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "c1",
-    name: "Chef",
-  } as never);
+  session("CHEF", { id: "c1", name: "Chef" });
   vi.mocked(StorageService.uploadFile).mockResolvedValue({
     fileName: "piece-1.pdf",
     storedPath: CHEMIN_STOCKE,
@@ -78,23 +77,22 @@ describe("submitRealisation : la pièce jointe stockée", () => {
       throw new Error("revalidation impossible");
     });
 
-    await submitRealisation("o1", "texte", pieceJointe());
+    const resultat = await submitRealisation("o1", "texte", pieceJointe());
+
+    expect(resultat.success).toBe(true);
 
     expect(StorageService.deleteFile).not.toHaveBeenCalled();
   });
 
   it("n'est jamais stockée quand la session manque ou que les données sont invalides", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await submitRealisation("o1", "texte", pieceJointe())).toEqual({
       success: false,
       error: "Non authentifié",
     });
 
-    vi.mocked(ouvrirSession).mockResolvedValue({
-      id: "c1",
-      name: "Chef",
-    } as never);
+    session("CHEF", { id: "c1", name: "Chef" });
 
     expect(await submitRealisation("", "texte", pieceJointe())).toEqual({
       success: false,

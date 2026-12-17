@@ -12,6 +12,12 @@ vi.mock("@/services/notification.service", () => ({
 }));
 
 import { verifierRevalidation } from "../../../test/ecrans-revalides";
+import {
+  session,
+  REFUS_DE_ROLE,
+  REFUS_DE_DONNEES,
+  PANNE,
+} from "../../../test/session";
 
 import {
   markAllNotificationsAsRead,
@@ -22,18 +28,10 @@ import {
 import { ouvrirSession } from "@/lib/auth-server";
 import { NotificationService } from "@/services/notification.service";
 
-const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
-const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
-const PANNE = { success: false, error: "Erreur serveur" };
-
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "u1",
-    name: "Alex",
-    role: "REFERENT",
-  } as never);
+  session("REFERENT");
 });
 
 describe.each([
@@ -51,7 +49,7 @@ describe.each([
   },
 ])("$nom", ({ action, service, attendu }) => {
   it("refuse quand la session manque, sans rien écrire", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await action("n1")).toEqual(REFUS_DE_ROLE);
     expect(service()).not.toHaveBeenCalled();
@@ -81,7 +79,7 @@ describe.each([
 
 describe("markAllNotificationsAsRead", () => {
   it("refuse quand la session manque, sans rien écrire", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await markAllNotificationsAsRead()).toEqual(REFUS_DE_ROLE);
     expect(NotificationService.markAllAsRead).not.toHaveBeenCalled();

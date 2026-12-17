@@ -15,6 +15,12 @@ vi.mock("@/services/suivi.service", async (importOriginal) => ({
 }));
 
 import { verifierRevalidation } from "../../../test/ecrans-revalides";
+import {
+  session,
+  REFUS_DE_ROLE,
+  REFUS_DE_DONNEES,
+  PANNE,
+} from "../../../test/session";
 
 import {
   marquerEcussonsRemis,
@@ -29,9 +35,6 @@ import {
   SuiviService,
 } from "@/services/suivi.service";
 
-const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
-const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
-const PANNE = { success: false, error: "Erreur serveur" };
 const REMISE_ENREGISTREE = {
   success: true as const,
   data: { remiseId: "r1", nombre: 2 },
@@ -43,15 +46,6 @@ const ROLES_SANS_GESTION: UserRole[] = [
   "COMMISSION_FORMATION",
 ];
 const ROLES_DE_GESTION: UserRole[] = ["ADMIN", "COORDINATEUR_NATIONAL"];
-
-function session(role: UserRole) {
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "u1",
-    name: "Alex",
-    email: "alex@exemple.fr",
-    role,
-  } as never);
-}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -77,7 +71,7 @@ describe("marquerEcussonsRemis", () => {
   );
 
   it("refuse quand la session manque", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await marquerEcussonsRemis(nouvelleRemise)).toEqual(REFUS_DE_ROLE);
   });
@@ -196,7 +190,7 @@ describe.each([
   );
 
   it("refuse quand la session manque", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await action("x1")).toEqual(REFUS_DE_ROLE);
   });

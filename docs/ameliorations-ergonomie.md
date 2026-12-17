@@ -259,24 +259,14 @@ la case de `docs/fonctionnalites.md` concernée, et le retirer d'ici.
       React Compiler est désactivé). Retirer le `useMemo` change l'identité de `data` à chaque rendu et peut relancer
       l'animation du graphique : **à vérifier à l'écran**. Même remarque, sans raison écrite, pour les trois `useMemo` de
       `ClassementChart`, le `useCallback` de `FiltresBar` et le `useMemo` de `ProgressionPlateforme`.
-- [ ] **M9. Le sélecteur à boutons existe en trois copies** — `ClassementGroupes.tsx`, `FiltresBar.tsx` et
-      `ui/filtre-segmente.tsx`. Donner à `FiltreSegmente` un `aria-label` et l'utiliser dans les deux autres ; le rendu change
-      un peu (`flex-wrap` et `w-fit` ne sont pas dans l'ancien `FiltresBar`).
-- [ ] **M10. Trois contrôles sans nom accessible dans `MessageComposer`** — « joindre » et « envoyer » (boutons icône) et le
-      champ de message : `aria-label`. Inscrit au guide §1 (contrôles icône).
-- [ ] **M11. Quatre champs de recherche sans `label`** — `JournalTable`, `ARemettre`, `EnAttente`, `AdminDataTable` (même bloc
-      écrit quatre fois) : un composant `ChampRecherche` dans `components/ui` avec `aria-label` obligatoire. Inscrit au guide §1.
-- [ ] **M12. Le schéma du serveur est plus lâche que celui du client** — `admin/_actions/etape.actions.ts:19-20` et
-      `schemas.ts:9` acceptent une description vide et un `ordre` quelconque ; le client exige une description et `ordre >= 1`,
-      mais n'a aucun `max` (un dépassement donne « Données invalides » sans message sur le champ). Faire dériver le schéma du
-      client de celui du serveur (`.extend` / `.pick`) ou un test qui compare les contraintes. Aucune faille (admin seulement).
+- [x] **M9.** Filtre commun avec un nom accessible. Les vues d’analyse conservent leurs classes de largeur et de retour à la ligne.
+- [x] **M10.** Les boutons de pièce jointe et d’envoi ainsi que le champ du message portent un nom accessible.
+- [x] **M11.** Les quatre recherches utilisent `ChampRecherche`.
+- [x] **M12.** Formulaires et actions admin partagent les contraintes de `lib/schemas-admin.ts`.
 - [ ] **M13. `profil/page.tsx` passe tout `ouvrirSession()` à un composant client** qui n'en affiche que le nom, l'image,
       l'adresse, le rôle et le groupe (guide §4). C'est la liste blanche `sessionDe` et les données de la personne elle-même :
       aucune fuite, mais à resserrer par un `Pick`. `ProfilUser` re-déclare `role?` (d'où le repli `?? "CHEF"` et les `user?.`).
-- [ ] **M14. `JustificationModal.handleSubmit` recopie la règle de `peutSoumettre`** — `texteRequis` seul au lieu de
-      `texteObligatoire`, `"REALISATION"` en chaîne brute, retour en brouillon retapé à la main (lignes 64 et 77-84). Le bouton
-      est de toute façon désactivé par `peutSoumettre` : retirer les deux gardes du gestionnaire et extraire une fonction pure
-      `justificationApresAnnulation()` dans `lib/justification.ts`.
+- [x] **M14.** Le bouton et le gestionnaire réutilisent `peutSoumettre`. Le serveur détermine l’état après annulation.
 - [ ] **M15. Couleurs hexadécimales écrites à la main** — `(dashboard)/formation/ClientPage.tsx` (`#2f4a35`, `#4d634f` avec des
       `onMouseEnter`, seule raison de son `"use client"`), `admin/formations/ClientPage.tsx` (beiges), `signaler-un-bug/ClientPage.tsx`
       (`#E06511` ×5). Les tokens `bg-nav-active` / `hover:bg-nav-hover` existent ; ajouter des tokens pour l'orange et les beiges.
@@ -289,9 +279,9 @@ la case de `docs/fonctionnalites.md` concernée, et le retirer d'ici.
 - [ ] **M19. `clickable()` fabrique des `div` cliquables qui contiennent un contrôle** — `NotificationPanel.tsx:123` (un `Button`
       dans un `li role="button"`) et `AssignationModal.tsx:117` (une `Checkbox` dans un `div role="button"`) : un vrai `<button>`
       ou un `ListboxItem`, puis supprimer l'helper. Inscrit au guide §1.
-- [ ] **M20. Deux copies côté navigateur de la règle « annulable » et de « a un fil »** — `DiscussionThread.tsx:60-64`
-      (`peutRetirer`, comme `peutAnnulerCompetence`) et `CarteObjectifRevise.tsx:29` (`aUnFil` sans le cas `BROUILLON`, alors que
-      `lib/saisie-justification.ts` l'exclut) : renvoyer le booléen calculé côté serveur. Inscrit au guide §1.
+- [x] **M20.** Le formulaire, la discussion et le service utilisent `retraitPossible`. Les deux vues utilisent `filDisponible`. Le serveur vérifie la propriété, le statut et l’étape à chaque retrait.
+
+Ces cases décrivent les changements de code du 17/12/2026. La vérification visuelle sur téléphone reste à faire.
 
 ### Un lien profond vers une Étape 3 laisse la grille sur « Étape 2 » (constaté au rejeu, A3, 15/12/2026)
 
@@ -321,10 +311,7 @@ elles se font **après la mise en ligne** (comme **A4**, **X6** et **X7**, qui r
 
 ### Découper `useDiscussionThread` et le `GET` d'un fichier joint
 
-Le seuil de longueur de fonction (30 lignes) couvre depuis le 15/12/2026 les hooks de `components/` et les Route Handlers.
-**Deux fonctions le dépassent et sont à découper après la mise en ligne** (décision du mainteneur, inscrites au guide §1) :
-`useDiscussionThread` (`components/discussion/useDiscussionThread.ts`, 172 lignes, dont l'effet de rechargement de 61 lignes)
-et le `GET` de `app/api/files/[id]/route.ts` (61 lignes). Pour le `GET`, compléter d'abord les tests de chaque réponse
+La relecture du fil et ses erreurs sont isolées dans `useLectureFil`. Les tests React couvrent la panne de chargement initial et la relecture après envoi ou validation. Pour le `GET` de `app/api/files/[id]/route.ts`, compléter d'abord les tests de chaque réponse
 (401, 404 fichier absent, 403 droit refusé, 404 lecture impossible, 200 avec ses en-têtes) : seul le refus sans session en a un.
 
 ### Règles de guide proposées, pas encore écrites
@@ -332,7 +319,6 @@ et le `GET` de `app/api/files/[id]/route.ts` (61 lignes). Pour le `GET`, complé
 Les règles liées à M1–M7 sont déjà dans le guide (statut de départ d'une écriture, un test de refus par fichier d'actions, la
 panne de l'authentification qui se journalise). Restent à décider :
 
-- le schéma du client dérive du schéma du serveur (`.extend` / `.pick`), ou un test compare les contraintes (M12) ;
 - un message de refus ou d'erreur d'une action est une constante de `lib/` (`MESSAGE_NON_AUTORISE`, `MESSAGE_DONNEES_INVALIDES`,
   `MESSAGE_ERREUR_SERVEUR` : plus de soixante occurrences, et « Non autorisé » / « Non authentifié » pour le même refus) ;
 - une action lit la session **dans** le `try` et relance les redirections de `ouvrirSession` (`unstable_rethrow`,
@@ -363,5 +349,4 @@ voit pas (`stockerPieceJointe`, `getChefsAValider`, membres statiques lus seulem
 `contentAction.tsx` et `tabsContentAction.tsx` en `camelCase` (dossiers `_component` et `tabs_content_action`) · deux
 constantes pour la frontière du niveau 3 (`NIVEAU_ETAPE_3`, `NIVEAU_PROFILS`) · `WORDPRESS_URL` lue de deux façons ·
 `24 * 60 * 60 * 1000` écrit trois fois · couleurs de teinte de `badge.tsx` et `button.tsx` en hexadécimal alors que les tokens
-existent · `useDiscussionThread` : les deux lectures n'ont pas de `catch` (le spinner reste si la première lève) et deux
-messages sont écrits en ligne.
+existent.

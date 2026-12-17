@@ -1,5 +1,3 @@
-import type { UserRole } from "@prisma/client";
-
 import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +9,13 @@ vi.mock("@/services/accueil.service", async (importOriginal) => ({
 }));
 
 import { verifierRevalidation } from "../../../test/ecrans-revalides";
+import {
+  session,
+  REFUS_DE_ROLE,
+  REFUS_DE_DONNEES,
+  PANNE,
+  TOUS_LES_ROLES,
+} from "../../../test/session";
 
 import { passerAccueil, terminerAccueil } from "./accueil.actions";
 
@@ -19,27 +24,6 @@ import {
   AccueilService,
   MESSAGE_GROUPE_INCONNU,
 } from "@/services/accueil.service";
-
-const REFUS_DE_ROLE = { success: false, error: "Non autorisé" };
-const REFUS_DE_DONNEES = { success: false, error: "Données invalides" };
-const PANNE = { success: false, error: "Erreur serveur" };
-
-const TOUS_LES_ROLES: UserRole[] = [
-  "CHEF",
-  "REFERENT",
-  "ADMIN",
-  "COMMISSION_FORMATION",
-  "COORDINATEUR_NATIONAL",
-];
-
-function session(role: UserRole) {
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "u1",
-    name: "Alex",
-    email: "alex@exemple.fr",
-    role,
-  } as never);
-}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -51,7 +35,7 @@ describe("terminerAccueil", () => {
   const reponses = { etapeIds: ["e1", "e2"], groupe: "12" };
 
   it("refuse quand la session manque, sans appeler le service", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await terminerAccueil(reponses)).toEqual(REFUS_DE_ROLE);
     expect(AccueilService.terminer).not.toHaveBeenCalled();
@@ -120,7 +104,7 @@ describe("terminerAccueil", () => {
 
 describe("passerAccueil", () => {
   it("refuse quand la session manque, sans rien écrire", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await passerAccueil()).toEqual(REFUS_DE_ROLE);
     expect(AccueilService.passer).not.toHaveBeenCalled();

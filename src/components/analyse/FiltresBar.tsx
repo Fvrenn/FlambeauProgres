@@ -7,6 +7,7 @@ import React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Select, SelectItem, cn } from "@heroui/react";
 
+import { FiltreSegmente } from "@/components/ui";
 import { PERIODES } from "@/lib/analytics";
 
 type FiltresBarProps = {
@@ -61,28 +62,13 @@ export function FiltresBar({
         isPending && "opacity-60",
       )}
     >
-      <div
-        aria-label="Période"
-        className="flex rounded-full bg-dashboard-card p-1"
-        role="group"
-      >
-        {PERIODES.map((option) => (
-          <button
-            key={option.key}
-            aria-pressed={option.key === periode}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-tiny font-medium transition-colors duration-fast",
-              option.key === periode
-                ? "bg-nav-active text-white"
-                : "text-default-500 hover:text-foreground",
-            )}
-            type="button"
-            onClick={() => appliquer("periode", option.key)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      <FiltreSegmente
+        className="w-auto flex-nowrap"
+        libelle="Période"
+        options={PERIODES}
+        valeur={periode}
+        onChange={(valeur) => appliquer("periode", valeur)}
+      />
 
       <Select
         aria-label="Filtrer par étape"

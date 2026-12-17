@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { FormationInput } from "@/lib/schemas-admin";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -10,12 +11,6 @@ export const FORMATION_SELECT = {
   imageUrl: true,
   lien: true,
 } as const satisfies Prisma.FormationCardSelect;
-
-type FormationInput = {
-  titre: string;
-  imageUrl: string;
-  lien: string;
-};
 
 export class FormationService {
   static async list() {

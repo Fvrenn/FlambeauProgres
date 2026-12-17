@@ -8,6 +8,7 @@ vi.mock("@/services/annulation-justification.service", () => ({
 }));
 
 import { verifierRevalidation } from "../../../test/ecrans-revalides";
+import { session } from "../../../test/session";
 
 import { annulerJustification } from "./justification.actions";
 
@@ -18,11 +19,7 @@ import { annulerSoumission } from "@/services/annulation-justification.service";
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "c1",
-    name: "Chef",
-    role: "CHEF",
-  } as never);
+  session("CHEF", { id: "c1", name: "Chef" });
 });
 
 describe("annulerJustification", () => {
@@ -38,7 +35,7 @@ describe("annulerJustification", () => {
   });
 
   it("refuse sans appeler le service quand la session manque", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await annulerJustification("j1")).toEqual({
       success: false,

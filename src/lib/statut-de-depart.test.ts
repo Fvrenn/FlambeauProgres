@@ -3,6 +3,7 @@ import type { StatutJustification } from "@prisma/client";
 import { describe, it, expect } from "vitest";
 
 import {
+  retraitPossible,
   messageDejaValidee,
   messageNonSoumise,
   refusDeStatutDeDepart,
@@ -47,3 +48,18 @@ describe("refusDeStatutDeDepart", () => {
     );
   });
 });
+
+it.each([
+  ["SOUMISE", "soumission"],
+  ["DEMANDE_PRECISION", "soumission"],
+  ["AUTO_VALIDEE", "auto-validation"],
+  ["VALIDEE", null],
+  ["BROUILLON", null],
+  [null, null],
+] as const)(
+  "retrait pour le statut %s avant et après validation de l'étape",
+  (statut, attendu) => {
+    expect(retraitPossible(statut, false)).toBe(attendu);
+    expect(retraitPossible(statut, true)).toBeNull();
+  },
+);

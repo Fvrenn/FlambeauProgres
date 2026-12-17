@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Acteur, ServiceResult } from "@/types";
-import type { MessageType, Prisma } from "@prisma/client";
+import type { MessageType, Prisma, StatutJustification } from "@prisma/client";
 import type { FichierData } from "@/services/piece-jointe.service";
 
 import { prisma } from "@/lib/prisma";
@@ -22,6 +22,11 @@ import {
   marquerTraiteePourEvaluateurs,
   prevenir,
 } from "@/services/prevenir.service";
+
+export const CONFLIT_JUSTIFICATION = {
+  success: false,
+  error: "Cette justification a changé. Recharge le fil avant de réessayer.",
+} as const;
 
 export const MESSAGE_CONTENU_VIDE = "Le message ne peut pas être vide";
 
@@ -82,20 +87,26 @@ export class DiscussionService {
 
   static ajouterMessageEtChangerStatut(input: {
     message: MessageAEcrire;
+    statutLu: StatutJustification;
     miseAJour: MiseAJourJustification;
-  }): Promise<ThreadMessage> {
-    const { message, miseAJour } = input;
+  }): Promise<ServiceResult<ThreadMessage>> {
+    const { message, statutLu, miseAJour } = input;
 
-    return prisma.$transaction(async (tx) => {
-      const created = await DiscussionService.addMessage(tx, message);
+    return prisma.$transaction(
+      async (tx): Promise<ServiceResult<ThreadMessage>> => {
+        const { count } = await tx.justification.updateMany({
+          where: { id: message.justificationId, statut: statutLu },
+          data: miseAJour,
+        });
 
-      await tx.justification.update({
-        where: { id: message.justificationId },
-        data: miseAJour,
-      });
+        if (!count) return CONFLIT_JUSTIFICATION;
 
-      return created;
-    });
+        return {
+          success: true,
+          data: await DiscussionService.addMessage(tx, message),
+        };
+      },
+    );
   }
 
   static async postMessage(input: {
@@ -121,12 +132,7 @@ export class DiscussionService {
     const { justification, estLeChef } = verification.data;
     const demande = { acteur, authorName, justification, contenu, fichierData };
 
-    return {
-      success: true,
-      data: estLeChef
-        ? await ecrireMessageDuChef(demande)
-        : await ecrireMessageDEvaluateur(demande),
-    };
+    return ecrireMessage(demande, estLeChef);
   }
 }
 
@@ -201,40 +207,28 @@ async function refusDEcriture(
     : refusDeStatutDeDepart(justification.statut, justification.objectif.type);
 }
 
-async function ecrireMessageDuChef(
-  demande: DemandeMessage,
-): Promise<ThreadMessage> {
-  const message = await DiscussionService.ajouterMessageEtChangerStatut({
-    message: messageUtilisateur(demande),
-    miseAJour: { statut: "SOUMISE", soumiseAt: new Date() },
-  });
-
-  await prevenir({
-    nom: "MESSAGE_DU_CHEF",
-    justification: demande.justification,
-    message: { auteur: demande.authorName, texte: demande.contenu },
-  });
-
-  return message;
-}
-
-async function ecrireMessageDEvaluateur(
-  demande: DemandeMessage,
-): Promise<ThreadMessage> {
+async function ecrireMessage(demande: DemandeMessage, estLeChef: boolean) {
   const { justification } = demande;
-  const message = await DiscussionService.ajouterMessageEtChangerStatut({
+  const resultat = await DiscussionService.ajouterMessageEtChangerStatut({
     message: messageUtilisateur(demande),
-    miseAJour: { statut: "DEMANDE_PRECISION" },
+    statutLu: justification.statut,
+    miseAJour: estLeChef
+      ? { statut: "SOUMISE", soumiseAt: new Date() }
+      : { statut: "DEMANDE_PRECISION" },
   });
 
-  await marquerTraiteePourEvaluateurs(justification.id, justification.chefId);
+  if (!resultat.success) return resultat;
+
+  if (!estLeChef) {
+    await marquerTraiteePourEvaluateurs(justification.id, justification.chefId);
+  }
   await prevenir({
-    nom: "MESSAGE_D_EVALUATEUR",
+    nom: estLeChef ? "MESSAGE_DU_CHEF" : "MESSAGE_D_EVALUATEUR",
     justification,
     message: { auteur: demande.authorName, texte: demande.contenu },
   });
 
-  return message;
+  return resultat;
 }
 
 function messageUtilisateur(demande: DemandeMessage): MessageAEcrire {

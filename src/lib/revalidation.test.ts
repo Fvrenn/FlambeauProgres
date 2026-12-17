@@ -125,6 +125,26 @@ describe("revaliderApres : la traduction d'un écran en revalidatePath", () => {
     vi.clearAllMocks();
   });
 
+  it("journalise la page en panne et poursuit le rafraîchissement après une écriture réussie", () => {
+    const panne = new Error("panne");
+    const journal = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.mocked(revalidatePath).mockImplementationOnce(() => {
+      throw panne;
+    });
+    try {
+      revaliderApres("formation-modifiee");
+      expect(journal).toHaveBeenCalledWith(
+        expect.any(String),
+        "formation-modifiee",
+        "/admin/formations",
+        panne,
+      );
+      expect(revalidatePath).toHaveBeenCalledWith("/admin/dashboard");
+    } finally {
+      journal.mockRestore();
+    }
+  });
   it("revalide la barre latérale par le layout de la racine", () => {
     revaliderApres("etape-validee");
 
@@ -158,7 +178,10 @@ describe("chaque écriture est appelée par une action", () => {
     const sources = DOSSIERS_D_ACTIONS.flatMap(lireSources).join("\n");
 
     for (const [, ecriture] of LIGNES_DE_L_ADR) {
-      expect(sources, ecriture).toContain(`revaliderApres("${ecriture}")`);
+      const appelDirect = sources.includes(`revaliderApres("${ecriture}")`);
+      const actionAdmin = sources.includes(`ecriture: "${ecriture}"`);
+
+      expect(appelDirect || actionAdmin, ecriture).toBe(true);
     }
   });
 });
@@ -198,6 +221,8 @@ function routesDesPages(): string[] {
 
 function lireSources(dossier: string): string[] {
   return readdirSync(dossier, { recursive: true, encoding: "utf8" })
-    .filter((fichier) => /\.actions\.ts$/.test(fichier))
+    .filter(
+      (fichier) => fichier.endsWith(".ts") && !fichier.endsWith(".test.ts"),
+    )
     .map((fichier) => readFileSync(join(dossier, fichier), "utf8"));
 }

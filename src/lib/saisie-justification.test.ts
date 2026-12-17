@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { creerIdTemporaire } from "@/lib/justification";
 import {
   etatSaisieJustification,
+  filDisponible,
   libelleSoumission,
   peutSoumettre,
 } from "@/lib/saisie-justification";
@@ -15,6 +16,7 @@ const NIVEAU_ETAPE_3 = 3;
 function entree(
   surcharge: {
     type?: "COMPETENCE" | "REALISATION";
+    fichiersRequis?: boolean;
     texteRequis?: boolean;
     justification?: Entree["objectif"]["justifications"][number];
     niveauEtape?: number;
@@ -24,6 +26,7 @@ function entree(
   return {
     objectif: {
       type: surcharge.type ?? "COMPETENCE",
+      fichiersRequis: surcharge.fichiersRequis ?? true,
       texteRequis: surcharge.texteRequis ?? false,
       justifications: surcharge.justification ? [surcharge.justification] : [],
     },
@@ -123,6 +126,16 @@ describe("etatSaisieJustification — « Annuler la validation »", () => {
 });
 
 describe("etatSaisieJustification — le fil de discussion", () => {
+  it.each([
+    ["BROUILLON", false],
+    ["AUTO_VALIDEE", false],
+    ["SOUMISE", true],
+    ["DEMANDE_PRECISION", true],
+    ["VALIDEE", true],
+    [null, false],
+  ] as const)("disponibilité du fil avec le statut %s", (statut, attendu) => {
+    expect(filDisponible(statut)).toBe(attendu);
+  });
   const soumise = { id: "j1", statut: "SOUMISE" } as const;
 
   it("s'affiche pour une réalisation soumise", () => {
@@ -201,7 +214,19 @@ describe("peutSoumettre", () => {
     );
   });
 
-  it("une réalisation exige un fichier, même avec un texte", () => {
+  it("une réalisation sans preuve obligatoire accepte un texte ou un fichier, jamais une saisie vide", () => {
+    const etat = etatSaisieJustification(
+      entree({ type: "REALISATION", fichiersRequis: false }),
+    );
+
+    expect(peutSoumettre(etat, { contenu: "texte", ...sansFichier })).toBe(
+      true,
+    );
+    expect(peutSoumettre(etat, { contenu: " ", aUnFichier: true })).toBe(true);
+    expect(peutSoumettre(etat, { contenu: " ", ...sansFichier })).toBe(false);
+  });
+
+  it("une réalisation avec preuve obligatoire exige un fichier, même avec un texte", () => {
     const etat = etatSaisieJustification(
       entree({ type: "REALISATION", texteRequis: true }),
     );

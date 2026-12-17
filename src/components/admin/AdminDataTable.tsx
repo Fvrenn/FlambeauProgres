@@ -12,9 +12,8 @@ import {
   SortDescriptor,
 } from "@heroui/react";
 
-import { Icon } from "@/lib/icons";
 import { filtrerParTexte, trierParColonne } from "@/lib/tableau";
-import { CLASSES_PAGINATION, Input } from "@/components/ui";
+import { CLASSES_PAGINATION, ChampRecherche } from "@/components/ui";
 
 export type Column = {
   key: string;
@@ -89,13 +88,6 @@ export default function AdminDataTable<T extends { id: string | number }>({
   const handleSearchChange = (value: string) => {
     setFilterValue(value);
 
-    if (value) {
-      setPage(1);
-    }
-  };
-
-  const handleClear = () => {
-    setFilterValue("");
     setPage(1);
   };
 
@@ -128,13 +120,10 @@ export default function AdminDataTable<T extends { id: string | number }>({
       topContent={
         <div className="flex flex-col gap-4">
           <div className="flex justify-between gap-3 items-end">
-            <Input
-              isClearable
+            <ChampRecherche
               className="w-full sm:max-w-[44%]"
               placeholder={searchPlaceholder}
-              startContent={<Icon icon="solar:magnifer-linear" />}
               value={filterValue}
-              onClear={handleClear}
               onValueChange={handleSearchChange}
             />
           </div>

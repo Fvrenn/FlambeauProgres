@@ -2,19 +2,9 @@ import type { StatutJustification } from "@prisma/client";
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/prisma", () => {
-  const prisma = {
-    justification: { findUnique: vi.fn(), update: vi.fn() },
-    etape: { findUnique: vi.fn() },
-    etapeReferent: { findFirst: vi.fn(), findMany: vi.fn() },
-    user: { findMany: vi.fn() },
-    notification: { createMany: vi.fn(), updateMany: vi.fn() },
-    message: { create: vi.fn() },
-    $transaction: vi.fn(),
-  };
-
-  return { prisma };
-});
+vi.mock("@/lib/prisma", async () =>
+  (await import("../../test/fil-discussion")).baseDeTest(),
+);
 
 vi.mock("@/services/acces.service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/acces.service")>()),
@@ -31,6 +21,8 @@ vi.mock("@/services/prevenir.service", () => ({
   prevenirSi: vi.fn(),
   marquerTraiteePourEvaluateurs: vi.fn(),
 }));
+
+import { simulerFil } from "../../test/fil-discussion";
 
 import {
   MESSAGE_JUSTIFICATION_INTROUVABLE,
@@ -52,61 +44,57 @@ import {
   validerJustification,
 } from "@/services/validation-justification.service";
 
-const db = vi.mocked(prisma, true);
+const { db, preparerFil, justificationEnBase } = simulerFil(prisma);
 const lireValidee = vi.mocked(estValideePourChef);
 const lireEtat = vi.mocked(getEtatDossier);
 const prevenirDe = vi.mocked(prevenir);
 const prevenirSiDe = vi.mocked(prevenirSi);
 const marquerTraitee = vi.mocked(marquerTraiteePourEvaluateurs);
 
-function justificationEnBase(
-  justification: {
-    etape?: { name?: string; niveau?: number; type?: string };
-  } | null,
-) {
-  db.justification.findUnique.mockResolvedValue(justification as never);
-
-  if (justification?.etape?.type) {
-    db.etape.findUnique.mockResolvedValue({
-      id: "e1",
-      ...justification.etape,
-    } as never);
-  }
-}
+const validationParLeReferent = {
+  acteur: { id: "ref1", role: "REFERENT" },
+  valideurName: "Ref",
+  justificationId: "j1",
+} as const;
+const validationParLaCommission = {
+  acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
+  valideurName: "Commission",
+  justificationId: "j1",
+} as const;
+const justificationEtape2 = {
+  id: "j1",
+  chefId: "c1",
+  etapeId: "e1",
+  statut: "SOUMISE",
+  objectif: { code: "G8", description: "Description G8", type: "REALISATION" },
+  etape: { name: "E", niveau: 2, type: "ETAPE2" },
+  chef: { name: "Chef", email: "chef@x.fr" },
+} as const;
+const justificationEtape3 = {
+  id: "j1",
+  chefId: "c1",
+  etapeId: "e3",
+  statut: "SOUMISE",
+  objectif: { code: "L9", description: "Rapport", type: "REALISATION" },
+  etape: { name: "Leader", niveau: 3, type: "ETAPE3" },
+  chef: { name: "Chef", email: "chef@x.fr" },
+} as const;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  db.$transaction.mockImplementation(async (cb: (tx: typeof db) => unknown) =>
-    cb(db),
-  );
-  db.message.create.mockResolvedValue({ id: "m1" } as never);
-  db.justification.update.mockResolvedValue({} as never);
+  preparerFil();
   lireValidee.mockResolvedValue(false);
 });
 
 describe("validerJustification - dossier", () => {
-  const justificationEtape3 = {
-    id: "j1",
-    chefId: "c1",
-    etapeId: "e3",
-    statut: "SOUMISE",
-    objectif: { code: "L9", description: "Rapport", type: "REALISATION" },
-    etape: { name: "Leader", niveau: 3, type: "ETAPE3" },
-    chef: { name: "Chef", email: "chef@x.fr" },
-  };
-
   it("ADR-0001 ligne 15 : refuse à la commission de valider son propre travail (étape 3)", async () => {
     justificationEnBase({
       ...justificationEtape3,
       chefId: "cf1",
-    } as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
-
-    const result = await validerJustification({
-      acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      valideurName: "Commission",
-      justificationId: "j1",
     });
+    db.etapeReferent.findFirst.mockResolvedValue(null);
+
+    const result = await validerJustification(validationParLaCommission);
 
     expect(result).toEqual({
       success: false,
@@ -115,15 +103,9 @@ describe("validerJustification - dossier", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
-  const validationParLaCommission = {
-    acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-    valideurName: "Commission",
-    justificationId: "j1",
-  } as const;
-
   it("prévient le Coordinateur National sous la condition que le dossier soit complet", async () => {
-    justificationEnBase(justificationEtape3 as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationEtape3);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
     lireEtat.mockResolvedValue({ estComplet: true, estValidee: false });
 
     await validerJustification(validationParLaCommission);
@@ -141,8 +123,8 @@ describe("validerJustification - dossier", () => {
   });
 
   it("la condition reste fausse tant que le dossier est incomplet", async () => {
-    justificationEnBase(justificationEtape3 as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationEtape3);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
     lireEtat.mockResolvedValue({ estComplet: false, estValidee: false });
 
     await validerJustification(validationParLaCommission);
@@ -151,8 +133,8 @@ describe("validerJustification - dossier", () => {
   });
 
   it("ADR-0001 ligne 37 : la condition reste fausse quand l'étape est déjà validée pour ce chef, même si son dossier est complet", async () => {
-    justificationEnBase(justificationEtape3 as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationEtape3);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
     lireEtat.mockResolvedValue({ estComplet: true, estValidee: true });
 
     await validerJustification(validationParLaCommission);
@@ -163,13 +145,9 @@ describe("validerJustification - dossier", () => {
 
 describe("validerJustification", () => {
   it("refuse une justification qui n'existe pas", async () => {
-    justificationEnBase(null as never);
+    justificationEnBase(null);
 
-    const result = await validerJustification({
-      acteur: { id: "ref1", role: "REFERENT" },
-      valideurName: "Ref",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLeReferent);
 
     expect(result).toEqual({
       success: false,
@@ -179,22 +157,10 @@ describe("validerJustification", () => {
   });
 
   it("refuse un référent qui n'est pas assigné à l'étape", async () => {
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e1",
-      statut: "SOUMISE",
-      objectif: { code: "G8", type: "REALISATION" },
-      etape: { name: "E", niveau: 2, type: "ETAPE2" },
-      chef: { name: "Chef" },
-    } as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationEtape2);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
 
-    const result = await validerJustification({
-      acteur: { id: "ref1", role: "REFERENT" },
-      valideurName: "Ref",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLeReferent);
 
     expect(result).toEqual({
       success: false,
@@ -204,22 +170,10 @@ describe("validerJustification", () => {
   });
 
   it("refuse de valider un fil déjà validé", async () => {
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e1",
-      statut: "VALIDEE",
-      objectif: { code: "G8", type: "REALISATION" },
-      etape: { name: "E", niveau: 2, type: "ETAPE2" },
-      chef: { name: "Chef" },
-    } as never);
+    justificationEnBase({ ...justificationEtape2, statut: "VALIDEE" });
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
-    const result = await validerJustification({
-      acteur: { id: "ref1", role: "REFERENT" },
-      valideurName: "Ref",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLeReferent);
 
     expect(result).toEqual({
       success: false,
@@ -229,26 +183,10 @@ describe("validerJustification", () => {
   });
 
   it("ADR-0006 ligne 17 : un évaluateur valide → statut VALIDEE, message système, notifications traitées chez les évaluateurs et chef prévenu", async () => {
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e1",
-      statut: "SOUMISE",
-      objectif: {
-        code: "G8",
-        description: "Description G8",
-        type: "REALISATION",
-      },
-      etape: { name: "E", niveau: 2, type: "ETAPE2" },
-      chef: { name: "Chef" },
-    } as never);
+    justificationEnBase(justificationEtape2);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
-    const result = await validerJustification({
-      acteur: { id: "ref1", role: "REFERENT" },
-      valideurName: "Ref",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLeReferent);
 
     expect(result.success).toBe(true);
     expect(db.message.create).toHaveBeenCalledWith(
@@ -259,9 +197,9 @@ describe("validerJustification", () => {
         }),
       }),
     );
-    expect(db.justification.update).toHaveBeenCalledWith(
+    expect(db.justification.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "j1" },
+        where: { id: "j1", statut: "SOUMISE" },
         data: expect.objectContaining({
           statut: "VALIDEE",
           valideeParId: "ref1",
@@ -269,7 +207,7 @@ describe("validerJustification", () => {
       }),
     );
     expect(
-      db.justification.update.mock.calls[0][0].data.valideeAt,
+      db.justification.updateMany.mock.calls[0][0].data.valideeAt,
     ).toBeInstanceOf(Date);
     expect(marquerTraitee).toHaveBeenCalledWith("j1", "c1");
     expect(prevenirDe).toHaveBeenCalledWith({
@@ -281,26 +219,10 @@ describe("validerJustification", () => {
   });
 
   it("refuse un référent assigné par erreur à une Étape 3", async () => {
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e3",
-      statut: "SOUMISE",
-      objectif: {
-        code: "L9",
-        description: "Description L9",
-        type: "REALISATION",
-      },
-      etape: { name: "Leader", niveau: 3, type: "ETAPE3" },
-      chef: { name: "Chef" },
-    } as never);
+    justificationEnBase(justificationEtape3);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
-    const result = await validerJustification({
-      acteur: { id: "ref1", role: "REFERENT" },
-      valideurName: "Ref",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLeReferent);
 
     expect(result).toEqual({
       success: false,
@@ -310,51 +232,23 @@ describe("validerJustification", () => {
   });
 
   it("laisse la commission Formation évaluer l'étape 3 sans assignation", async () => {
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e3",
-      statut: "SOUMISE",
-      objectif: {
-        code: "L9",
-        description: "Description L9",
-        type: "REALISATION",
-      },
-      etape: { name: "Leader", niveau: 3, type: "ETAPE3" },
-      chef: { name: "Chef" },
-    } as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationEtape3);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
 
-    const result = await validerJustification({
-      acteur: { id: "cf1", role: "COMMISSION_FORMATION" },
-      valideurName: "Commission",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLaCommission);
 
     expect(result.success).toBe(true);
-    expect(db.justification.update).toHaveBeenCalledWith(
+    expect(db.justification.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "j1" },
+        where: { id: "j1", statut: "SOUMISE" },
         data: expect.objectContaining({ statut: "VALIDEE" }),
       }),
     );
   });
 
   it("refuse au Coordinateur National d'évaluer une réalisation", async () => {
-    justificationEnBase({
-      id: "j1",
-      chefId: "c1",
-      etapeId: "e3",
-      statut: "SOUMISE",
-      objectif: {
-        code: "L9",
-        description: "Description L9",
-        type: "REALISATION",
-      },
-      etape: { name: "Leader", niveau: 3, type: "ETAPE3" },
-      chef: { name: "Chef" },
-    } as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationEtape3);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
 
     const result = await validerJustification({
       acteur: { id: "cn1", role: "COORDINATEUR_NATIONAL" },
@@ -371,18 +265,10 @@ describe("validerJustification", () => {
 });
 
 describe("annulerValidation", () => {
-  const justificationValidee = {
-    id: "j1",
-    chefId: "c1",
-    etapeId: "e1",
-    statut: "VALIDEE",
-    objectif: { code: "G8", description: "desc", type: "REALISATION" },
-    etape: { name: "E", niveau: 2, type: "ETAPE2" },
-    chef: { name: "Chef", email: "chef@test.fr" },
-  };
+  const justificationValidee = { ...justificationEtape2, statut: "VALIDEE" };
 
   it("remet la réalisation à valider avec un message système", async () => {
-    justificationEnBase(justificationValidee as never);
+    justificationEnBase(justificationValidee);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
     const result = await annulerValidation({
@@ -399,14 +285,14 @@ describe("annulerValidation", () => {
         }),
       }),
     );
-    expect(db.justification.update).toHaveBeenCalledWith({
-      where: { id: "j1" },
+    expect(db.justification.updateMany).toHaveBeenCalledWith({
+      where: { id: "j1", statut: "VALIDEE" },
       data: { statut: "SOUMISE", valideeAt: null, valideeParId: null },
     });
   });
 
   it("refuse quand l'étape du chef est déjà validée", async () => {
-    justificationEnBase(justificationValidee as never);
+    justificationEnBase(justificationValidee);
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
     lireValidee.mockResolvedValue(true);
 
@@ -426,7 +312,7 @@ describe("annulerValidation", () => {
     justificationEnBase({
       ...justificationValidee,
       statut: "SOUMISE",
-    } as never);
+    });
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
 
     const result = await annulerValidation({
@@ -442,8 +328,8 @@ describe("annulerValidation", () => {
   });
 
   it("refuse un référent qui n'évalue pas l'étape", async () => {
-    justificationEnBase(justificationValidee as never);
-    db.etapeReferent.findFirst.mockResolvedValue(null as never);
+    justificationEnBase(justificationValidee);
+    db.etapeReferent.findFirst.mockResolvedValue(null);
 
     const result = await annulerValidation({
       acteur: { id: "ref2", role: "REFERENT" },
@@ -459,41 +345,25 @@ describe("annulerValidation", () => {
 });
 
 describe("validerJustification — la Commission assignée à une Étape 2 (ADR-0005, ligne 44)", () => {
-  const commission = { id: "cf1", role: "COMMISSION_FORMATION" as const };
-  const reussite = {
-    id: "j1",
-    chefId: "c1",
-    etapeId: "e1",
-    statut: "SOUMISE",
-    objectif: { code: "G8", description: "desc", type: "REALISATION" },
-    etape: { name: "E", niveau: 2, type: "ETAPE2" },
-    chef: { name: "Chef", email: "chef@x.fr" },
-  };
-
   beforeEach(() => {
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
   });
 
   it("ADR-0005 ligne 44 : assignée, elle évalue le travail des autres chefs", async () => {
-    justificationEnBase(reussite as never);
+    justificationEnBase(justificationEtape2);
 
-    const result = await validerJustification({
-      acteur: { id: commission.id, role: commission.role },
-      valideurName: "Commission",
-      justificationId: "j1",
-    });
+    const result = await validerJustification(validationParLaCommission);
 
     expect(result.success).toBe(true);
   });
 
   it("ADR-0005 ligne 44 : assignée, elle n'évalue pas son propre travail", async () => {
-    justificationEnBase({ ...reussite, chefId: commission.id } as never);
-
-    const result = await validerJustification({
-      acteur: { id: commission.id, role: commission.role },
-      valideurName: "Commission",
-      justificationId: "j1",
+    justificationEnBase({
+      ...justificationEtape2,
+      chefId: validationParLaCommission.acteur.id,
     });
+
+    const result = await validerJustification(validationParLaCommission);
 
     expect(result).toEqual({
       success: false,
@@ -504,12 +374,6 @@ describe("validerJustification — la Commission assignée à une Étape 2 (ADR-
 });
 
 describe("validerJustification - statut de départ", () => {
-  const validationParLeReferent = {
-    acteur: { id: "ref1", role: "REFERENT" },
-    valideurName: "Ref",
-    justificationId: "j1",
-  } as const;
-
   function justificationAuStatut(
     statut: StatutJustification,
     type: "COMPETENCE" | "REALISATION" = "REALISATION",
@@ -522,9 +386,29 @@ describe("validerJustification - statut de départ", () => {
       objectif: { code: "G8", description: "Description G8", type },
       etape: { name: "E", niveau: 2, type: "ETAPE2" },
       chef: { name: "Chef", email: "chef@x.fr" },
-    } as never);
+    });
     db.etapeReferent.findFirst.mockResolvedValue({ id: "a1" } as never);
   }
+
+  it("deux validations concurrentes produisent un seul message et une seule notification", async () => {
+    justificationAuStatut("SOUMISE");
+    db.justification.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+
+    const resultats = await Promise.all([
+      validerJustification(validationParLeReferent),
+      validerJustification(validationParLeReferent),
+    ]);
+
+    for (const [requete] of db.justification.updateMany.mock.calls) {
+      expect(requete.where).toEqual({ id: "j1", statut: "SOUMISE" });
+    }
+    expect(resultats.filter((r) => r.success)).toHaveLength(1);
+    expect(db.message.create).toHaveBeenCalledTimes(1);
+    expect(marquerTraitee).toHaveBeenCalledTimes(1);
+    expect(prevenirDe).toHaveBeenCalledTimes(1);
+  });
 
   it.each<[StatutJustification, string]>([
     ["BROUILLON", messageNonSoumise("REALISATION")],
@@ -538,7 +422,7 @@ describe("validerJustification - statut de départ", () => {
 
       expect(result).toEqual({ success: false, error: motif });
       expect(db.$transaction).not.toHaveBeenCalled();
-      expect(db.justification.update).not.toHaveBeenCalled();
+      expect(db.justification.updateMany).not.toHaveBeenCalled();
       expect(marquerTraitee).not.toHaveBeenCalled();
       expect(prevenirDe).not.toHaveBeenCalled();
     },
@@ -553,7 +437,7 @@ describe("validerJustification - statut de départ", () => {
       success: false,
       error: messageDejaValidee("COMPETENCE"),
     });
-    expect(db.justification.update).not.toHaveBeenCalled();
+    expect(db.justification.updateMany).not.toHaveBeenCalled();
   });
 
   it.each<StatutJustification>(["SOUMISE", "DEMANDE_PRECISION"])(
@@ -564,7 +448,7 @@ describe("validerJustification - statut de départ", () => {
       const result = await validerJustification(validationParLeReferent);
 
       expect(result.success).toBe(true);
-      expect(db.justification.update).toHaveBeenCalledWith(
+      expect(db.justification.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ statut: "VALIDEE" }),
         }),

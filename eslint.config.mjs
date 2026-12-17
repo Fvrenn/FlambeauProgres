@@ -132,7 +132,7 @@ export default defineConfig([globalIgnores([
             minimumDescriptionLength: 10,
         }],
 
-        "max-lines": ["warn", { max: 250, skipBlankLines: false, skipComments: false }],
+        "max-lines": ["warn", { max: 250, skipBlankLines: true, skipComments: true }],
         "max-params": ["warn", 3],
 
         "react/prop-types": "off",
@@ -213,7 +213,7 @@ export default defineConfig([globalIgnores([
     files: ["**/*.tsx"],
 
     rules: {
-        "max-lines-per-function": ["warn", { max: 150, skipBlankLines: false, skipComments: false }],
+        "max-lines-per-function": ["warn", { max: 150, skipBlankLines: true, skipComments: true }],
     },
 }, {
     files: [
@@ -226,7 +226,7 @@ export default defineConfig([globalIgnores([
     ],
 
     rules: {
-        "max-lines-per-function": ["warn", { max: 30, skipBlankLines: false, skipComments: false }],
+        "max-lines-per-function": ["warn", { max: 30, skipBlankLines: true, skipComments: true }],
     },
 }, {
     files: ["src/**/*.ts", "src/**/*.tsx"],

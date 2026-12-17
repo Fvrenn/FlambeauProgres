@@ -14,10 +14,7 @@ import { useSoumissionModal } from "@/components/admin/useSoumissionModal";
 import { roleLabelMap } from "@/lib/roles";
 import { Avatar } from "@/components/ui";
 import { libelleEmail } from "@/lib/email-provisoire";
-
-const userSchema = z.object({
-  role: z.nativeEnum(UserRole, { error: "Choisissez un rôle" }),
-});
+import { userSchema } from "@/lib/schemas-admin";
 
 type UserFormData = z.infer<typeof userSchema>;
 

@@ -2,16 +2,9 @@
 
 import type { Branche } from "@/lib/wordpress-profile";
 import type { NotificationAffichee } from "@/types";
+import type { AfficherSoumission } from "../DashboardClient";
 
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import dynamic from "next/dynamic";
-import { Justification } from "@prisma/client";
+import React, { useEffect, useRef, useState } from "react";
 
 import { EtapeAvecObjectifs } from "../DashboardClient";
 import "./CardEtapes.css";
@@ -19,10 +12,11 @@ import ObjectifPanel from "../contentAction/panels/ObjectifPanel";
 import NotificationDrawer from "../contentAction/NotificationDrawer";
 import CarteJalon from "../CarteJalon";
 
-import ApercuChemise from "./ApercuChemise";
-import GrilleEcussons from "./GrilleEcussons";
+import ChemiseAnimee from "./ChemiseAnimee";
+import { useMedia } from "./useMedia";
+import ChoixEtape from "./ChoixEtape";
 
-import { evaluerAvancementBarettes } from "@/lib/chemise-parts";
+import { REQUETE_TELEPHONE } from "@/lib/apercu-chemise";
 import { NIVEAU_PROFILS, NIVEAU_SPECIALITES } from "@/lib/parcours";
 import { type DiscussionViewer } from "@/components/discussion/DiscussionThread";
 
@@ -33,39 +27,13 @@ const OBJECTIFS_EXPAND_GAIN =
   OBJECTIFS_OFFSET_SELECTED - OBJECTIFS_OFFSET_EXPANDED;
 const OBJECTIFS_EXPAND_THRESHOLD = OBJECTIFS_EXPAND_GAIN + 50;
 const OBJECTIFS_COLLAPSE_THRESHOLD = 8;
-const DESKTOP_QUERY = "(min-width: 768px)";
-
-const ChemiseModel = dynamic(
-  () => import("./chemiseModel").then((mod) => mod.ChemiseModel),
-  {
-    ssr: false,
-  },
-);
-
-class ChemiseBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-
-  render() {
-    return this.state.hasError ? null : this.props.children;
-  }
-}
 
 interface ContentChemiseProps {
   etapes: EtapeAvecObjectifs[];
   currentJalon: EtapeAvecObjectifs | null;
   selectedEtape: EtapeAvecObjectifs | null;
   onEtapeSelect: (etape: EtapeAvecObjectifs | null) => void;
-  onUpdateJustification: (
-    objectifId: string,
-    justification: Partial<Justification>,
-  ) => void;
+  onUpdateJustification: AfficherSoumission;
   notifications: NotificationAffichee[];
   unreadCount: number;
   onNotificationClick: (notification: NotificationAffichee) => void;
@@ -92,15 +60,8 @@ export default function ContentChemise({
     etapeId: string | null;
     estDeployee: boolean;
   }>({ etapeId: null, estDeployee: false });
-  const [isDesktop, setIsDesktop] = useState(false);
+  const telephone = useMedia(REQUETE_TELEPHONE);
   const [niveauChoisi, setNiveauChoisi] = useState<number>(NIVEAU_SPECIALITES);
-  const [estChemiseChargee, setEstChemiseChargee] = useState(false);
-  const handleChemiseChargee = useCallback(
-    () => setEstChemiseChargee(true),
-    [],
-  );
-
-  const barettes = useMemo(() => evaluerAvancementBarettes(etapes), [etapes]);
 
   const specialites = etapes.filter((etape) => etape.type === "ETAPE2");
   const profils = etapes.filter(
@@ -117,16 +78,6 @@ export default function ContentChemise({
   const etape3Disponible = profils.length > 0 || livretProfils !== null;
   const niveauActif = etape3Disponible ? niveauChoisi : NIVEAU_SPECIALITES;
   const livretAffiche = niveauActif === NIVEAU_PROFILS ? livretProfils : null;
-
-  useEffect(() => {
-    const query = window.matchMedia(DESKTOP_QUERY);
-    const sync = () => setIsDesktop(query.matches);
-
-    sync();
-    query.addEventListener("change", sync);
-
-    return () => query.removeEventListener("change", sync);
-  }, []);
 
   const etapeSelectionneeId = selectedEtape?.id ?? null;
 
@@ -171,120 +122,37 @@ export default function ContentChemise({
     onEtapeSelect(null);
   };
 
-  const handleEcussonClick = (etape: EtapeAvecObjectifs) => {
-    const newSelection = selectedEtape?.id === etape.id ? null : etape;
-
-    onEtapeSelect(newSelection);
-  };
-
-  const renderGrille = (ecussons: EtapeAvecObjectifs[]) => (
-    <GrilleEcussons
-      ecussons={ecussons}
-      selectedEtapeId={selectedEtape?.id}
-      onEcussonClick={handleEcussonClick}
-    />
-  );
-
-  const vues = [
-    { niveau: NIVEAU_SPECIALITES, contenu: renderGrille(specialites) },
-    ...(etape3Disponible
-      ? [
-          {
-            niveau: NIVEAU_PROFILS,
-            contenu: livretProfils ? (
-              <div className="hidden items-center justify-center py-2 md:flex">
-                <CarteJalon jalon={livretProfils} />
-              </div>
-            ) : (
-              renderGrille(profils)
-            ),
-          },
-        ]
-      : []),
-  ];
-
   return (
     <div className="md:bg-dashboard-card h-full min-h-0 w-full md:w-[345px] flex flex-col justify-between p-0.5 rounded-3xl">
       <div className="relative flex h-2/4 shrink-0 overflow-hidden justify-center md:h-auto md:min-h-0 md:flex-1 md:shrink">
-        <ApercuChemise
-          barettes={barettes}
+        <ChemiseAnimee
+          key={viewer?.id}
           branche={branche}
-          className={`transition-opacity duration-500 ${
-            estChemiseChargee ? "opacity-0" : "opacity-100"
-          }`}
+          chefId={viewer?.id ?? null}
+          ecussonSelectionne={selectedEtape?.number}
+          etapes={etapes}
+          telephone={telephone}
         />
-        <ChemiseBoundary>
-          <ChemiseModel
-            branche={branche}
-            etapes={etapes}
-            selectedBadge={selectedEtape?.number}
-            onCharge={handleChemiseChargee}
-          />
-        </ChemiseBoundary>
       </div>
 
       <div
         className="bg-dashboard relative z-10 w-full flex-1 min-h-0 rounded-3xl border md:p-7 border-dashboard-border flex flex-col md:static md:z-auto md:flex-none md:pt-5 md:pb-2.5"
         style={{
-          marginTop: isDesktop ? 0 : objectifsOffset,
+          marginTop: telephone ? objectifsOffset : 0,
           transition: "margin-top 300ms ease-out",
         }}
       >
-        {currentJalon ? (
-          <div className="grid flex-1">
-            <div className="[grid-area:1/1] flex items-center justify-center py-2">
-              <CarteJalon key={currentJalon.id} jalon={currentJalon} />
-            </div>
-            <div
-              aria-hidden
-              inert
-              className="invisible hidden [grid-area:1/1] md:block"
-            >
-              {renderGrille(specialites)}
-            </div>
-          </div>
-        ) : (
-          <div className="relative flex flex-col mt-[-83px] md:mt-0 flex-none">
-            {etape3Disponible && (
-              <div
-                aria-label="Choisir l’étape à afficher"
-                className="absolute -top-10 left-1/2 z-20 inline-flex -translate-x-1/2 gap-1 rounded-full bg-dashboard-panel p-1 md:static md:mx-auto md:mb-3 md:translate-x-0"
-                role="tablist"
-              >
-                {[NIVEAU_SPECIALITES, NIVEAU_PROFILS].map((niveau) => (
-                  <button
-                    key={niveau}
-                    aria-selected={niveau === niveauActif}
-                    className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                      niveau === niveauActif
-                        ? "bg-dashboard-card text-foreground"
-                        : "text-default-500 hover:text-foreground"
-                    }`}
-                    role="tab"
-                    type="button"
-                    onClick={() => handleNiveauChange(niveau)}
-                  >
-                    Étape {niveau}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="grid">
-              {vues.map(({ niveau, contenu }) => (
-                <div
-                  key={niveau}
-                  aria-hidden={niveau !== niveauActif}
-                  className={`[grid-area:1/1] flex min-w-0 flex-col justify-start ${
-                    niveau === niveauActif ? "" : "invisible"
-                  }`}
-                >
-                  {contenu}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <ChoixEtape
+          currentJalon={currentJalon}
+          etape3Disponible={etape3Disponible}
+          livretProfils={livretProfils}
+          niveauActif={niveauActif}
+          profils={profils}
+          selectedEtape={selectedEtape}
+          specialites={specialites}
+          onEtapeSelect={onEtapeSelect}
+          onNiveauChange={handleNiveauChange}
+        />
         {!currentJalon && livretAffiche && (
           <div className="flex flex-1 items-center justify-center py-2 md:hidden">
             <CarteJalon key={livretAffiche.id} jalon={livretAffiche} />

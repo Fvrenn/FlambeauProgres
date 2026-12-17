@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { ServiceResult } from "@/types";
-import type { Objectif, Prisma, TypeEtape, TypeObjectif } from "@prisma/client";
+import type { TypeObjectif } from "@prisma/client";
 import type { FichierData } from "@/services/piece-jointe.service";
 
 import {
@@ -10,17 +10,15 @@ import {
 } from "@/lib/justification";
 import { prisma } from "@/lib/prisma";
 import { messageDejaValidee } from "@/lib/statut-de-depart";
-import { DiscussionService } from "@/services/discussion.service";
+import { reglesSoumission, refusSoumission } from "@/lib/saisie-justification";
+import {
+  CONFLIT_JUSTIFICATION,
+  DiscussionService,
+} from "@/services/discussion.service";
 import { EtapeService } from "@/services/etape.service";
 import { prevenir } from "@/services/prevenir.service";
 
-export const MESSAGE_TEXTE_OBLIGATOIRE =
-  "La description est obligatoire pour cet objectif";
-export const MESSAGE_COMPETENCE_A_DECRIRE =
-  "Décris ta compétence avant de la soumettre";
-
 export const MESSAGE_OBJECTIF_INTROUVABLE = "Objectif non trouvé";
-export const MESSAGE_SOUMISSION_VIDE = "Ajoute une description ou un fichier";
 
 type Soumission = {
   chefId: string;
@@ -29,55 +27,15 @@ type Soumission = {
   contenu: string;
 };
 
-type ObjectifSoumis = Objectif & {
-  etape: { niveau: number; name: string; type: TypeEtape };
-};
-
-type DonneesJustification = Omit<
-  Prisma.JustificationUncheckedCreateInput,
-  "objectifId" | "chefId" | "etapeId"
->;
-
-type SoumissionPreparee = {
-  chefId: string;
-  chefName: string;
-  objectif: ObjectifSoumis;
-  contenu: string;
-};
-
-type SoumissionAEvaluer = SoumissionPreparee & {
-  fichierData: FichierData | null;
-};
+type SoumissionAvecFichier = Soumission & { fichierData: FichierData | null };
 
 export class JustificationService {
-  static async submitCompetence(input: Soumission): Promise<ServiceResult> {
-    const preparation = await preparerSoumission(input, "COMPETENCE");
-
-    if (!preparation.success) {
-      return preparation;
-    }
-
-    return soumettreOuEnregistrerCompetence({
-      chefId: input.chefId,
-      chefName: input.chefName,
-      ...preparation.data,
-    });
+  static submitCompetence(input: Soumission) {
+    return soumettre({ ...input, fichierData: null }, "COMPETENCE");
   }
 
-  static async submitRealisation(
-    input: Soumission & { fichierData: FichierData | null },
-  ): Promise<ServiceResult> {
-    const preparation = await preparerSoumission(input, "REALISATION");
-
-    if (!preparation.success) {
-      return preparation;
-    }
-
-    if (!preparation.data.contenu && !input.fichierData) {
-      return refus(MESSAGE_SOUMISSION_VIDE);
-    }
-
-    return soumettreAEvaluation({ ...input, ...preparation.data });
+  static submitRealisation(input: SoumissionAvecFichier) {
+    return soumettre(input, "REALISATION");
   }
 }
 
@@ -92,10 +50,11 @@ function lireObjectif(objectifId: string) {
   });
 }
 
-async function preparerSoumission(
-  { chefId, objectifId, contenu }: Soumission,
+async function soumettre(
+  input: SoumissionAvecFichier,
   typeAttendu: TypeObjectif,
-) {
+): Promise<ServiceResult> {
+  const { chefId, objectifId, contenu, fichierData } = input;
   const objectif = await lireObjectif(objectifId);
 
   if (!objectif) {
@@ -114,136 +73,76 @@ async function preparerSoumission(
     return refus(acces.error);
   }
 
-  const trimmed = contenu.trim();
-
-  if (objectif.texteRequis && !trimmed) {
-    return refus(MESSAGE_TEXTE_OBLIGATOIRE);
-  }
-
-  return { success: true as const, data: { objectif, contenu: trimmed } };
-}
-
-async function soumettreOuEnregistrerCompetence(
-  input: SoumissionPreparee,
-): Promise<ServiceResult> {
-  const soumission = justificationALaSoumission(
-    "COMPETENCE",
-    input.objectif.etape.niveau,
-    new Date(),
-  );
-
-  if (soumission.statut !== "SOUMISE") {
-    return enregistrerSansEvaluation(input, soumission);
-  }
-
-  return input.contenu
-    ? soumettreAEvaluation({ ...input, fichierData: null })
-    : refus(MESSAGE_COMPETENCE_A_DECRIRE);
-}
-
-async function enregistrerSansEvaluation(
-  { chefId, objectif, contenu }: SoumissionPreparee,
-  soumission: ReturnType<typeof justificationALaSoumission>,
-): Promise<ServiceResult> {
-  const existing = await lireJustificationExistante(chefId, objectif.id);
-
-  await ecrireJustification(prisma, {
-    existingId: existing?.id,
-    chefId,
-    objectif,
-    donnees: {
-      contenu: contenu || null,
-      statut: soumission.statut,
-      valideeAt: soumission.valideeAt,
-    },
+  const regles = reglesSoumission(objectif, objectif.etape.niveau);
+  const erreur = refusSoumission(regles, {
+    contenu,
+    aUnFichier: !!fichierData,
   });
 
-  return { success: true };
+  if (erreur) return refus(erreur);
+
+  return enregistrerSoumission({ ...input, contenu: contenu.trim() }, objectif);
 }
 
-async function soumettreAEvaluation(
-  input: SoumissionAEvaluer,
+async function enregistrerSoumission(
+  input: SoumissionAvecFichier,
+  objectif: NonNullable<Awaited<ReturnType<typeof lireObjectif>>>,
 ): Promise<ServiceResult> {
-  const { chefId, chefName, objectif } = input;
-  const existing = await lireJustificationExistante(chefId, objectif.id);
-
-  if (existing?.statut === "VALIDEE") {
-    return refus(messageDejaValidee(objectif.type));
-  }
-
-  const justificationId = await enregistrerSoumission(input, existing?.id);
-
-  await prevenir({
-    nom: "JUSTIFICATION_SOUMISE",
-    justificationId,
-    chefName,
-    objectif,
-    etape: {
-      id: objectif.etapeId,
-      name: objectif.etape.name,
-      type: objectif.etape.type,
-    },
-  });
-
-  return { success: true };
-}
-
-function enregistrerSoumission(
-  input: SoumissionAEvaluer,
-  existingId: string | undefined,
-): Promise<string> {
-  const { chefId, objectif, contenu, fichierData } = input;
-
-  return prisma.$transaction(async (tx) => {
-    const justification = await ecrireJustification(tx, {
-      existingId,
-      chefId,
-      objectif,
-      donnees: {
-        contenu: contenu || null,
-        statut: "SOUMISE",
-        soumiseAt: new Date(),
-      },
-    });
-
-    await DiscussionService.addMessage(tx, {
-      justificationId: justification.id,
-      auteurId: chefId,
-      contenu: contenu || null,
-      type: "USER",
-      fichierData,
-    });
-
-    return justification.id;
-  });
-}
-
-function lireJustificationExistante(chefId: string, objectifId: string) {
-  return prisma.justification.findFirst({
+  const { chefId, chefName, objectifId, contenu, fichierData } = input;
+  const { etapeId, etape, type } = objectif;
+  const existante = await prisma.justification.findFirst({
     where: { objectifId, chefId },
     select: { id: true, statut: true },
   });
-}
 
-function ecrireJustification(
-  client: Prisma.TransactionClient,
-  input: {
-    existingId: string | undefined;
-    chefId: string;
-    objectif: ObjectifSoumis;
-    donnees: DonneesJustification;
-  },
-) {
-  const { existingId, chefId, objectif, donnees } = input;
+  if (existante?.statut === "VALIDEE") return refus(messageDejaValidee(type));
 
-  return existingId
-    ? client.justification.update({ where: { id: existingId }, data: donnees })
-    : client.justification.create({
-        data: {
-          objectifId: objectif.id,
-          chefId,
-          etapeId: objectif.etapeId,
-          ...donnees,
-        },
+  const data = {
+    contenu: contenu || null,
+    ...justificationALaSoumission(type, etape.niveau, new Date()),
+  };
+  const justificationId = await prisma.$transaction(async (tx) => {
+    let id = existante?.id;
+
+    if (existante) {
+      const { count } = await tx.justification.updateMany({
+        where: existante,
+        data,
       });
+
+      if (!count) return null;
+    } else {
+      const creee = await tx.justification.create({
+        data: { objectifId, chefId, etapeId, ...data },
+      });
+
+      id = creee.id;
+    }
+
+    if (id && data.statut === "SOUMISE") {
+      await DiscussionService.addMessage(tx, {
+        justificationId: id,
+        auteurId: chefId,
+        contenu: data.contenu,
+        type: "USER",
+        fichierData,
+      });
+    }
+
+    return id;
+  });
+
+  if (!justificationId) return CONFLIT_JUSTIFICATION;
+
+  if (data.statut === "SOUMISE") {
+    await prevenir({
+      nom: "JUSTIFICATION_SOUMISE",
+      justificationId,
+      chefName,
+      objectif,
+      etape: { id: etapeId, name: etape.name, type: etape.type },
+    });
+  }
+
+  return { success: true };
 }

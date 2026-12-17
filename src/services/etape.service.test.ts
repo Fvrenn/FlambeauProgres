@@ -1,27 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-vi.mock("@/lib/prisma", () => {
-  const prisma = {
-    etape: { findMany: vi.fn(), findUnique: vi.fn() },
-    chefEtapeStatut: {
-      findMany: vi.fn(),
-      findUnique: vi.fn(),
-      updateMany: vi.fn(),
-      create: vi.fn(),
-    },
-    justification: { groupBy: vi.fn(), findMany: vi.fn() },
-    objectif: { groupBy: vi.fn() },
-    user: { findUnique: vi.fn() },
-    etapeReferent: { findFirst: vi.fn() },
-    notification: {
-      createMany: vi.fn(),
-      updateMany: vi.fn(),
-      deleteMany: vi.fn(),
-    },
-  };
-
-  return { prisma };
-});
+vi.mock("@/lib/prisma", async () =>
+  (await import("../../test/base-etape")).baseEtape(),
+);
 
 import { STATUTS_VALIDES } from "@/lib/justification";
 import { MESSAGES_REFUS_ACCES } from "@/lib/parcours";

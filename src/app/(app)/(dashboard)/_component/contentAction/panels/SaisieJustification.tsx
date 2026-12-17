@@ -34,6 +34,10 @@ export function SaisieJustification({
 }: SaisieJustificationProps) {
   const { estCompetence, competenceAEvaluer, texteObligatoire } = etat;
 
+  const libelle = estCompetence
+    ? "Ta justification"
+    : "Description de ta réalisation";
+
   return (
     <>
       <ModalHeader className="flex flex-col gap-1">
@@ -48,65 +52,54 @@ export function SaisieJustification({
       <Divider className="bg-dashboard-border" />
 
       <ModalBody>
-        {estCompetence ? (
-          <>
-            <p className="text-sm text-default-600 mb-4">
+        <p className="text-sm text-default-600 mb-4">
+          {estCompetence ? (
+            <>
               Décris comment tu as acquis ou démontré cette compétence.{" "}
               {competenceAEvaluer
                 ? "Elle sera évaluée par la commission Formation."
                 : "Ta justification sera automatiquement validée."}
-            </p>
-
-            <Textarea
-              classNames={CLASSES_CHAMP_TEXTE}
-              description={`${contenu.length} caractères`}
-              isRequired={texteObligatoire}
-              label={
-                texteObligatoire
-                  ? "Ta justification"
-                  : "Ta justification (optionnel)"
-              }
-              maxLength={LONGUEUR_MAX_CONTENU}
-              maxRows={12}
-              minRows={6}
-              placeholder="Explique comment tu as travaillé cette compétence..."
-              value={contenu}
-              onValueChange={onContenuChange}
-            />
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-default-600 mb-4">
-              Décris ta réalisation et ajoute une preuve (photo, PDF, document).
+            </>
+          ) : (
+            <>
+              {etat.fichierObligatoire
+                ? "Ajoute une preuve (photo, PDF, document)."
+                : texteObligatoire
+                  ? "Décris ta réalisation. Tu peux aussi joindre une preuve."
+                  : "Décris ta réalisation ou joins une preuve."}{" "}
               Ta soumission sera envoyée {etat.destinataire} pour validation.
-            </p>
-
-            <Textarea
-              className="mb-4"
-              classNames={CLASSES_CHAMP_TEXTE}
-              description={`${contenu.length} caractères`}
-              isRequired={texteObligatoire}
-              label={
-                texteObligatoire
-                  ? "Description de ta réalisation"
-                  : "Description de ta réalisation (optionnel)"
-              }
-              maxLength={LONGUEUR_MAX_CONTENU}
-              maxRows={8}
-              minRows={4}
-              placeholder="Explique ce que tu as réalisé, comment et avec qui..."
-              value={contenu}
-              onValueChange={onContenuChange}
-            />
-
-            <FileDropzone
-              aide="Images, PDF, ou documents Word acceptés"
-              fichier={fichier}
-              label="Fichier de preuve *"
-              regles={REGLES_JUSTIFICATION}
-              onChange={onFichierChange}
-            />
-          </>
+            </>
+          )}
+        </p>
+        <Textarea
+          className={estCompetence ? undefined : "mb-4"}
+          classNames={CLASSES_CHAMP_TEXTE}
+          description={`${contenu.length} caractères`}
+          isRequired={texteObligatoire}
+          label={texteObligatoire ? libelle : libelle + " (optionnel)"}
+          maxLength={LONGUEUR_MAX_CONTENU}
+          maxRows={estCompetence ? 12 : 8}
+          minRows={estCompetence ? 6 : 4}
+          placeholder={
+            estCompetence
+              ? "Explique comment tu as travaillé cette compétence..."
+              : "Explique ce que tu as réalisé, comment et avec qui..."
+          }
+          value={contenu}
+          onValueChange={onContenuChange}
+        />
+        {!estCompetence && (
+          <FileDropzone
+            aide="Images, PDF, ou documents Word acceptés"
+            fichier={fichier}
+            label={
+              etat.fichierObligatoire
+                ? "Fichier de preuve *"
+                : "Fichier de preuve (optionnel)"
+            }
+            regles={REGLES_JUSTIFICATION}
+            onChange={onFichierChange}
+          />
         )}
         {erreur && (
           <p className="text-sm text-danger" role="alert">

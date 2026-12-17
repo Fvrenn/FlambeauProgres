@@ -12,7 +12,8 @@ import { useDiscussionThread } from "./useDiscussionThread";
 
 import { Icon } from "@/lib/icons";
 import { ConfirmPopover } from "@/components/ui";
-import { LIBELLE_TYPE_OBJECTIF, STATUTS_EN_ATTENTE } from "@/lib/justification";
+import { retraitPossible } from "@/lib/statut-de-depart";
+import { LIBELLE_TYPE_OBJECTIF } from "@/lib/justification";
 
 export type DiscussionViewer = {
   id: string;
@@ -41,10 +42,6 @@ export default function DiscussionThread({
 }: DiscussionThreadProps) {
   const libelle = LIBELLE_TYPE_OBJECTIF[objectif.type];
   const viewerId = viewer?.id;
-  const author = viewer
-    ? { id: viewer.id, name: viewer.name, image: viewer.image }
-    : null;
-
   const {
     messages,
     statut,
@@ -55,13 +52,9 @@ export default function DiscussionThread({
     sendMessage,
     validate,
     annulerValidation,
-  } = useDiscussionThread(justificationId, { id: viewerId, author });
+  } = useDiscussionThread(justificationId, viewer);
 
-  const peutRetirer =
-    Boolean(onRetirer) &&
-    !etapeValidee &&
-    statut !== null &&
-    STATUTS_EN_ATTENTE.includes(statut);
+  const peutRetirer = retraitPossible(statut, etapeValidee) === "soumission";
 
   return (
     <div className="flex h-full min-h-0 flex-col">

@@ -3451,13 +3451,10 @@ point de sécurité : il est noté ici et corrigé en priorité, pas reporté.
   3 composants que `watch()` de react-hook-form empêche de compiler
   (`admin/etapes/_components/ObjectifModal.tsx:113`, `FormationModal.tsx:63`, `UserModal.tsx:77`)
   sont à revoir à ce moment-là, pas avant.
-- **La chemise 3D** : sortie sur `feature/chemise-3d` (commit `a3e8dcb`, `wip`), terminée à part.
-  **L'ordre est décidé** : le refacto part d'abord, la branche se rebase ensuite sur `main` et porte
-  **deux renommages** — `BADGE` → `ETAPE2` / `ETAPE3` dans son propre code (6 occurrences, dont
-  `contentChemise.tsx:114/118` et `chemise-parts.ts:47/74/81`) et `barette` → `passant`. L'inverse
-  (finir la chemise d'abord) demanderait de terminer une fonctionnalité pendant que le refacto
-  réécrit les cinq fichiers qu'elle modifie. La checklist de cette passe est au §1 de
-  `GUIDE-CODE-PROPRE.md`, « Écarts connus ».
+- **La chemise 3D** a été reprise du commit `a3e8dcb` de `feature/chemise-3d` et adaptée
+  sur `refacto/qualite`. Elle utilise désormais `ETAPE2` et `ETAPE3`, les termes « passant »
+  et « écusson » et un abonnement aux préférences d'affichage du navigateur.
+  Les noms des objets Blender sont conservés. Voir [le modèle et les animations](chemise.md).
 - **`Etape.actif`** : hors périmètre de l'ADR-0001, aucun écran ne permet de le passer à `false`.
 - **Les `wpValue`** qui font le pont avec WordPress : inchangés (ADR-0002).
 - [x] **Lecture seule d'une Étape 2 et textes qui disent pourquoi on ne peut pas valider** — décidés le

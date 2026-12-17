@@ -4,22 +4,8 @@ import type { AdminEtapeListItem } from "@/types";
 import { TypeObjectif } from "@prisma/client";
 import { z } from "zod";
 
-export const etapeSchema = z.object({
-  number: z.string().min(1, "Le numéro est requis"),
-  name: z.string().min(1, "Le nom est requis"),
-  description: z.string().min(1, "La description est requise"),
-  ordre: z.number().min(1, "L'ordre doit être positif"),
-  wpValue: z.string(),
-  objectifs: z.array(
-    z.object({
-      code: z.string().min(1, "Code requis"),
-      description: z.string().min(1, "Description requise"),
-      type: z.nativeEnum(TypeObjectif),
-      fichiersRequis: z.boolean(),
-      texteRequis: z.boolean(),
-    }),
-  ),
-});
+import { etapeSchema } from "@/lib/schemas-admin";
+export { etapeSchema };
 
 export type EtapeFormData = z.infer<typeof etapeSchema>;
 
@@ -34,9 +20,9 @@ const CHAMPS_INFOS = [
 ] as const;
 
 export const MESSAGE_ONGLET: Record<Onglet, string> = {
-  infos: "Des champs obligatoires sont vides dans l’onglet « Informations ».",
+  infos: "Vérifiez les champs signalés dans l’onglet « Informations ».",
   objectifs:
-    "Chaque objectif doit avoir un code et une description : complétez-les dans l’onglet « Objectifs », ou supprimez ceux qui ne servent pas.",
+    "Vérifiez les codes et descriptions dans l’onglet « Objectifs » et limitez la liste à 100 objectifs.",
 };
 
 export const OBJECTIF_VIDE: EtapeFormData["objectifs"][number] = {

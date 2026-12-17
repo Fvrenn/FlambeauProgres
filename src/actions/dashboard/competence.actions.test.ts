@@ -7,6 +7,8 @@ vi.mock("@/services/justification.service", () => ({
   JustificationService: { submitCompetence: vi.fn() },
 }));
 
+import { session } from "../../../test/session";
+
 import { submitCompetence } from "./competence.actions";
 
 import { ouvrirSession } from "@/lib/auth-server";
@@ -15,10 +17,7 @@ import { JustificationService } from "@/services/justification.service";
 beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(ouvrirSession).mockResolvedValue({
-    id: "c1",
-    name: "Chef",
-  } as never);
+  session("CHEF", { id: "c1", name: "Chef" });
 });
 
 describe("submitCompetence", () => {
@@ -53,7 +52,7 @@ describe("submitCompetence", () => {
   });
 
   it("refuse sans appeler le service quand la session manque", async () => {
-    vi.mocked(ouvrirSession).mockResolvedValue(null as never);
+    vi.mocked(ouvrirSession).mockResolvedValue(undefined);
 
     expect(await submitCompetence("o1", "texte")).toEqual({
       success: false,
